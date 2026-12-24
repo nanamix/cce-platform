@@ -27,9 +27,11 @@ def digest(day):
         Finding.state != "closed",
         (Finding.state != "exception") | (Finding.exception_until < day),
     )
-    due, late = active.with_entities(
+    due, late, sla_today, sla_late = active.with_entities(
         func.count(case((Finding.due == day, 1))),
         func.count(case((Finding.due < day, 1))),
+        func.count(case((Finding.sla_due == day, 1))),
+        func.count(case((Finding.sla_due < day, 1))),
     ).one()
     start = datetime.combine(day, time.min) - KST.utcoffset(None)
     repeated = FindingEvent.query.filter(
@@ -42,10 +44,11 @@ def digest(day):
     for row in AgentSchedule.query.yield_per(200):
         overdue += int(row.due <= now)
         expired += int(row.expires <= now)
-    if not any((due, late, repeated, overdue, expired)):
+    if not any((due, late, sla_today, sla_late, repeated, overdue, expired)):
         return None
     return (
         f"CCE · {day} KST\n오늘 기한 {due}건 · 기한 초과 {late}건 · 전일 재발 {repeated}건\n"
+        f"SLA 오늘 마감 {sla_today}건 · SLA 초과 {sla_late}건\n"
         f"점검 지연 {overdue}건 · 에이전트 키 만료 {expired}건"
     )
 

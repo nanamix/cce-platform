@@ -236,6 +236,13 @@ def test_recheck_approval_latest_and_recurrence(client, app, pending):
     with app.app_context():
         row = Finding.query.one()
         assert row.state == "new" and row.assignee is None and row.due is None
+        assert row.sla_due is None
+        closed = FindingEvent.query.filter_by(action="close").one()
+        assert (
+            closed.sla_due
+            == FindingEvent.query.filter_by(action="assign").one().sla_due
+        )
+        assert closed.sla_due and closed.checked_at
         assert [e.action for e in FindingEvent.query.order_by(FindingEvent.id)] == [
             "detected",
             "assign",
@@ -351,3 +358,98 @@ def test_upgrade_existing_reports_without_inventing_check_time(app, client, admi
         == 302
     )
     assert "U-01" in client.get("/findings?state=new").text
+
+
+def test_policy_and_deadlines(client, app, admin):
+    data = {
+        "csrf_token": admin,
+        "version": 0,
+        "critical": 0,
+        "high": 2,
+        "medium": 10,
+        "low": 60,
+    }
+    other = app.test_client()
+    csrf = login(other)
+    assert (
+        other.post("/sla-policy", data={**data, "csrf_token": csrf}).status_code == 403
+    )
+    for invalid in ({"low": 3651}, {"critical": -1}, {"medium": 1}, {"high": "bad"}):
+        assert client.post("/sla-policy", data={**data, **invalid}).status_code == 400
+    assert client.post("/sla-policy", data=data).status_code == 302
+    assert client.post("/sla-policy", data=data).status_code == 409
+    assert "높음 2일" in client.get("/dashboard").text
+    assert report(client, admin).status_code == 200
+    assert "U-01" in client.get("/findings?state=sla_unset").text
+    assert "U-01" not in other.get("/findings?state=sla_unset").text
+
+    def set_due(version, severity, due=""):
+        return change(
+            client,
+            admin,
+            "assign",
+            version,
+            assignee="alice",
+            severity=severity,
+            due=due,
+        ).status_code
+
+    assert set_due(1, "unrated") == 400
+    assert set_due(1, "high") == 302
+    deadline = (today() + timedelta(days=2)).isoformat()
+    row = other.get("/api/v1/findings/1").json
+    assert row["due"] == row["sla_due"] == deadline
+    assert "U-01" in other.get("/findings?state=sla_week").text
+    assert set_due(2, "low", str(today() + timedelta(days=60))) == 302
+    assert other.get("/api/v1/findings/1").json["sla_due"] == deadline
+    assert set_due(3, "critical") == 302
+    assert "U-01" in other.get("/findings?state=sla_today").text
+    assert "U-01" not in other.get("/findings?state=sla_week").text
+    with app.app_context():
+        assert (
+            AuditEvent.query.filter_by(action="save_policy", status=302).one().target
+            == "1:0,2,10,60"
+        )
+
+
+def test_sla_exclusions_and_digest(client, app, admin):
+    from CCE.notifications import digest
+
+    report(client, admin)
+    assert assign(client, admin).status_code == 302
+    with app.app_context():
+        row = Finding.query.one()
+        row.sla_due = today() - timedelta(days=1)
+        row.due = today() + timedelta(days=1)
+        db.session.commit()
+        assert "SLA 초과 1건" in digest(today())
+    assert "U-01" in client.get("/findings?state=sla_late").text
+    assert "U-01" not in client.get("/findings?state=overdue").text
+    with app.app_context():
+        row = Finding.query.one()
+        for state in ("closed", "exception"):
+            row.state = state
+            row.exception_until = today()
+            db.session.commit()
+            assert digest(today()) is None
+            assert "U-01" not in client.get("/findings?state=sla_late").text
+        assert "SLA 초과 1건" in digest(today() + timedelta(days=1))
+
+
+def test_migrate_open_deadlines_only(client, app, admin):
+    from alembic import command
+    from alembic.config import Config
+
+    from CCE.schema import MIGRATIONS, upgrade_database
+
+    report(client, admin)
+    assert assign(client, admin).status_code == 302
+    with app.app_context():
+        cfg = Config()
+        cfg.set_main_option("script_location", str(MIGRATIONS))
+        with db.engine.begin() as conn:
+            cfg.attributes["connection"] = conn
+            command.downgrade(cfg, "0010")
+        upgrade_database()
+        assert Finding.query.one().sla_due == today()
+        assert all(e.sla_due is None for e in FindingEvent.query.all())

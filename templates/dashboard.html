@@ -16,6 +16,42 @@
   {% if not counts.values()|sum %}
     <p class="notice">{{ '자산과 기준 버전을 지정한 보고서에 Weak 결과가 있으면 조치 항목이 생성됩니다.' if g.review_all else '배정된 조치가 없습니다. XML 업로드와 이력 검색은 메뉴에서 이용하세요.' }}</p>
   {% endif %}
+  <div class="work-grid security-overview">
+    <article>
+      <h3>미완료 조치 SLA</h3>
+      {% for key, label in sla_labels.items() %}
+        <button class="breakdown" data-url="{{ url_for('findings.queue',state=key) }}">{{ label }}<b{% if key=='sla_late' and sla[key] %} class="late"{% endif %}>{{ sla[key] }}건</b></button>
+      {% endfor %}
+      <small>배정일 기준 · {% for key in levels %}<span class="sla-term">{{ severities[key] }} {{ policy[key] }}일</span>{{ ' / ' if not loop.last }}{% endfor %}</small>
+      {% if g.is_admin %}
+        <details>
+          <summary>위험도별 SLA 설정</summary>
+          <form action="{{ url_for('findings.save_policy') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="version" value="{{ policy.version }}">
+            <div class="work-grid">
+              {% for key in levels %}
+                <label>{{ severities[key] }} (일)<input type="number" min="0" max="3650" name="{{ key }}" value="{{ policy[key] }}" required></label>
+              {% endfor %}
+            </div>
+            <small>0일은 당일입니다. 변경한 정책은 다음 배정부터 적용하며 기존 SLA 기한은 연장되지 않습니다.</small>
+            <button>정책 저장</button>
+          </form>
+        </details>
+      {% endif %}
+    </article>
+    {% if overview %}
+      <article>
+        <h3>CVE와 패치 관리</h3>
+        <button class="breakdown" data-url="{{ url_for('catalog.list_cves',severity='critical') }}">긴급 CVE 목록<b>{{ overview.critical }}건</b></button>
+        {% for key, label in [('pending','패치 승인 대기'),('applied','패치 검증 대기')] %}
+          <button class="breakdown" data-url="{{ url_for('patches.patch_queue',state=key) }}">{{ label }}<b>{{ overview.patches.get(key,0) }}건</b></button>
+        {% endfor %}
+        <button class="breakdown" data-url="{{ url_for('findings.schedules') }}">긴급 알림 전송 실패<b>{{ overview.failed }}건</b></button>
+        <small>NVD 갱신 기준 · {{ overview.through ~ ' KST' if overview.through else '동기화 전' }}<br>자산별 영향은 패치 요청에서 확인하세요.</small>
+      </article>
+    {% endif %}
+  </div>
   <div class="work-grid">
     <article>
       <h3>미완료 위험도</h3>
@@ -52,6 +88,28 @@
     </table></div>
     <small>발견·승인·재발은 발생 횟수, 배정은 당시 위험도 기준이며 재배정을 포함합니다.</small>
   </article>
+  {% if overview %}
+    <article class="monthly reports">
+      <h3>월간 보안 보고서</h3>
+      <small>완료 승인과 패치 이력, 위험도별 SLA 준수율을 한국 시간 기준으로 집계합니다.</small>
+      {% if g.is_admin %}
+        <form class="filters" method="post" action="{{ url_for('monthly.create_monthly') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>종료된 월<input type="month" name="month" min="2000-01" max="{{ overview.last_month }}" value="{{ overview.last_month }}" required></label>
+          <button>보고서 생성</button>
+        </form>
+      {% endif %}
+      {% for report in overview.reports %}
+        <div class="report-links">
+          <b>{{ report.month }}</b>
+          <span>완료 {{ report.closed }}건 · SLA 준수율 {{ report.rate }} · 판정 불가 {{ report.unknown }}건</span>
+          {% for kind in ['pdf','xlsx'] if g.is_admin %}
+            <a href="{{ url_for('monthly.monthly_download',month=report.month,kind=kind) }}" aria-label="{{ report.month }} {{ kind|upper }} 다운로드">{{ kind|upper }} ↓</a>
+          {% endfor %}
+        </div>
+      {% else %}<p>생성된 월간 보고서가 없습니다.</p>{% endfor %}
+    </article>
+  {% endif %}
   {% if coverage %}
     {% set done, total = coverage %}
     <article>

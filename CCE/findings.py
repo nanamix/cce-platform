@@ -1,6 +1,6 @@
 """Role-scoped work queue, dashboard and reviewed remediation changes."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import (
     Blueprint,
@@ -16,28 +16,35 @@ from sqlalchemy import case, func
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import StaleDataError
 
-from .auth import admin_required
+from .auth import admin_required, lock_admin
 from .database import write_lock
 from .models import (
+    CVE,
     AgentSchedule,
     AssetInfo,
     CVEAlert,
+    CVESync,
     Delivery,
     Finding,
     FindingEvent,
+    MonthlyReport,
+    PatchRequest,
     UploadFile,
     Users,
     db,
 )
+from .monthly import previous_month, report_digest
 from .protection import redact
 from .remediation import (
     ACTIONS,
+    DEFAULT_DAYS,
     KST,
     SEVERITIES,
     STATES,
     allowed_actions,
     kst,
     now_utc,
+    policy,
     recheck,
     today,
     transition,
@@ -129,6 +136,66 @@ def schedules():
     )
 
 
+SLA_LABELS = {
+    "sla_late": "SLA 초과",
+    "sla_today": "SLA 오늘 마감",
+    "sla_week": "SLA 내일부터 7일 이내",
+    "sla_unset": "SLA 미지정",
+}
+
+
+def sla_filters(day):
+    return {
+        "sla_late": Finding.sla_due < day,
+        "sla_today": Finding.sla_due == day,
+        "sla_week": Finding.sla_due.between(
+            day + timedelta(days=1), day + timedelta(days=7)
+        ),
+        "sla_unset": Finding.sla_due.is_(None),
+    }
+
+
+@findings.post("/sla-policy")
+@admin_required
+def save_policy():
+    days = [request.form.get(level, type=int) for level in DEFAULT_DAYS]
+    if any(d is None or not 0 <= d <= 3650 for d in days) or days != sorted(days):
+        return (
+            "긴급부터 낮음 순으로 0~3650일 사이의 같거나 더 긴 기한을 입력하세요.",
+            400,
+        )
+    lock_admin()
+    row = policy()
+    if request.form.get("version", type=int) != row.version:
+        return "정책이 변경되었습니다. 대시보드를 다시 열어 주세요.", 409
+    for level, value in zip(DEFAULT_DAYS, days, strict=True):
+        setattr(row, level, value)
+    row.version += 1
+    db.session.add(row)
+    stage_audit(302, f"{row.version}:" + ",".join(map(str, days)))
+    db.session.commit()
+    return redirect(url_for("findings.dashboard"))
+
+
+def overview(day):
+    sync = db.session.get(CVESync, "nvd")
+    return {
+        "through": kst(sync.through) if sync else None,
+        "critical": CVE.query.filter_by(severity="critical").count(),
+        "patches": dict(
+            db.session.query(PatchRequest.state, func.count())
+            .group_by(PatchRequest.state)
+            .all()
+        ),
+        "failed": CVEAlert.query.filter_by(state="failed").count(),
+        "last_month": previous_month(day),
+        "reports": [
+            report_digest(row)
+            for row in MonthlyReport.query.order_by(MonthlyReport.month.desc())
+        ],
+    }
+
+
 def dashboard_data():
     day = today()
     state = effective_state(day)
@@ -140,6 +207,10 @@ def dashboard_data():
             func.count(),
             func.sum(Finding.recurrences),
             func.count(case((Finding.due < day, 1))),
+            *(
+                func.count(case((condition, 1)))
+                for condition in sla_filters(day).values()
+            ),
         )
         .group_by(state, Finding.severity)
         .all()
@@ -147,12 +218,15 @@ def dashboard_data():
     counts = dict.fromkeys(STATES, 0)
     risks = dict.fromkeys(SEVERITIES, 0)
     overdue = recurrences = 0
-    for status, level, n, repeat, late in rows:
+    sla = dict.fromkeys(SLA_LABELS, 0)
+    for status, level, n, repeat, late, *totals in rows:
         counts[status] += n
         recurrences += repeat
         if status not in ("closed", "exception"):
             risks[level] += n
             overdue += late
+            for key, value in zip(sla, totals, strict=True):
+                sla[key] += value
     coverage = None
     if g.review_all:
         coverage = (
@@ -166,6 +240,11 @@ def dashboard_data():
         "overdue": overdue,
         "recurrences": recurrences,
         "coverage": coverage,
+        "sla": sla,
+        "sla_labels": SLA_LABELS,
+        "policy": policy(),
+        "levels": DEFAULT_DAYS,
+        "overview": overview(day) if g.review_all else None,
         "trend": monthly_trend(day),
         "states": STATES,
         "severities": SEVERITIES,
@@ -185,7 +264,7 @@ def queue():
     page = request.args.get("page", 1, type=int)
     if (
         status
-        and status not in (*STATES, "active", "overdue", "recurred")
+        and status not in (*STATES, *SLA_LABELS, "active", "overdue", "recurred")
         or severity
         and severity not in SEVERITIES
         or not 1 <= page <= 1000000
@@ -194,10 +273,12 @@ def queue():
     day = today()
     query = visible()
     state = effective_state(day)
-    if status in ("active", "overdue"):
+    if status in ("active", "overdue", *SLA_LABELS):
         query = query.filter(state.notin_(["closed", "exception"]))
         if status == "overdue":
             query = query.filter(Finding.due < day)
+        elif status in SLA_LABELS:
+            query = query.filter(sla_filters(day)[status])
     elif status == "recurred":
         query = query.filter(Finding.recurrences > 0)
     elif status:
@@ -213,6 +294,7 @@ def queue():
         "findings.html",
         pagination=pagination,
         status=status,
+        sla_labels=SLA_LABELS,
         severity=severity,
         states=STATES,
         severities=SEVERITIES,
@@ -227,7 +309,10 @@ def finding_detail(finding_id):
     g.audit_target = str(finding_id)
     if request.method == "POST":
         # Serialize evidence selection and approval with uploads and retention.
-        write_lock()
+        if g.is_admin:
+            lock_admin()
+        else:
+            write_lock()
     finding = visible().filter_by(id=finding_id).first_or_404()
     day = today()
     state = (
@@ -301,6 +386,8 @@ def finding_detail(finding_id):
         actions=actions,
         labels=ACTIONS,
         owners=owners,
+        policy=policy() if "assign" in actions else None,
+        levels=DEFAULT_DAYS,
         events=events,
         candidate=candidate,
         states=STATES,

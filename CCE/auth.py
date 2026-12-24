@@ -6,6 +6,7 @@ from flask import abort, current_app, g, redirect, request, session, url_for
 from sqlalchemy import delete
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .database import write_lock
 from .mfa import mandatory
 from .models import LoginAttempt, Users, db
 from .security import stage_audit
@@ -107,6 +108,14 @@ def asset_required(view):
         return view(*args, **kwargs)
 
     return wrapped
+
+
+def lock_admin():
+    version = g.user.access_version
+    write_lock()
+    db.session.refresh(g.user)
+    if g.user.lv != 9 or g.user.access_version != version:
+        abort(403)
 
 
 def admin_required(view):

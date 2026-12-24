@@ -128,6 +128,7 @@ def finding_summary(row):
         "state": state,
         "severity": row.severity,
         "due": row.due.isoformat() if row.due else None,
+        "sla_due": row.sla_due.isoformat() if row.sla_due else None,
         "recurrences": row.recurrences,
     }
 

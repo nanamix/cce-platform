@@ -673,3 +673,15 @@ header .sso-link { color: white; font-size: .92rem; margin-left: 12px; }
 .patch-work form .patch-return:hover, .patch-work form .patch-cancel:hover { background: #ffdfd3; }
 .patch-work .work-grid { margin: 12px 0; }
 .patch-work button { margin: 4px 0; }
+
+.security-overview { margin-bottom: 16px; align-items: stretch; }
+.sla-term { white-space: nowrap; }
+.security-overview details, .reports .filters { margin-top: 14px; }
+.security-overview summary { cursor: pointer; color: #175776; font-weight: 600; }
+.security-overview form { margin-top: 12px; }
+.security-overview form button { margin-top: 10px; }
+.security-overview input { min-width: 0; width: 100%; }
+.report-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 12px 0; border-top: 1px solid #dde6ee; }
+.report-links span { flex: 1 1 280px; }
+.report-links a { color: #155675; font-weight: 600; }
+.work .reports { max-height: 430px; overflow: auto; }

@@ -144,6 +144,7 @@ class Finding(db.Model):
     severity = db.Column(db.String(12), nullable=False, default="unrated")
     assignee = db.Column(STRING, db.ForeignKey("user.id"), index=True)
     due = db.Column(db.Date)
+    sla_due = db.Column(db.Date)
     exception_until = db.Column(db.Date)
     last_weak = db.Column(TIMESTAMP, nullable=False)
     review_at = db.Column(TIMESTAMP)
@@ -171,6 +172,7 @@ class FindingEvent(db.Model):
         db.Integer, db.ForeignKey("upload_file.id", ondelete="SET NULL"), index=True
     )
     checked_at = db.Column(TIMESTAMP)
+    sla_due = db.Column(db.Date)
 
 
 class ControlMapping(db.Model):
@@ -288,6 +290,7 @@ class PatchRequest(db.Model):
 
 class PatchEvent(db.Model):
     __tablename__ = "patch_event"
+    __table_args__ = (db.Index("ix_patch_event_created", "created"),)
     id = db.Column(db.Integer, primary_key=True)
     request_id = db.Column(
         db.Integer, db.ForeignKey("patch_request.id"), nullable=False, index=True
@@ -308,3 +311,20 @@ class CVEAlert(db.Model):
     state = db.Column(db.String(16), nullable=False)
     attempts = db.Column(db.Integer, nullable=False)
     updated = db.Column(TIMESTAMP, nullable=False)
+
+
+class SLAPolicy(db.Model):
+    __tablename__ = "sla_policy"
+    name = db.Column(db.String(16), primary_key=True)
+    version = db.Column(db.Integer, nullable=False)
+    critical = db.Column(db.Integer, nullable=False)
+    high = db.Column(db.Integer, nullable=False)
+    medium = db.Column(db.Integer, nullable=False)
+    low = db.Column(db.Integer, nullable=False)
+
+
+class MonthlyReport(db.Model):
+    __tablename__ = "monthly_report"
+    month = db.Column(db.String(7), primary_key=True)
+    created = db.Column(TIMESTAMP, nullable=False)
+    summary = db.Column(db.Text, nullable=False)

@@ -21,8 +21,10 @@ from CCE.models import (
     Delivery,
     Finding,
     FindingEvent,
+    MonthlyReport,
     PatchEvent,
     PatchRequest,
+    SLAPolicy,
     SSOIdentity,
     SSOTicket,
     UploadFile,
@@ -67,6 +69,14 @@ def original(tmp_path):
                 ),
                 Users(id="case", passwd=HASH, lv=1),
                 AssetInfo(id=8, **ASSET),
+                SLAPolicy(
+                    name="default", version=1, critical=0, high=2, medium=7, low=21
+                ),
+                MonthlyReport(
+                    month="2024-02",
+                    created=now,
+                    summary='{"findings":{},"patches":{},"sla":{"unrated":[0,0,0],"critical":[0,0,0],"high":[0,0,0],"medium":[0,0,0],"low":[0,0,0]}}',
+                ),
                 CVE(
                     id="CVE-2026-00001",
                     published=now,
@@ -101,7 +111,12 @@ def original(tmp_path):
             checked_at=now,
         )
         finding = Finding(
-            asset_id=8, checklist_id=12, item_id="U-01", last_weak=now, assignee="case"
+            asset_id=8,
+            checklist_id=12,
+            item_id="U-01",
+            last_weak=now,
+            assignee="case",
+            sla_due=now.date(),
         )
         db.session.add_all(
             [
@@ -157,6 +172,7 @@ def original(tmp_path):
                 ),
                 FindingEvent(
                     finding=finding,
+                    sla_due=now.date(),
                     action="request",
                     actor="case",
                     report_id=7,

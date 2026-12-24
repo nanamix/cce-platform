@@ -22,6 +22,8 @@
 | `/checklists`, `/checklists/{id}` | 로그인 사용자에게 기준 버전 공개. 상세의 연결 목록은 확정 후 공개 |
 | `/assets` | 관리자와 자산 담당자에게 ID, 플랫폼, 호스트 이름, IP 제공 |
 
+조치 목록과 상세의 `due`는 조치 예정일, `sla_due`는 [SLA 기한](MONTHLY.md)입니다. 두 필드 모두 한국 날짜 `YYYY-MM-DD`로 표시하며 미지정 시 `null`입니다.
+
 보고서 시각은 UTC로 표시합니다. 상세의 `results`에는 항목 ID와 결과가 포함됩니다. XML 원문, 설명, 상세 데이터 및 첨부 증적은 반환하지 않습니다. `controls_applied`가 참인 보고서는 `controls`에 통제별 연결 코드와 `verdict`가 포함됩니다. `weak`, `good`, `review`의 기준은 [점검 결과 해석](README.md#컴플라이언스-기준-관리)을 참고하세요.
 
 ## XML 등록

@@ -4,7 +4,15 @@ from datetime import UTC, date, datetime, timedelta, timezone
 
 from sqlalchemy import func
 
-from .models import Finding, FindingEvent, UploadFile, UploadRecord, Users, db
+from .models import (
+    Finding,
+    FindingEvent,
+    SLAPolicy,
+    UploadFile,
+    UploadRecord,
+    Users,
+    db,
+)
 
 KST = timezone(timedelta(hours=9))
 STATES = {
@@ -34,6 +42,30 @@ ACTIONS = {
     "except": "예외 승인",
     "return": "보완 요청",
 }
+
+
+DEFAULT_DAYS = {"critical": 1, "high": 7, "medium": 30, "low": 90}
+
+
+def policy():
+    return db.session.get(SLAPolicy, "default") or SLAPolicy(
+        name="default", version=0, **DEFAULT_DAYS
+    )
+
+
+def deadlines(finding, severity, planned, day):
+    due = date.fromisoformat(planned) if planned else None
+    if severity == "unrated":
+        if due is None:
+            raise ValueError
+        target = due
+    else:
+        target = day + timedelta(days=getattr(policy(), severity))
+    if finding.sla_due:
+        target = min(finding.sla_due, target)
+    if due and due < day:
+        raise ValueError
+    return due or max(target, day), target
 
 
 def now_utc():
@@ -68,6 +100,7 @@ def log_event(finding, actor, action, note=None, report=None, evidence=None):
             actor=actor,
             action=action,
             severity=finding.severity or "unrated",
+            sla_due=finding.sla_due,
             note=note,
             evidence=evidence,
             report_id=report.id if report else None,
@@ -117,7 +150,8 @@ def detect(report, actor):
         if finding.state == "closed":
             finding.state = "new"
             finding.recurrences += 1
-            finding.due = finding.assignee = finding.resolved_at = None
+            finding.sla_due = finding.due = None
+            finding.assignee = finding.resolved_at = None
             log_event(finding, actor, "recurred", report=report)
         elif finding.state == "review" and observed > finding.review_at:
             finding.state = "working"
@@ -175,16 +209,11 @@ def transition(finding, action, form, actor, note, evidence=None):
     report = None
     if action == "assign":
         owner = form.get("assignee", "").strip()
-        due = date.fromisoformat(form.get("due", ""))
         severity = form.get("severity")
         account = db.session.get(Users, owner)
-        if (
-            not account
-            or account.lv == 7
-            or severity not in SEVERITIES
-            or due < today()
-        ):
+        if not account or account.lv == 7 or severity not in SEVERITIES:
             raise ValueError
+        due, finding.sla_due = deadlines(finding, severity, form.get("due"), today())
         finding.assignee = owner
         finding.severity = severity
         finding.due = due

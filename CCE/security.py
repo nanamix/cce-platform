@@ -95,6 +95,7 @@ def audit_response(response):
         and not request.path.startswith("/api/")
         and action
         not in {
+            "monthly_download",
             "patch_detail",
             "patch_queue",
             "manage_roles",

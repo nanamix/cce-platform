@@ -47,6 +47,7 @@ from CCE.models import (
     Users,
     db,
 )
+from CCE.monthly import monthly, monthly_report
 from CCE.notifications import notify
 from CCE.patches import patches
 from CCE.protection import protect_app
@@ -129,6 +130,8 @@ def create_app(config=None):
     app.cli.add_command(enroll_mfa)
     app.register_blueprint(reports)
     app.register_blueprint(findings)
+    app.register_blueprint(monthly)
+    app.cli.add_command(monthly_report)
     app.cli.add_command(retention)
     app.cli.add_command(copy_database)
     app.cli.add_command(check_aurora)
