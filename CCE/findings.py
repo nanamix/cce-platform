@@ -1,5 +1,7 @@
 """Role-scoped work queue, dashboard and reviewed remediation changes."""
 
+from datetime import datetime
+
 from flask import (
     Blueprint,
     Response,
@@ -16,14 +18,25 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from .auth import admin_required
 from .database import write_lock
-from .models import AssetInfo, Finding, FindingEvent, UploadFile, Users, db
+from .models import (
+    AgentSchedule,
+    AssetInfo,
+    Delivery,
+    Finding,
+    FindingEvent,
+    UploadFile,
+    Users,
+    db,
+)
 from .protection import redact
 from .remediation import (
     ACTIONS,
+    KST,
     SEVERITIES,
     STATES,
     allowed_actions,
     kst,
+    now_utc,
     recheck,
     today,
     transition,
@@ -42,6 +55,67 @@ def effective_state(day):
     return case(
         ((Finding.state == "exception") & (Finding.exception_until < day), "expired"),
         else_=Finding.state,
+    )
+
+
+def monthly_trend(day):
+    # Use identical UTC boundaries on both databases. Group by KST event month.
+    starts = []
+    for offset in range(-5, 2):
+        year, month = divmod(day.year * 12 + day.month - 1 + offset, 12)
+        starts.append(datetime(year, month + 1, 1) - KST.utcoffset(None))
+    buckets = [
+        {
+            "month": (start + KST.utcoffset(None)).strftime("%Y-%m"),
+            "detected": 0,
+            "recurred": 0,
+            "close": 0,
+            "high": 0,
+            "unknown": 0,
+        }
+        for start in starts[:-1]
+    ]
+    event = FindingEvent
+    month = case(*[(event.created < end, i) for i, end in enumerate(starts[1:])]).label(
+        "bucket"
+    )
+    rows = (
+        db.session.query(month, event.action, event.severity, func.count())
+        .filter(
+            event.finding_id.in_(visible().with_entities(Finding.id).statement),
+            event.created >= starts[0],
+            event.created < starts[-1],
+            event.action.in_(("detected", "recurred", "close", "assign")),
+        )
+        .group_by("bucket", event.action, event.severity)
+    )
+    for index, action, level, count in rows:
+        bucket = buckets[index]
+        if action != "assign":
+            bucket[action] += count
+        elif level in ("high", "critical"):
+            bucket["high"] += count
+        elif level is None:
+            bucket["unknown"] += count
+    return buckets
+
+
+@findings.get("/schedules")
+def schedules():
+    if not g.review_all:
+        abort(403)
+    rows = (
+        AgentSchedule.query.options(
+            joinedload(AgentSchedule.asset), joinedload(AgentSchedule.checklist)
+        )
+        .order_by(AgentSchedule.id)
+        .all()
+    )
+    receipts = (
+        Delivery.query.order_by(Delivery.day.desc(), Delivery.channel).limit(12).all()
+    )
+    return render_template(
+        "schedules.html", rows=rows, receipts=receipts, now=now_utc(), kst=kst
     )
 
 
@@ -82,6 +156,7 @@ def dashboard_data():
         "overdue": overdue,
         "recurrences": recurrences,
         "coverage": coverage,
+        "trend": monthly_trend(day),
         "states": STATES,
         "severities": SEVERITIES,
         "day": day,

@@ -17,6 +17,7 @@ from flask_wtf.csrf import CSRFError, CSRFProtect, generate_csrf
 from sqlalchemy import delete, event
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from CCE.agents import agents, ingest, register_agent, revoke_agent
 from CCE.api import api
 from CCE.auth import (
     ROLES,
@@ -34,6 +35,7 @@ from CCE.findings import dashboard_data, findings
 from CCE.inventory import normalize_host
 from CCE.mfa import enroll_mfa, verify_login
 from CCE.models import (
+    AgentSchedule,
     AssetInfo,
     Finding,
     LoginAttempt,
@@ -41,6 +43,7 @@ from CCE.models import (
     Users,
     db,
 )
+from CCE.notifications import notify
 from CCE.protection import protect_app
 from CCE.reports import reports
 from CCE.retention import retention
@@ -105,6 +108,10 @@ def create_app(config=None):
 
     app.jinja_env.globals["roles"] = ROLES
     app.register_blueprint(api)
+    app.register_blueprint(agents)
+    app.cli.add_command(register_agent)
+    app.cli.add_command(notify)
+    app.cli.add_command(revoke_agent)
     app.register_blueprint(compliance)
     app.register_blueprint(roles)
     app.cli.add_command(enroll_mfa)
@@ -119,7 +126,8 @@ def create_app(config=None):
             abort(400)
 
     app.before_request(require_user)
-    CSRFProtect(app)
+    csrf = CSRFProtect(app)
+    csrf.exempt(ingest)  # HTTPS bearer only, never accepts session credentials.
     app.after_request(audit_response)
 
     @app.after_request
@@ -286,6 +294,8 @@ def create_app(config=None):
         if asset_id >= 2**63:
             abort(404)
         write_lock()
+        if AgentSchedule.query.filter_by(asset_id=asset_id).first():
+            return "등록된 점검 일정을 먼저 해제하세요.", 409
         if Finding.query.filter_by(asset_id=asset_id).first():
             return "조치 이력이 있는 자산은 삭제할 수 없습니다.", 409
         if UploadFile.query.filter_by(asset_id=asset_id).first():
@@ -312,6 +322,7 @@ def create_app(config=None):
                 for k in ("platform", "ip_address", "hostname")
             ) and (
                 UploadFile.query.filter_by(asset_id=asset_id).first()
+                or AgentSchedule.query.filter_by(asset_id=asset_id).first()
                 or Finding.query.filter_by(asset_id=asset_id).first()
             ):
                 return (

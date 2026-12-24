@@ -1,0 +1,33 @@
+<section class="work">
+  <div class="work-head">
+    <div><small>{{ kst(now) }} · 한국 시간</small><h2>정기 점검·알림</h2></div>
+    <button data-url="{{ url_for('findings.dashboard') }}">대시보드 →</button>
+  </div>
+  <article>
+    <h3>에이전트 점검 일정</h3>
+    <p>최초 등록 또는 마지막 점검 시각부터 다음 기한을 계산합니다. 수동 업로드는 일정에 반영하지 않습니다.</p>
+    <div class="queue"><table>
+      <thead><tr><th>자산</th><th>점검 기준</th><th>주기</th><th>마지막 점검</th><th>다음 기한</th><th>상태</th><th>키 만료</th></tr></thead>
+      <tbody>{% for row in rows %}
+        <tr>
+          <td>#{{ row.asset_id }} · {{ row.asset.hostname or row.asset.ip_address }}</td>
+          <td>{{ row.checklist.name }} {{ row.checklist.version }}</td><td>{{ row.hours }}시간</td>
+          <td>{{ kst(row.last_checked) if row.last_checked else '미점검' }}</td><td>{{ kst(row.due) }}</td>
+          <td>{% if row.due <= now %}<strong class="late">점검 지연</strong>{% else %}{{ '정상' if row.last_checked else '첫 점검 대기' }}{% endif %}</td>
+          <td>{% if row.expires <= now %}<strong class="late">만료</strong>{% endif %} {{ kst(row.expires) }}</td>
+        </tr>
+      {% else %}<tr><td colspan="7">등록된 일정이 없습니다. 운영자가 agent-register 명령으로 자산과 기준을 연결할 수 있습니다.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </article>
+  <article>
+    <h3>일일 알림 · 최근 12건</h3>
+    <div class="queue"><table>
+      <thead><tr><th>기준일</th><th>채널</th><th>전송 상태</th><th>시도</th><th>최근 갱신</th></tr></thead>
+      <tbody>{% for item in receipts %}
+        <tr><td>{{ item.day }}</td><td>{{ {'slack':'Slack','discord':'Discord','teams':'Teams','email':'이메일'}[item.channel] }}</td>
+          <td>{{ {'sent':'전송 접수','failed':'실패','sending':'전송 중'}[item.state] }}</td>
+          <td>{{ item.attempts }}회</td><td>{{ kst(item.updated) }}</td></tr>
+      {% else %}<tr><td colspan="5">발송 이력이 없습니다.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </article>
+</section>

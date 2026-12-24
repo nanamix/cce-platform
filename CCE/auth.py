@@ -39,7 +39,14 @@ def session_version(user):
 
 
 def require_user():
-    if request.endpoint in (None, "login", "static", "health"):
+    if request.endpoint in (
+        None,
+        "login",
+        "static",
+        "health",
+        "agents.schedule",
+        "agents.ingest",
+    ):
         return None
     username = session.get("username")
     g.user = db.session.get(Users, username) if username else None

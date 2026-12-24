@@ -67,6 +67,7 @@ def log_event(finding, actor, action, note=None, report=None, evidence=None):
             finding=finding,
             actor=actor,
             action=action,
+            severity=finding.severity or "unrated",
             note=note,
             evidence=evidence,
             report_id=report.id if report else None,

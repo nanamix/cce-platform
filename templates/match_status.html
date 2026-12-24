@@ -1,1 +1,1 @@
-{{ {'pending':'미연결', 'auto':'자동 연결', 'manual':'관리자 확인', 'conflict':'정보 불일치', 'ambiguous':'후보 중복'}.get(report.match_status, '미확인') }}{% if report.asset_id %} #{{ report.asset_id }}{% endif %}
+{{ {'agent':'에이전트', 'pending':'미연결', 'auto':'자동 연결', 'manual':'관리자 확인', 'conflict':'정보 불일치', 'ambiguous':'후보 중복'}.get(report.match_status, '미확인') }}{% if report.asset_id %} #{{ report.asset_id }}{% endif %}

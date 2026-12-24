@@ -35,6 +35,23 @@
       <button class="breakdown" data-url="{{ url_for('findings.queue',state='recurred') }}">누적 재발 횟수<b>{{ recurrences }}회</b></button>
     </article>
   </div>
+  <article class="monthly">
+    <h3>최근 6개월 추세</h3>
+    <small>한국 시간 기준 · {{ '전체' if g.review_all else '현재 내게 배정된 항목' }} · 이번 달은 현재까지의 기록입니다.</small>
+    {% set peak = [1, trend|map(attribute='detected')|max, trend|map(attribute='close')|max]|max %}
+    <div class="queue"><table>
+      <thead><tr><th>월</th><th>신규 발견</th><th>완료 승인</th><th>재발</th><th>긴급·높음 배정</th></tr></thead>
+      <tbody>{% for row in trend %}
+        <tr><td>{{ row.month }}</td>
+          {% for key in ['detected','close'] %}
+            <td><div class="trend-bar {{ key }}"><span style="width: {{ (row[key]*100/peak)|round(1) }}%"></span><b>{{ row[key] }}</b></div></td>
+          {% endfor %}
+          <td>{{ row.recurred }}</td><td>{{ row.high }}{% if row.unknown %} <small>위험도 미기록 {{ row.unknown }}건 별도</small>{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <small>발견·승인·재발은 발생 횟수, 배정은 당시 위험도 기준이며 재배정을 포함합니다.</small>
+  </article>
   {% if coverage %}
     {% set done, total = coverage %}
     <article>

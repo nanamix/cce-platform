@@ -636,3 +636,13 @@ table.asset-info tbody tr:hover {
   .work .metrics { gap: 8px; }
   header { flex-wrap: wrap; }
 }
+
+.work .monthly { margin: 16px 0; }
+.work .monthly td:first-child { min-width: 82px; }
+.work .monthly th:not(:first-child), .work .monthly td:not(:first-child) { text-align: right; }
+.work .monthly .queue { margin: 12px 0; }
+.work .trend-bar { position: relative; text-align: right; line-height: 1.7; padding-right: 6px; }
+.work .trend-bar span { position: absolute; inset: 0 auto 0 0; background: #ffe0d1; border-radius: 4px; }
+.work .trend-bar.close span { background: #c2eddf; }
+.work .trend-bar b { position: relative; font-variant-numeric: tabular-nums; }
+.work .late { color: #a92335; }

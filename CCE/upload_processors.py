@@ -138,17 +138,48 @@ def save_report(
 ):
     if not upload or not upload.filename.lower().endswith(".xml"):
         raise InvalidReportError("XML 파일을 선택하세요.")
-    addresses, records, host, profile = parse_report(upload.stream, system)
+    parsed = parse_report(upload.stream, system)
     upload.stream.seek(0)
+    body = upload.stream.read()
     write_lock()
+    return persist_report(
+        body,
+        parsed,
+        system,
+        username,
+        directory,
+        checklist_id,
+        checked_at,
+        response_status,
+    )
+
+
+def persist_report(
+    body,
+    parsed,
+    system,
+    username,
+    directory,
+    checklist_id,
+    checked_at,
+    response_status,
+    *,
+    agent=None,
+):
+    """Requires the caller to hold the write lock."""
+    addresses, records, host, profile = parsed
     applied = False
     if checklist_id:
         applied = (
             db.session.query(Checklist.published_at).filter_by(id=checklist_id).scalar()
             is not None
         )
-    asset_id, match_status = match_asset(system, addresses, hostname=host)
-    encrypted = current_app.extensions["reports"].encrypt(upload.stream.read())
+    asset_id, match_status = (
+        (agent.asset_id, "agent")
+        if agent
+        else match_asset(system, addresses, hostname=host)
+    )
+    encrypted = current_app.extensions["reports"].encrypt(body)
     path = None
     try:
         with NamedTemporaryFile(
@@ -175,7 +206,7 @@ def save_report(
             record.upload_file_id = report.id
             record.reg_name = username
         db.session.add_all(records)
-        detect(report, username)
+        detect(report, f"agent:{agent.id}" if agent else username)
         stage_audit(response_status, str(report.id))
         db.session.commit()
     except Exception:

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import deferred
@@ -154,6 +154,8 @@ class Finding(db.Model):
 
 class FindingEvent(db.Model):
     __tablename__ = "finding_event"
+    __table_args__ = (db.Index("ix_event_created", "created"),)
+    severity = db.Column(db.String(12))
     id = db.Column(db.Integer, primary_key=True)
     finding_id = db.Column(
         db.Integer, db.ForeignKey("finding.id"), nullable=False, index=True
@@ -189,3 +191,34 @@ class ControlMapping(db.Model):
     code = db.Column(db.String(48), nullable=False)
     title = db.Column(db.String(120), nullable=False)
     item_id = db.Column(db.String(10), nullable=False)
+
+
+class AgentSchedule(db.Model):
+    __tablename__ = "agent_schedule"
+    id = db.Column(db.Integer, primary_key=True)
+    asset_id = db.Column(db.Integer, db.ForeignKey("asset_info.id"), nullable=False)
+    checklist_id = db.Column(db.Integer, db.ForeignKey("checklist.id"), nullable=False)
+    __table_args__ = (
+        db.UniqueConstraint("asset_id", "checklist_id", name="uq_agent_scope"),
+    )
+    asset = db.relationship("AssetInfo")
+    checklist = db.relationship("Checklist")
+    credential = db.Column(db.String(64), nullable=False, unique=True)
+    hours = db.Column(db.Integer, nullable=False)
+    started = db.Column(db.DateTime, nullable=False)
+    expires = db.Column(db.DateTime, nullable=False)
+    last_checked = db.Column(db.DateTime)
+    last_digest = db.Column(db.String(64))
+
+    @property
+    def due(self):
+        return (self.last_checked or self.started) + timedelta(hours=self.hours)
+
+
+class Delivery(db.Model):
+    __tablename__ = "delivery"
+    day = db.Column(db.Date, primary_key=True)
+    channel = db.Column(db.String(12), primary_key=True)
+    state = db.Column(db.String(12), nullable=False)
+    attempts = db.Column(db.Integer, nullable=False)
+    updated = db.Column(db.DateTime, nullable=False)

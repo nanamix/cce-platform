@@ -181,6 +181,8 @@ def link_asset(report_id):
         abort(404)
     write_lock()
     report = db.get_or_404(UploadFile, report_id)
+    if report.match_status == "agent":
+        abort(409)
     asset_id = request.form.get("asset_id", type=int)
     if asset_id is None or not 0 <= asset_id < 2**63:
         abort(400)

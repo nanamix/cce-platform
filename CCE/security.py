@@ -94,6 +94,7 @@ def audit_response(response):
         not in {
             "manage_roles",
             "manage_controls",
+            "schedules",
             "file_detail",
             "finding_detail",
             "evidence_file",

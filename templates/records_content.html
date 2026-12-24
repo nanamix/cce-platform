@@ -36,7 +36,7 @@
       {% for f in files %}
       <tr>
         <td>{{ f.id }}</td>
-		    <td>{{ f.reg_name }}</td>
+		    <td>{{ '점검 에이전트' if f.match_status == 'agent' else f.reg_name }}</td>
 		    <td>{{ f.systems }}</td>
         <td>{{ f.upload_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
         <td>{{ f.hostname or f.filename }}</td>
