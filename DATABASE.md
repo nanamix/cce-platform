@@ -1,6 +1,6 @@
 # DB 선택과 오프라인 이전
 
-한 설치에서 하나의 DB를 사용합니다. 별도 서버 없이 시작하려면 두 호스트 변수를 비워 두세요. 웹, CLI, 알림 작업이 모두 같은 DB와 업로드 디렉터리, 키를 사용해야 합니다.
+한 설치에서 하나의 DB를 사용합니다. SQLite로 시작하려면 외부 DB 호스트와 Aurora 설정을 생략합니다. 웹, CLI, 알림 작업이 모두 같은 DB와 업로드 디렉터리, 키를 사용해야 합니다.
 
 | DB | 선택 방법 | 테스트 환경 |
 |---|---|---|
@@ -8,8 +8,10 @@
 | PostgreSQL | [CCE_PG_HOST 설정](DEPLOYMENT.md#외부-postgresql) | PostgreSQL 17 |
 | MySQL | `CCE_MYSQL_HOST` 설정 | MySQL 8.4 |
 | MariaDB | `CCE_MYSQL_HOST` 설정 | MariaDB 11.8 |
+| Aurora PostgreSQL | [CCE_AURORA_ENGINE=postgresql](AURORA.md) | 로컬 PostgreSQL 호환성 및 설정 검사 |
+| Aurora MySQL | [CCE_AURORA_ENGINE=mysql](AURORA.md) | 로컬 MySQL 호환성 및 설정 검사 |
 
-두 호스트를 동시에 설정하면 시작을 중단합니다. 서버 DB에서도 암호화된 원본 XML은 계속 `CCE_DATA_DIR/uploads`에 보관합니다.
+외부 DB 종류를 동시에 설정하면 시작을 중단합니다. 서버 DB에서도 암호화된 원본 XML은 계속 `CCE_DATA_DIR/uploads`에 보관합니다.
 
 ## MySQL 또는 MariaDB 신규 설치
 
@@ -51,6 +53,8 @@ op run --env-file "$runtime" -- docker compose run --rm web python init_db.py
 구성 출력에 `web`만 있는지 확인하세요. 이 설정은 DB 서버를 생성하지 않으며 TLS 검증을 항상 사용합니다. 같은 셸에서 기본 절차의 인증기 등록과 웹 기동을 진행합니다. 이후에도 이 설치를 관리할 때 두 Compose 파일을 함께 지정하세요.
 
 ## 기존 cce-platform DB 이전
+
+[암호화 백업과 복원](BACKUP.md)으로 DB와 XML을 함께 보존할 수 있습니다. [Aurora 대상](AURORA.md)은 `aurora-check --target`을 먼저 실행합니다.
 
 점검 시간에 백업 복사본으로 먼저 연습합니다. 이전 중에는 두 DB에 다른 프로세스가 쓰지 않도록 합니다. 버전 정보가 없는 원래 CCE DB는 지원하지 않습니다.
 

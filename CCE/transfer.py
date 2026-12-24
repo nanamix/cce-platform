@@ -20,7 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.exc import SQLAlchemyError
 
 from .database import required_version
-from .db_config import DatabaseConfigError, settings
+from .db_config import DatabaseConfigError, guard_writer, settings
 from .models import db
 from .protection import EncryptedText
 from .retention import report_path
@@ -69,10 +69,10 @@ def validate_schema(conn, tables):
     return True
 
 
-def check_source(conn, tables):
+def check_source(conn, tables, *, report_root=None, save_report=None):
     if not validate_schema(conn, tables):
         raise click.ClickException("원본 DB가 비어 있습니다.")
-    root = Path(current_app.config["UPLOAD_FOLDER"])
+    root = report_root or Path(current_app.config["UPLOAD_FOLDER"])
     if (
         root.is_symlink()
         or any(root.glob(".retention-*"))
@@ -84,7 +84,10 @@ def check_source(conn, tables):
     if files != {p.name for p in root.glob("*.xml.enc")}:
         raise click.ClickException("보고서 파일과 DB 목록을 확인하세요.")
     for name in files:
-        reports.decrypt(report_path(root, name).read_bytes())
+        ciphertext = report_path(root, name).read_bytes()
+        reports.decrypt(ciphertext)
+        if save_report is not None:
+            save_report(name, ciphertext)
     for table in tables:
         model = db.metadata.tables[table.name]
         for col in model.columns:
@@ -151,11 +154,11 @@ def compare_rows(source, target, table, expected, apply):
         raise click.ClickException(f"{table.name} 행 수 검증 실패")
 
 
-def transfer(source, target, *, apply=False, verify=False):
+def transfer(source, target, *, apply=False, verify=False, save_report=None):
     if apply and verify:
         raise click.UsageError("--apply와 --verify는 각각 실행하세요.")
     tables = raw_tables()
-    # The caller keeps application writers stopped until post-copy verification.
+    # Keep a single source snapshot for checks, row counts and copying.
     if source.dialect.name == "sqlite":
         source.exec_driver_sql("BEGIN")
     elif source.dialect.name == "mysql":
@@ -165,7 +168,7 @@ def transfer(source, target, *, apply=False, verify=False):
         source.exec_driver_sql(
             "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
         )
-    counts = check_source(source, tables)
+    counts = check_source(source, tables, save_report=save_report)
     pending = counts.pop("sso_ticket")
     click.echo(
         f"tables={len(counts)} rows={sum(counts.values())} skipped_sso_tickets={pending}"
@@ -215,6 +218,14 @@ def transfer(source, target, *, apply=False, verify=False):
                     )
 
 
+def require_source():
+    if (
+        db.engine.dialect.name == "sqlite"
+        and not Path(db.engine.url.database or "").is_file()
+    ):
+        raise click.ClickException("원본 SQLite 파일을 확인하세요.")
+
+
 @click.command("db-copy")
 @click.option("--apply", is_flag=True, help="빈 대상에 복사하고 커밋 전 대조합니다.")
 @click.option(
@@ -227,12 +238,9 @@ def copy_database(apply, verify):
         url, options = settings(
             "CCE_TARGET_", sqlite_path=os.environ.get("CCE_TARGET_SQLITE_PATH")
         )
-        if (
-            db.engine.dialect.name == "sqlite"
-            and not Path(db.engine.url.database or "").is_file()
-        ):
-            raise click.ClickException("원본 SQLite 파일을 확인하세요.")
+        require_source()
         target = create_engine(url, **options)
+        guard_writer(target, "CCE_TARGET_")
         with db.engine.connect() as source:
             transfer(source, target, apply=apply, verify=verify)
     except DatabaseConfigError as exc:

@@ -456,6 +456,7 @@ def test_index_data_guard():
         "server.key",
         "cache.pyc",
         "test.sqlite3",
+        "private/snapshot.ccebak",
     ):
         assert classify(path)
     assert classify(".env.example") is None

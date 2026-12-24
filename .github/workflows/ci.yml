@@ -23,6 +23,7 @@ jobs:
       - run: python -m pytest -q -W error --postgres
       - run: CCE_TLS_DIR=/tmp docker compose config --quiet
       - run: CCE_TLS_DIR=/tmp CCE_MYSQL_HOST=db.invalid CCE_MYSQL_PASSWORD=placeholder docker compose -f compose.yaml -f compose.mysql.yaml config --quiet
+      - run: CCE_TLS_DIR=/tmp CCE_AURORA_ENGINE=postgresql CCE_AURORA_HOST=db.invalid CCE_AURORA_PASSWORD=placeholder docker compose -f compose.yaml -f compose.aurora.yaml config --quiet
       - run: docker build -t cce-platform:ci .
   mysql:
     runs-on: ubuntu-latest

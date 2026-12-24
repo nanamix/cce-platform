@@ -1,0 +1,18 @@
+# Use a regional Aurora cluster writer. Merge with compose.yaml.
+services:
+  db:
+    profiles: [local-postgres]
+  web:
+    depends_on: !reset {}
+    networks: !override [default]
+    environment:
+      CCE_PG_HOST: ""
+      CCE_PG_PASSWORD: ""
+      CCE_AURORA_ENGINE: ${CCE_AURORA_ENGINE:?set CCE_AURORA_ENGINE}
+      CCE_AURORA_HOST: ${CCE_AURORA_HOST:?set CCE_AURORA_HOST}
+      CCE_AURORA_PORT:
+      CCE_AURORA_DATABASE: ${CCE_AURORA_DATABASE:-cce}
+      CCE_AURORA_USER: ${CCE_AURORA_USER:-cce}
+      CCE_AURORA_PASSWORD: ${CCE_AURORA_PASSWORD:?set CCE_AURORA_PASSWORD}
+      CCE_AURORA_CA: /run/tls/rds-ca.pem
+      CCE_AURORA_SSLMODE: verify-full

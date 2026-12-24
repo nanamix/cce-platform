@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md)와 [MySQL·MariaDB 및 DB 간 이전](DATABASE.md)도 지원합니다. 기존 설치의 스키마를 0008로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0008로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -75,6 +75,8 @@ Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Conne
 | 그 외 누락·중복·정보성 결과 등 | 확인 필요 |
 
 ## 정기 점검과 일일 알림
+
+[백업과 복원](BACKUP.md)에서 DB와 XML의 암호화 백업, 주기 실행, 무결성 검증 및 복구 절차를 확인하세요.
 
 [운영 가이드](OPERATIONS.md)에 에이전트 등록, 점검 XML 자동 수집, 예약 실행 및 Slack·Discord·Teams·이메일 설정을 정리했습니다. 관리자는 **정기 점검·알림**에서 첫 점검 대기, 점검 지연, 키 만료와 채널별 발송 결과를 확인할 수 있습니다. 검토자도 조회 가능합니다. 설치만으로 수집이나 외부 전송이 시작되지는 않습니다.
 

@@ -16,7 +16,7 @@ def classify(raw):
         return "database"
     if path.suffix in {".pyc", ".pyo"}:
         return "bytecode"
-    if path.suffix == ".zip":
+    if path.suffix in {".zip", ".ccebak"}:
         return "archive"
     if path.suffix in {".xml", ".csv"} or path.name.endswith(".xml.enc"):
         return "xml"

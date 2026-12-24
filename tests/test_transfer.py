@@ -283,3 +283,140 @@ def test_reject_case_insensitive_collation():
     conn.scalar.return_value = "utf8mb4_general_ci"
     with pytest.raises(ValueError, match="대소문자"):
         check_collation(conn)
+
+
+@pytest.fixture
+def backups(tmp_path, monkeypatch):
+    monkeypatch.setenv("CCE_BACKUP_KEY", Fernet.generate_key().decode())
+    directory = tmp_path / "backups"
+    directory.mkdir(mode=0o700)
+    return directory
+
+
+def test_backup_recovery_on_selected_database(original, database, backups, tmp_path):
+    from CCE.backup import backup_key, create_backup
+
+    target = destination(database, tmp_path)
+    try:
+        with db.engine.connect() as source:
+            transfer(source, target, apply=True)
+        with patch.object(type(db), "engine", target):
+            create_backup(backups, backup_key())
+    finally:
+        target.dispose()
+    (archive,) = backups.glob("*.ccebak")
+    assert archive.stat().st_mode & 0o077 == 0
+    assert b"SQLite format" not in archive.read_bytes()
+    runner = original.test_cli_runner()
+    verified = runner.invoke(args=["backup-verify", str(archive)])
+    assert verified.exit_code == 0 and "files=1" in verified.output
+    restored = tmp_path / "recovered"
+    args = ["restore", str(archive), str(restored)]
+    assert runner.invoke(args=args).exit_code == 0
+    assert not restored.exists()
+    result = runner.invoke(args=[*args, "--apply"])
+    assert result.exit_code == 0, result.output
+    assert runner.invoke(args=[*args, "--apply"]).exit_code != 0
+    report = "report_test.xml.enc"
+    assert (restored / "uploads" / report).read_bytes() == (
+        tmp_path / "uploads" / report
+    ).read_bytes()
+    assert (restored / "uploads.db").stat().st_mode & 0o077 == 0
+    recovered = create_engine(
+        URL.create("sqlite", database=str(restored / "uploads.db"))
+    )
+    try:
+        with db.engine.connect() as source:
+            transfer(source, recovered, verify=True)
+    finally:
+        recovered.dispose()
+
+
+def test_backup_tamper_and_wrong_keys(original, backups, tmp_path, monkeypatch):
+    runner = original.test_cli_runner()
+    assert runner.invoke(args=["backup", str(backups)]).exit_code == 0
+    (archive,) = backups.glob("*.ccebak")
+    data = archive.read_bytes()
+    output = tmp_path / "restore"
+    for damaged in [
+        data[:-1],
+        data[:52] + bytes([data[52] ^ 1]) + data[53:],
+        b"bad",
+        data + b"x",
+    ]:
+        archive.write_bytes(damaged)
+        assert runner.invoke(args=["backup-verify", str(archive)]).exit_code != 0
+        assert (
+            runner.invoke(
+                args=["restore", str(archive), str(output), "--apply"]
+            ).exit_code
+            != 0
+        )
+        assert not output.exists()
+    archive.write_bytes(data)
+    with monkeypatch.context() as context:
+        context.setitem(original.extensions, "reports", Fernet(Fernet.generate_key()))
+        assert runner.invoke(args=["backup-verify", str(archive)]).exit_code != 0
+    monkeypatch.setenv("CCE_BACKUP_KEY", Fernet.generate_key().decode())
+    assert runner.invoke(args=["backup-verify", str(archive)]).exit_code != 0
+    assert (
+        runner.invoke(args=["restore", str(archive), str(output), "--apply"]).exit_code
+        != 0
+    )
+    assert not output.exists()
+
+
+def test_no_partial_or_unsafe_backup(original, backups, monkeypatch):
+    runner = original.test_cli_runner()
+    args = ["backup", str(backups)]
+    with patch("CCE.backup.unpack", side_effect=OSError):
+        assert runner.invoke(args=args).exit_code != 0
+    backups.chmod(0o755)
+    assert runner.invoke(args=args).exit_code != 0
+    backups.chmod(0o700)
+    monkeypatch.setenv("CCE_BACKUP_KEY", original.config["REPORT_KEY"].decode())
+    assert runner.invoke(args=args).exit_code != 0
+    monkeypatch.delenv("CCE_BACKUP_KEY")
+    assert runner.invoke(args=args).exit_code != 0
+    assert not list(backups.iterdir())
+
+
+def test_periodic_backup(original, backups):
+    with patch("CCE.backup.time.sleep", side_effect=[None, KeyboardInterrupt]) as sleep:
+        original.test_cli_runner().invoke(
+            args=["backup", str(backups), "--every-hours", "12"]
+        )
+    assert sleep.call_count == 2
+    sleep.assert_called_with(43200)
+    files = list(backups.glob("*.ccebak"))
+    assert len(files) == 2
+    for path in files:
+        assert (
+            original.test_cli_runner()
+            .invoke(args=["backup-verify", str(path)])
+            .exit_code
+            == 0
+        )
+
+
+def test_multi_block_archive_and_bad_entry(original, backups, tmp_path, monkeypatch):
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from CCE.backup import backup_key, seal
+
+    monkeypatch.setattr("CCE.backup.BLOCK", 4096)
+    runner = original.test_cli_runner()
+    assert runner.invoke(args=["backup", str(backups)]).exit_code == 0
+    (archive,) = backups.glob("*.ccebak")
+    assert runner.invoke(args=["backup-verify", str(archive)]).exit_code == 0
+    stream = BytesIO()
+    with ZipFile(stream, "w") as invalid:
+        invalid.writestr("../unexpected.xml.enc", b"bad")
+    with archive.open("wb") as output:
+        seal(stream, output, backup_key())
+    result = runner.invoke(
+        args=["restore", str(archive), str(tmp_path / "output"), "--apply"]
+    )
+    assert result.exit_code != 0 and "안전하지 않은 파일명" in result.output
+    assert not (tmp_path / "output").exists()

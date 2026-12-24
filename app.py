@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from CCE.agents import agents, ingest, register_agent, revoke_agent
 from CCE.api import api
+from CCE.aurora import check_aurora
 from CCE.auth import (
     ROLES,
     admin_required,
@@ -27,8 +28,10 @@ from CCE.auth import (
     hash_password,
     require_user,
 )
+from CCE.backup import backup, restore, verify_backup
 from CCE.compliance import compliance
 from CCE.database import check_ready, write_lock
+from CCE.db_config import guard_writer
 from CCE.downloads import HELD, RELEASES, download
 from CCE.findings import dashboard_data, findings
 from CCE.inventory import normalize_host
@@ -102,6 +105,7 @@ def create_app(config=None):
     upload_dir.mkdir(mode=0o700, exist_ok=True)
     db.init_app(app)
     with app.app_context():
+        guard_writer(db.engine)
         if db.engine.dialect.name == "sqlite":
 
             @event.listens_for(db.engine, "connect")
@@ -123,6 +127,10 @@ def create_app(config=None):
     app.register_blueprint(findings)
     app.cli.add_command(retention)
     app.cli.add_command(copy_database)
+    app.cli.add_command(check_aurora)
+    app.cli.add_command(backup)
+    app.cli.add_command(verify_backup)
+    app.cli.add_command(restore)
     app.cli.add_command(rotate_reports)
 
     @app.before_request

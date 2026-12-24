@@ -1,6 +1,6 @@
 # 설치와 업그레이드
 
-기본 SQLite는 [로컬 시작하기](README.md#시작하기)와 [HTTPS 실행](SECURITY.md)을 참고하세요. 서버 DB는 PostgreSQL, MySQL, MariaDB를 지원합니다. [MySQL·MariaDB 설치와 DB 간 이전](DATABASE.md)에서 신규 설치와 기존 데이터 복사 절차를 구분해 확인하세요.
+기본 SQLite는 [로컬 시작하기](README.md#시작하기)와 [HTTPS 실행](SECURITY.md)을 참고하세요. 서버 DB는 PostgreSQL, MySQL, MariaDB 및 [Aurora PostgreSQL·MySQL](AURORA.md)을 지원합니다. [암호화 백업과 복원](BACKUP.md)도 확인하세요. [MySQL·MariaDB 설치와 DB 간 이전](DATABASE.md)에서 신규 설치와 기존 데이터 복사 절차를 구분해 확인하세요.
 
 ## 기존 설치와 복구
 
