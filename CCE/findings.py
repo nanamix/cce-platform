@@ -21,6 +21,7 @@ from .database import write_lock
 from .models import (
     AgentSchedule,
     AssetInfo,
+    CVEAlert,
     Delivery,
     Finding,
     FindingEvent,
@@ -115,7 +116,16 @@ def schedules():
         Delivery.query.order_by(Delivery.day.desc(), Delivery.channel).limit(12).all()
     )
     return render_template(
-        "schedules.html", rows=rows, receipts=receipts, now=now_utc(), kst=kst
+        "schedules.html",
+        rows=rows,
+        receipts=receipts,
+        now=now_utc(),
+        kst=kst,
+        critical_alerts=CVEAlert.query.order_by(
+            CVEAlert.updated.desc(), CVEAlert.cve_id, CVEAlert.channel
+        )
+        .limit(20)
+        .all(),
     )
 
 

@@ -16,10 +16,13 @@ from CCE.models import (
     AssetInfo,
     AuditEvent,
     Checklist,
+    CVEAlert,
     CVESync,
     Delivery,
     Finding,
     FindingEvent,
+    PatchEvent,
+    PatchRequest,
     SSOIdentity,
     SSOTicket,
     UploadFile,
@@ -104,6 +107,24 @@ def original(tmp_path):
             [
                 report,
                 finding,
+                PatchRequest(
+                    id=17,
+                    cve_id="CVE-2026-00001",
+                    asset_id=8,
+                    requester="Case",
+                    active=True,
+                    state="pending",
+                    reviewed_revision=now,
+                    updated=now,
+                ),
+                CVEAlert(
+                    cve_id="CVE-2026-00001",
+                    channel="email",
+                    revision=now,
+                    state="sent",
+                    attempts=1,
+                    updated=now,
+                ),
                 SSOIdentity(provider="google", identity="mapped", user_id="Case"),
                 AgentSchedule(
                     asset_id=8,
@@ -118,6 +139,14 @@ def original(tmp_path):
         db.session.flush()
         db.session.add_all(
             [
+                PatchEvent(
+                    request_id=17,
+                    actor="Case",
+                    action="request",
+                    revision=now,
+                    created=now,
+                    note="패치 계획",
+                ),
                 UploadRecord(
                     upload_file_id=7,
                     item_id="U-01",
@@ -177,6 +206,8 @@ def test_roundtrip_preserves_ciphertext_ids_and_time(original, database, tmp_pat
                 "SELECT note,evidence FROM finding_event",
                 "SELECT otp_token FROM user ORDER BY id",
                 "SELECT credential FROM agent_schedule",
+                "SELECT note FROM patch_event",
+                "SELECT state FROM cve_alert",
                 "SELECT identity FROM sso_identity",
             ]:
                 assert src.execute(text(sql)).all() == dst.execute(text(sql)).all()

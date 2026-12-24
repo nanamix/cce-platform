@@ -108,14 +108,14 @@ def webhook(channel, message):
         conn.close()
 
 
-def email_digest(message):
+def email_digest(message, *, subject="CCE 일일 점검 및 조치 현황"):
     mail = EmailMessage()
     for header, name in [("From", "CCE_MAIL_FROM"), ("To", "CCE_MAIL_TO")]:
         address = os.environ[name]
         if not re.fullmatch(r"[A-Za-z0-9_.+%-]+@[A-Za-z0-9.-]+", address):
             raise ValueError
         mail[header] = address
-    mail["Subject"] = "CCE 일일 점검 및 조치 현황"
+    mail["Subject"] = subject
     mail.set_content(message)
     host = os.environ["CCE_SMTP_HOST"]
     mode = os.environ.get("CCE_SMTP_MODE", "tls")

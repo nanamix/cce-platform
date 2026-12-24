@@ -30,4 +30,16 @@
       {% else %}<tr><td colspan="5">발송 이력이 없습니다.</td></tr>{% endfor %}</tbody>
     </table></div>
   </article>
+  <article>
+    <h3>긴급 CVE 알림 · 최근 20건</h3>
+    <div class="queue"><table>
+      <thead><tr><th>CVE 번호</th><th>채널</th><th>전송 상태</th><th>시도</th><th>최근 갱신</th></tr></thead>
+      <tbody>{% for item in critical_alerts %}
+        <tr><td><button data-url="{{ url_for('catalog.list_cves', id=item.cve_id) }}">{{ item.cve_id }}</button></td>
+          <td>{{ item.channel }}</td>
+          <td>{{ {'pending':'대기','sending':'전송 중','sent':'전송 접수','failed':'실패','withdrawn':'철회'}[item.state] }}</td>
+          <td>{{ item.attempts }}회</td><td>{{ kst(item.updated) }}</td></tr>
+      {% else %}<tr><td colspan="5">긴급 CVE 알림이 없습니다.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </article>
 </section>

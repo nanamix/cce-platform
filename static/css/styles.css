@@ -665,3 +665,11 @@ header .sso-link { color: white; font-size: .92rem; margin-left: 12px; }
 .work.cve-list .pill.cve-medium { color: #725207; background: #fff6d4; }
 .work.cve-list .pill.cve-low { color: #116653; background: #edf9f5; }
 .cve-list .cve-source { font-size: .85rem; color: #486177; }
+
+.patch-work .event p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.patch-work .pill.verified, .patch-work .pill.approved { color: #116653; background: #e4f6ed; }
+.patch-work .pill.returned { color: #8e3926; background: #fff1eb; }
+.patch-work form .patch-return, .patch-work form .patch-cancel { color: #91341e; background: #fff1eb; }
+.patch-work form .patch-return:hover, .patch-work form .patch-cancel:hover { background: #ffdfd3; }
+.patch-work .work-grid { margin: 12px 0; }
+.patch-work button { margin: 4px 0; }

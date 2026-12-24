@@ -16,6 +16,7 @@ from flask.cli import with_appcontext
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
+from .cve_alerts import queue_changes
 from .database import check_ready, write_lock
 from .models import CVE, CVESync, db
 from .remediation import kst, now_utc
@@ -160,7 +161,8 @@ def checkpoint():
     return (state.since, state.through) if state else None
 
 
-def apply_batch(rows):
+def apply_batch(rows, before):
+    raised, lowered = [], []
     current = {
         item.id: item
         for item in db.session.scalars(select(CVE).where(CVE.id.in_(list(rows))))
@@ -168,16 +170,27 @@ def apply_batch(rows):
     added = updated = 0
     for name, values in rows.items():
         previous = current.get(name)
+        if previous and values["modified"] < previous.modified:
+            continue
+        critical = values["severity"] == "critical"
+        if previous and previous.severity == "critical" and not critical:
+            lowered.append(name)
+        if (
+            before
+            and critical
+            and (not previous or previous.severity != "critical")
+            and values["modified"] >= before[1] - timedelta(hours=2)
+        ):
+            raised.append((name, values["modified"]))
         if previous is None:
             db.session.add(CVE(**values))
             added += 1
-        elif previous.modified <= values["modified"] and any(
-            getattr(previous, k) != v for k, v in values.items()
-        ):
+        elif any(getattr(previous, k) != v for k, v in values.items()):
             for key, value in values.items():
                 setattr(previous, key, value)
             updated += 1
     db.session.flush()
+    queue_changes(raised, lowered)
     return added, updated
 
 
@@ -213,12 +226,12 @@ def synchronize(since):
                 row["kev"] = date.fromisoformat(row["kev"])
             rows[row["id"]] = row
             if len(rows) >= 250:
-                new, changed = apply_batch(rows)
+                new, changed = apply_batch(rows, before)
                 added += new
                 updated += changed
                 rows.clear()
         if rows:
-            new, changed = apply_batch(rows)
+            new, changed = apply_batch(rows, before)
             added += new
             updated += changed
         earliest = min(before[0], start) if before else start

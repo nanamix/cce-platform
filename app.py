@@ -31,6 +31,7 @@ from CCE.auth import (
 from CCE.backup import backup, restore, verify_backup
 from CCE.compliance import compliance
 from CCE.cve import catalog, sync_cves
+from CCE.cve_alerts import notify_critical
 from CCE.database import check_ready, write_lock
 from CCE.db_config import guard_writer
 from CCE.downloads import HELD, RELEASES, download
@@ -41,11 +42,13 @@ from CCE.models import (
     AgentSchedule,
     AssetInfo,
     Finding,
+    PatchRequest,
     UploadFile,
     Users,
     db,
 )
 from CCE.notifications import notify
+from CCE.patches import patches
 from CCE.protection import protect_app
 from CCE.providers import configure
 from CCE.reports import reports
@@ -130,7 +133,9 @@ def create_app(config=None):
     app.cli.add_command(copy_database)
     app.cli.add_command(check_aurora)
     app.register_blueprint(catalog)
+    app.register_blueprint(patches)
     app.cli.add_command(sync_cves)
+    app.cli.add_command(notify_critical)
     app.cli.add_command(backup)
     app.cli.add_command(verify_backup)
     app.cli.add_command(restore)
@@ -308,6 +313,8 @@ def create_app(config=None):
         write_lock()
         if AgentSchedule.query.filter_by(asset_id=asset_id).first():
             return "등록된 점검 일정을 먼저 해제하세요.", 409
+        if PatchRequest.query.filter_by(asset_id=asset_id).first():
+            return "패치 이력이 있는 자산은 삭제할 수 없습니다.", 409
         if Finding.query.filter_by(asset_id=asset_id).first():
             return "조치 이력이 있는 자산은 삭제할 수 없습니다.", 409
         if UploadFile.query.filter_by(asset_id=asset_id).first():
@@ -336,6 +343,7 @@ def create_app(config=None):
                 UploadFile.query.filter_by(asset_id=asset_id).first()
                 or AgentSchedule.query.filter_by(asset_id=asset_id).first()
                 or Finding.query.filter_by(asset_id=asset_id).first()
+                or PatchRequest.query.filter_by(asset_id=asset_id).first()
             ):
                 return (
                     "점검 또는 조치 이력이 있는 자산의 식별 정보는 변경할 수 없습니다.",

@@ -12,7 +12,7 @@ from sqlalchemy import String, cast, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
 from .database import write_lock
-from .models import FindingEvent, UploadFile, UploadRecord, db
+from .models import FindingEvent, PatchEvent, UploadFile, UploadRecord, db
 from .retention import report_path
 from .security import audit_event
 
@@ -20,6 +20,7 @@ COLUMNS = (
     (UploadRecord, "comment"),
     (UploadRecord, "data"),
     (FindingEvent, "note"),
+    (PatchEvent, "note"),
     (FindingEvent, "evidence"),
 )
 

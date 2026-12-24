@@ -1,0 +1,50 @@
+<section class="work patch-work">
+  <div class="work-head">
+    <div>
+      <small>요청 #{{ row.id }} · 요청자 {{ row.requester }}</small>
+      <h2>{{ cve.id }} <span class="pill {{ row.state }}">{{ states[row.state] }}</span></h2>
+      자산 #{{ row.asset_id }} · {{ row.asset.platform }} · {{ row.asset.hostname or row.asset.ip_address }}
+    </div>
+    <button data-url="{{ url_for('patches.patch_queue') }}">패치 목록</button>
+  </div>
+  <p class="notice"><a rel="noopener noreferrer" target="_blank" href="https://nvd.nist.gov/vuln/detail/{{ cve.id }}">NVD 원문</a> · {{ cve.status }} · 수정 {{ kst(cve.modified) }} KST</p>
+  {% if row.active and (row.reviewed_revision != cve.modified or cve.severity == 'rejected') %}
+    <p class="late">CVE 정보가 변경되거나 철회됐습니다. 승인, 적용 결과 등록 및 완료가 차단됩니다. 변경 내용을 검토하고 반려 또는 취소하세요.</p>
+  {% endif %}
+  <div class="work-grid">
+    <article>
+      <h3>조치 이력 · 한국 시간</h3>
+      {% for item in events %}
+        <div class="event">
+          <strong>{{ labels[item.action][0] }}</strong> · {{ item.actor }}
+          <small>{{ kst(item.created) }} · CVE 수정 {{ kst(item.revision) }}</small>
+          <p>{{ item.note }}</p>
+        </div>
+      {% endfor %}
+    </article>
+    <div>
+      {% if actions %}
+      <article>
+        <h3>다음 조치</h3>
+        <form method="post" action="{{ url_for('patches.patch_detail',request_id=row.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="version" value="{{ row.version }}">
+          <input type="hidden" name="revision" value="{{ cve.modified.isoformat() }}">
+          <label>{{ '목표 버전과 작업 계획' if 'resubmit' in actions else '적용 버전과 증적 참조' if 'apply' in actions else '검증 결과와 근거' if 'verify' in actions else '결정 사유와 근거' }}
+            <textarea required name="note" maxlength="1000" rows="4" placeholder="민감정보를 제외하고 입력하세요"></textarea>
+          </label>
+          {% if 'resubmit' in actions %}
+            <label>복구 계획<textarea name="rollback" maxlength="1000" rows="2"></textarea></label>
+          {% endif %}
+          {% for action in actions %}
+            <button type="submit" name="action" value="{{ action }}" class="patch-{{ action }}">{{ labels[action][0] }}</button>
+          {% endfor %}
+        </form>
+        <small>실제 패치 설치와 검증은 별도로 수행하고 결과를 기록하세요.</small>
+      </article>
+      {% endif %}
+      {% if g.read_only %}<p>조회 전용입니다.</p>
+      {% elif row.state in ('pending','applied') and row.requester==g.user.id %}<p>다른 관리자의 검토를 기다리고 있습니다.</p>{% endif %}
+    </div>
+  </div>
+</section>

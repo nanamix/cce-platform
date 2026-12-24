@@ -262,3 +262,49 @@ class CVESync(db.Model):
     since = db.Column(TIMESTAMP, nullable=False)
     through = db.Column(TIMESTAMP, nullable=False)
     completed = db.Column(TIMESTAMP, nullable=False)
+
+
+class PatchRequest(db.Model):
+    __tablename__ = "patch_request"
+    __table_args__ = (
+        db.UniqueConstraint("cve_id", "asset_id", "active", name="uq_active_patch"),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    cve_id = db.Column(db.String(40), db.ForeignKey("cve.id"), nullable=False)
+    cve = db.relationship("CVE")
+    asset_id = db.Column(
+        db.Integer, db.ForeignKey("asset_info.id"), nullable=False, index=True
+    )
+    asset = db.relationship("AssetInfo")
+    requester = db.Column(STRING, db.ForeignKey("user.id"), nullable=False, index=True)
+    state = db.Column(db.String(16), nullable=False)
+    # NULL releases the unique slot without removing closed requests.
+    active = db.Column(db.Boolean)
+    reviewed_revision = db.Column(TIMESTAMP, nullable=False)
+    updated = db.Column(TIMESTAMP, nullable=False)
+    version = db.Column(db.Integer, nullable=False)
+    __mapper_args__ = {"version_id_col": version}
+
+
+class PatchEvent(db.Model):
+    __tablename__ = "patch_event"
+    id = db.Column(db.Integer, primary_key=True)
+    request_id = db.Column(
+        db.Integer, db.ForeignKey("patch_request.id"), nullable=False, index=True
+    )
+    actor = db.Column(STRING, nullable=False)
+    action = db.Column(db.String(16), nullable=False)
+    created = db.Column(TIMESTAMP, nullable=False)
+    revision = db.Column(TIMESTAMP, nullable=False)
+    note = db.Column(EncryptedText(), nullable=False)
+
+
+class CVEAlert(db.Model):
+    __tablename__ = "cve_alert"
+    __table_args__ = (db.Index("ix_cve_alert_queue", "channel", "state", "updated"),)
+    cve_id = db.Column(db.String(40), db.ForeignKey("cve.id"), primary_key=True)
+    channel = db.Column(db.String(12), primary_key=True)
+    revision = db.Column(TIMESTAMP, primary_key=True)
+    state = db.Column(db.String(16), nullable=False)
+    attempts = db.Column(db.Integer, nullable=False)
+    updated = db.Column(TIMESTAMP, nullable=False)

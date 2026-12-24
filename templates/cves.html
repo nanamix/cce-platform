@@ -25,7 +25,7 @@
   <p>공개 CVE 목록입니다. 실제 자산에 영향을 주는지는 별도 확인이 필요합니다.</p>
   <div class="queue">
     <table>
-      <thead><tr><th>CVE 번호 · NVD 원문</th><th>심각도</th><th>CVSS 버전 · 점수</th><th>NVD 상태</th><th>KEV 등재일</th><th>공개일</th><th>수정일</th></tr></thead>
+      <thead><tr><th>CVE 번호 · NVD 원문</th><th>심각도</th><th>CVSS 버전 · 점수</th><th>NVD 상태</th><th>KEV 등재일</th><th>공개일</th><th>수정일</th>{% if g.asset_writer or g.review_all %}<th>보안 패치</th>{% endif %}</tr></thead>
       <tbody>
         {% for row in pagination.items %}
           <tr>
@@ -33,8 +33,9 @@
             <td><span class="pill cve-{{ row.severity }}">{{ levels[row.severity] }}</span></td>
             <td>{% if row.score is not none %}v{{ row.cvss }} · {{ "%.1f"|format(row.score / 10) }}{% else %}—{% endif %}</td>
             <td>{{ row.status }}</td><td>{{ row.kev or '—' }}</td><td>{{ kst(row.published) }}</td><td>{{ kst(row.modified) }}</td>
+            {% if g.asset_writer or g.review_all %}<td><button data-url="{{ url_for('patches.patch_queue', cve_id=row.id) }}">{{ '패치 요청' if g.asset_writer and row.severity!='rejected' else '이력 보기' }}</button></td>{% endif %}
           </tr>
-        {% else %}<tr><td colspan="7">표시할 항목이 없습니다.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="{{ 8 if g.asset_writer or g.review_all else 7 }}">표시할 항목이 없습니다.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
