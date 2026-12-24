@@ -3,7 +3,7 @@ import secrets
 from datetime import timedelta
 from pathlib import Path
 
-from sqlalchemy.engine import URL
+from CCE.db_config import external_db, settings
 
 # A per-process fallback keeps local development independent of external secrets.
 SECRET_KEY = os.environ.get("CCE_SECRET_KEY") or secrets.token_hex(32)
@@ -18,25 +18,10 @@ data_dir = Path(
 UPLOAD_FOLDER = str(data_dir / "uploads")
 MAX_CONTENT_LENGTH = 5 * 1024 * 1024
 MAX_FORM_PARTS = 24
-SQLALCHEMY_DATABASE_URI = f"sqlite:///{data_dir / 'uploads.db'}"
+SQLALCHEMY_DATABASE_URI, SQLALCHEMY_ENGINE_OPTIONS = settings(
+    sqlite_path=None if external_db() else data_dir / "uploads.db"
+)
 SQLALCHEMY_TRACK_MODIFICATIONS = False
-SQLALCHEMY_ENGINE_OPTIONS = {"hide_parameters": True}
-if os.environ.get("CCE_PG_HOST"):
-    SQLALCHEMY_DATABASE_URI = URL.create(
-        "postgresql+psycopg",
-        username=os.environ.get("CCE_PG_USER", "cce"),
-        password=os.environ["CCE_PG_PASSWORD"],
-        host=os.environ["CCE_PG_HOST"],
-        port=int(os.environ.get("CCE_PG_PORT", "5432")),
-        database=os.environ.get("CCE_PG_DATABASE", "cce"),
-        query={
-            "sslmode": os.environ.get("CCE_PG_SSLMODE", "verify-full"),
-            "connect_timeout": "5",
-        },
-    )
-    SQLALCHEMY_ENGINE_OPTIONS.update(
-        pool_pre_ping=True, connect_args={"options": "-c timezone=UTC"}
-    )
 
 LOGIN_WINDOW = 300
 LOGIN_ACCOUNT_LIMIT = 5

@@ -1,6 +1,8 @@
 import sqlalchemy as sa
 from alembic import op
 
+from CCE.db_types import LONG_TEXT, STRING, TIMESTAMP
+
 revision = "0001"
 down_revision = None
 
@@ -15,13 +17,13 @@ def upgrade():
         sa.Column("purpose", sa.String(length=100), nullable=True),
         sa.Column("manager_main", sa.String(length=50), nullable=True),
         sa.Column("manager_sub", sa.String(length=50), nullable=True),
-        sa.Column("memo", sa.Text(), nullable=True),
+        sa.Column("memo", LONG_TEXT, nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
         "audit_event",
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("created", sa.DateTime(), nullable=False),
+        sa.Column("created", TIMESTAMP, nullable=False),
         sa.Column("action", sa.String(length=48), nullable=False),
         sa.Column("status", sa.Integer(), nullable=False),
         sa.Column("actor", sa.String(length=64), nullable=True),
@@ -34,9 +36,9 @@ def upgrade():
     )
     op.create_table(
         "dept",
-        sa.Column("dept", sa.String(), nullable=False),
-        sa.Column("dept_name", sa.String(), nullable=False),
-        sa.Column("up_dept", sa.String(), nullable=False),
+        sa.Column("dept", STRING, nullable=False),
+        sa.Column("dept_name", STRING, nullable=False),
+        sa.Column("up_dept", STRING, nullable=False),
         sa.PrimaryKeyConstraint("dept"),
     )
     op.create_table(
@@ -59,29 +61,29 @@ def upgrade():
     op.create_table(
         "upload_file",
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("filename", sa.String(), nullable=True),
-        sa.Column("upload_time", sa.DateTime(), nullable=True),
-        sa.Column("systems", sa.String(), nullable=True),
-        sa.Column("reg_name", sa.String(), nullable=True),
+        sa.Column("filename", STRING, nullable=True),
+        sa.Column("upload_time", TIMESTAMP, nullable=True),
+        sa.Column("systems", STRING, nullable=True),
+        sa.Column("reg_name", STRING, nullable=True),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("filename"),
     )
     op.create_table(
         "user",
-        sa.Column("id", sa.String(), nullable=False),
+        sa.Column("id", STRING, nullable=False),
         sa.Column("lv", sa.Integer(), nullable=True),
-        sa.Column("passwd", sa.String(), nullable=False),
-        sa.Column("lastlogin", sa.DateTime(), nullable=True),
-        sa.Column("dept", sa.String(), nullable=True),
-        sa.Column("dept_name", sa.String(), nullable=True),
-        sa.Column("up_dept", sa.String(), nullable=True),
+        sa.Column("passwd", STRING, nullable=False),
+        sa.Column("lastlogin", TIMESTAMP, nullable=True),
+        sa.Column("dept", STRING, nullable=True),
+        sa.Column("dept_name", STRING, nullable=True),
+        sa.Column("up_dept", STRING, nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
         "ip_address",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("upload_file_id", sa.Integer(), nullable=False),
-        sa.Column("ip", sa.String(), nullable=False),
+        sa.Column("ip", STRING, nullable=False),
         sa.ForeignKeyConstraint(
             ["upload_file_id"],
             ["upload_file.id"],
@@ -94,10 +96,10 @@ def upgrade():
         sa.Column("upload_file_id", sa.Integer(), nullable=False),
         sa.Column("item_id", sa.String(length=10), nullable=False),
         sa.Column("result", sa.String(length=20), nullable=False),
-        sa.Column("comment", sa.Text(), nullable=True),
-        sa.Column("data", sa.Text(), nullable=True),
-        sa.Column("ip", sa.String(), nullable=False),
-        sa.Column("reg_name", sa.String(), nullable=True),
+        sa.Column("comment", LONG_TEXT, nullable=True),
+        sa.Column("data", LONG_TEXT, nullable=True),
+        sa.Column("ip", STRING, nullable=False),
+        sa.Column("reg_name", STRING, nullable=True),
         sa.ForeignKeyConstraint(
             ["upload_file_id"],
             ["upload_file.id"],

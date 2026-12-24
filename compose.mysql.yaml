@@ -1,0 +1,17 @@
+# For an existing MySQL or MariaDB server. Merge with compose.yaml.
+services:
+  db:
+    profiles: [local-postgres]
+  web:
+    depends_on: !reset {}
+    networks: !override [default]
+    environment:
+      CCE_PG_HOST: ""
+      CCE_PG_PASSWORD: ""
+      CCE_MYSQL_HOST: ${CCE_MYSQL_HOST:?set CCE_MYSQL_HOST}
+      CCE_MYSQL_PORT: ${CCE_MYSQL_PORT:-3306}
+      CCE_MYSQL_DATABASE: ${CCE_MYSQL_DATABASE:-cce}
+      CCE_MYSQL_USER: ${CCE_MYSQL_USER:-cce}
+      CCE_MYSQL_PASSWORD: ${CCE_MYSQL_PASSWORD:?set CCE_MYSQL_PASSWORD}
+      CCE_MYSQL_CA: ${CCE_MYSQL_CA:-}
+      CCE_MYSQL_SSLMODE: verify-full

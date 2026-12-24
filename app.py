@@ -50,6 +50,7 @@ from CCE.roles import roles
 from CCE.rotation import rotate_reports
 from CCE.security import audit_response, fingerprint, reserve_login, stage_audit
 from CCE.sso import sso, unlink_identity
+from CCE.transfer import copy_database
 from CCE.upload_processors import FORMATS
 
 ASSET_PLATFORMS = (*FORMATS, "container", "was")
@@ -121,6 +122,7 @@ def create_app(config=None):
     app.register_blueprint(reports)
     app.register_blueprint(findings)
     app.cli.add_command(retention)
+    app.cli.add_command(copy_database)
     app.cli.add_command(rotate_reports)
 
     @app.before_request

@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import deferred
 
+from .db_types import LONG_TEXT, STRING, TIMESTAMP
 from .protection import EncryptedText
 
 db = SQLAlchemy(session_options={"expire_on_commit": False})
@@ -10,23 +11,23 @@ db = SQLAlchemy(session_options={"expire_on_commit": False})
 
 class Users(db.Model):
     __tablename__ = "user"
-    id = db.Column(db.String, primary_key=True)
+    id = db.Column(STRING, primary_key=True)
     lv = db.Column(db.Integer)
-    passwd = db.Column(db.String, nullable=False)
+    passwd = db.Column(STRING, nullable=False)
     otp_token = db.Column(db.LargeBinary)
     otp_step = db.Column(db.BigInteger)
     access_version = db.Column(db.Integer, nullable=False, server_default="0")
-    lastlogin = db.Column(db.DateTime)
-    dept = db.Column(db.String, nullable=True)
-    dept_name = db.Column(db.String, nullable=True)
-    up_dept = db.Column(db.String, nullable=True)
+    lastlogin = db.Column(TIMESTAMP)
+    dept = db.Column(STRING, nullable=True)
+    dept_name = db.Column(STRING, nullable=True)
+    up_dept = db.Column(STRING, nullable=True)
 
 
 class Depts(db.Model):
     __tablename__ = "dept"
-    dept = db.Column(db.String, primary_key=True)
-    dept_name = db.Column(db.String, nullable=False)
-    up_dept = db.Column(db.String, nullable=False)
+    dept = db.Column(STRING, primary_key=True)
+    dept_name = db.Column(STRING, nullable=False)
+    up_dept = db.Column(STRING, nullable=False)
 
 
 class UploadFile(db.Model):
@@ -44,14 +45,14 @@ class UploadFile(db.Model):
         db.String(16), nullable=False, default="pending", server_default="pending"
     )
     profile = db.Column(db.String(32))
-    filename = db.Column(db.String, unique=True)
-    checked_at = db.Column(db.DateTime)
-    upload_time = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
-    systems = db.Column(db.String, nullable=True)
+    filename = db.Column(STRING, unique=True)
+    checked_at = db.Column(TIMESTAMP)
+    upload_time = db.Column(TIMESTAMP, default=lambda: datetime.now(UTC))
+    systems = db.Column(STRING, nullable=True)
     ip_addresses = db.relationship(
         "IPAddress", backref="upload_file", cascade="all, delete-orphan"
     )
-    reg_name = db.Column(db.String, nullable=True)
+    reg_name = db.Column(STRING, nullable=True)
 
 
 class IPAddress(db.Model):
@@ -60,7 +61,7 @@ class IPAddress(db.Model):
     upload_file_id = db.Column(
         db.Integer, db.ForeignKey("upload_file.id"), nullable=False
     )
-    ip = db.Column(db.String, nullable=False)
+    ip = db.Column(STRING, nullable=False)
 
 
 class UploadRecord(db.Model):
@@ -74,8 +75,8 @@ class UploadRecord(db.Model):
     result = db.Column(db.String(20), nullable=False)
     comment = db.Column(EncryptedText())
     data = db.Column(EncryptedText())
-    ip = db.Column(db.String, nullable=False)
-    reg_name = db.Column(db.String, nullable=True)
+    ip = db.Column(STRING, nullable=False)
+    reg_name = db.Column(STRING, nullable=True)
 
 
 class AssetInfo(db.Model):
@@ -89,7 +90,7 @@ class AssetInfo(db.Model):
     purpose = db.Column(db.String(100))  # 용도
     manager_main = db.Column(db.String(50))  # 관리자(정)
     manager_sub = db.Column(db.String(50))  # 관리자(부)
-    memo = db.Column(db.Text)  # 메모
+    memo = db.Column(LONG_TEXT)  # 메모
 
 
 class LoginAttempt(db.Model):
@@ -104,7 +105,7 @@ class AuditEvent(db.Model):
     __tablename__ = "audit_event"
     id = db.Column(db.Integer, primary_key=True)
     created = db.Column(
-        db.DateTime, default=lambda: datetime.now(UTC), nullable=False, index=True
+        TIMESTAMP, default=lambda: datetime.now(UTC), nullable=False, index=True
     )
     action = db.Column(db.String(48), nullable=False)
     status = db.Column(db.Integer, nullable=False)
@@ -122,7 +123,7 @@ class Checklist(db.Model):
     platform = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(80), nullable=False)
     version = db.Column(db.String(32), nullable=False)
-    published_at = db.Column(db.DateTime)
+    published_at = db.Column(TIMESTAMP)
 
 
 class Finding(db.Model):
@@ -141,12 +142,12 @@ class Finding(db.Model):
     item_id = db.Column(db.String(10), nullable=False)
     state = db.Column(db.String(16), nullable=False, default="new")
     severity = db.Column(db.String(12), nullable=False, default="unrated")
-    assignee = db.Column(db.String, db.ForeignKey("user.id"), index=True)
+    assignee = db.Column(STRING, db.ForeignKey("user.id"), index=True)
     due = db.Column(db.Date)
     exception_until = db.Column(db.Date)
-    last_weak = db.Column(db.DateTime, nullable=False)
-    review_at = db.Column(db.DateTime)
-    resolved_at = db.Column(db.DateTime)
+    last_weak = db.Column(TIMESTAMP, nullable=False)
+    review_at = db.Column(TIMESTAMP)
+    resolved_at = db.Column(TIMESTAMP)
     recurrences = db.Column(db.Integer, nullable=False, default=0)
     version = db.Column(db.Integer, nullable=False)
     __mapper_args__ = {"version_id_col": version}
@@ -161,7 +162,7 @@ class FindingEvent(db.Model):
         db.Integer, db.ForeignKey("finding.id"), nullable=False, index=True
     )
     finding = db.relationship("Finding")
-    created = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(UTC))
+    created = db.Column(TIMESTAMP, nullable=False, default=lambda: datetime.now(UTC))
     actor = db.Column(db.String(128), nullable=False)
     action = db.Column(db.String(20), nullable=False)
     note = db.Column(EncryptedText())
@@ -169,7 +170,7 @@ class FindingEvent(db.Model):
     report_id = db.Column(
         db.Integer, db.ForeignKey("upload_file.id", ondelete="SET NULL"), index=True
     )
-    checked_at = db.Column(db.DateTime)
+    checked_at = db.Column(TIMESTAMP)
 
 
 class ControlMapping(db.Model):
@@ -205,9 +206,9 @@ class AgentSchedule(db.Model):
     checklist = db.relationship("Checklist")
     credential = db.Column(db.String(64), nullable=False, unique=True)
     hours = db.Column(db.Integer, nullable=False)
-    started = db.Column(db.DateTime, nullable=False)
-    expires = db.Column(db.DateTime, nullable=False)
-    last_checked = db.Column(db.DateTime)
+    started = db.Column(TIMESTAMP, nullable=False)
+    expires = db.Column(TIMESTAMP, nullable=False)
+    last_checked = db.Column(TIMESTAMP)
     last_digest = db.Column(db.String(64))
 
     @property
@@ -221,7 +222,7 @@ class Delivery(db.Model):
     channel = db.Column(db.String(12), primary_key=True)
     state = db.Column(db.String(12), nullable=False)
     attempts = db.Column(db.Integer, nullable=False)
-    updated = db.Column(db.DateTime, nullable=False)
+    updated = db.Column(TIMESTAMP, nullable=False)
 
 
 class SSOIdentity(db.Model):
@@ -229,7 +230,7 @@ class SSOIdentity(db.Model):
     provider = db.Column(db.String(16), primary_key=True)
     identity = db.Column(db.String(64), primary_key=True)
     user_id = db.Column(
-        db.String, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False
+        STRING, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False
     )
     __table_args__ = (
         db.UniqueConstraint("user_id", "provider", name="uq_sso_user_provider"),
@@ -239,5 +240,5 @@ class SSOIdentity(db.Model):
 class SSOTicket(db.Model):
     __tablename__ = "sso_ticket"
     id = db.Column(db.String(64), primary_key=True)
-    expires = db.Column(db.DateTime, nullable=False, index=True)
+    expires = db.Column(TIMESTAMP, nullable=False, index=True)
     payload = db.Column(db.LargeBinary, nullable=False)

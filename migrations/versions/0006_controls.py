@@ -3,12 +3,14 @@
 import sqlalchemy as sa
 from alembic import op
 
+from CCE.db_types import TIMESTAMP
+
 revision = "0006"
 down_revision = "0005"
 
 
 def upgrade():
-    op.add_column("checklist", sa.Column("published_at", sa.DateTime()))
+    op.add_column("checklist", sa.Column("published_at", TIMESTAMP))
     op.add_column(
         "upload_file",
         sa.Column(

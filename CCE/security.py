@@ -8,6 +8,7 @@ from flask import current_app, g, has_request_context, request, session
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from .database import mysql_lock
 from .models import AuditEvent, LoginAttempt, db
 
 
@@ -32,6 +33,8 @@ def reserve_login(username):
     with db.engine.begin() as conn:
         if conn.dialect.name == "postgresql":
             conn.execute(text("SELECT pg_advisory_xact_lock(442106,2)"))
+        elif conn.dialect.name == "mysql":
+            mysql_lock(conn)
         conn.execute(delete(table).where(table.c.timestamp <= now - window))
         retry = 0
         for column, key, limit in (

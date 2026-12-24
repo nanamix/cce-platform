@@ -3,6 +3,8 @@
 import sqlalchemy as sa
 from alembic import op
 
+from CCE.db_types import TIMESTAMP
+
 revision = "0007"
 down_revision = "0006"
 
@@ -21,9 +23,9 @@ def upgrade():
         ),
         sa.Column("credential", sa.String(64), unique=True, nullable=False),
         sa.Column("hours", sa.Integer(), nullable=False),
-        sa.Column("started", sa.DateTime(), nullable=False),
-        sa.Column("expires", sa.DateTime(), nullable=False),
-        sa.Column("last_checked", sa.DateTime()),
+        sa.Column("started", TIMESTAMP, nullable=False),
+        sa.Column("expires", TIMESTAMP, nullable=False),
+        sa.Column("last_checked", TIMESTAMP),
         sa.Column("last_digest", sa.String(64)),
         sa.UniqueConstraint("asset_id", "checklist_id", name="uq_agent_scope"),
     )
@@ -33,7 +35,7 @@ def upgrade():
         sa.Column("channel", sa.String(12), primary_key=True),
         sa.Column("state", sa.String(12), nullable=False),
         sa.Column("attempts", sa.Integer(), nullable=False),
-        sa.Column("updated", sa.DateTime(), nullable=False),
+        sa.Column("updated", TIMESTAMP, nullable=False),
     )
 
 

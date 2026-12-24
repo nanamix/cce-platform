@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from app import create_app
+from CCE.db_config import external_db
 
 
 def production_app():
@@ -22,7 +23,7 @@ def production_app():
     if (
         not data.is_absolute()
         or not data.is_dir()
-        or (not os.environ.get("CCE_PG_HOST") and not (data / "uploads.db").is_file())
+        or (not external_db() and not (data / "uploads.db").is_file())
     ):
         raise RuntimeError("CCE_DATA_DIR 절대 경로와 초기화된 DB가 필요합니다.")
     if data.stat().st_mode & 0o077:

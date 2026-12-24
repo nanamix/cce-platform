@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. PostgreSQL을 쓰거나 Docker로 실행하려면 [설치와 업그레이드](DEPLOYMENT.md)를 따르세요. 기존 설치의 스키마를 0008로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md)와 [MySQL·MariaDB 및 DB 간 이전](DATABASE.md)도 지원합니다. 기존 설치의 스키마를 0008로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -107,8 +107,10 @@ Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Conne
 python -m pip install -r requirements-dev.txt -r requirements-prod.txt
 python -m pip check
 python -m pytest -q -W error
-# Docker를 사용할 수 있을 때 격리된 PostgreSQL 17에서도 검증
+# Docker로 격리된 PostgreSQL 17, MySQL 8.4, MariaDB 11.8 검증
 python -m pytest -q -W error --postgres
+python -m pytest -q -W error --mysql
+python -m pytest -q -W error --mariadb
 ruff check .
 ruff format --check .
 node --check static/js/main.js
@@ -116,7 +118,7 @@ python scripts/check_git_data.py
 python scripts/check_git_data.py --history
 ```
 
-운영용 Gunicorn은 Unix 계열 환경을 사용합니다. 테스트는 임시 DB, 임시 키와 합성 데이터를 사용합니다. GitHub Actions는 두 DB의 테스트, 정적 검사, Compose 구성 확인과 이미지 빌드를 실행합니다. 이미지 게시와 서비스 배포는 수행하지 않습니다.
+운영용 Gunicorn은 Unix 계열 환경을 사용합니다. 테스트는 임시 DB, 임시 키와 합성 데이터를 사용합니다. GitHub Actions는 네 DB의 테스트, 정적 검사, Compose 구성 확인과 이미지 빌드를 실행합니다. 이미지 게시와 서비스 배포는 수행하지 않습니다.
 
 ## 출처와 운영
 

@@ -1,6 +1,6 @@
 # 설치와 업그레이드
 
-기본 SQLite는 [로컬 시작하기](README.md#시작하기)와 [HTTPS 실행](SECURITY.md)을 참고하세요. PostgreSQL은 별도 DB에서 새로 시작할 수 있습니다. SQLite에서 PostgreSQL로 데이터를 자동 복사하는 기능은 없습니다. DB 종류를 바꿀 때는 기존 데이터 경로도 분리하세요.
+기본 SQLite는 [로컬 시작하기](README.md#시작하기)와 [HTTPS 실행](SECURITY.md)을 참고하세요. 서버 DB는 PostgreSQL, MySQL, MariaDB를 지원합니다. [MySQL·MariaDB 설치와 DB 간 이전](DATABASE.md)에서 신규 설치와 기존 데이터 복사 절차를 구분해 확인하세요.
 
 ## 기존 설치와 복구
 
@@ -15,7 +15,7 @@
 
 | 변수 | 설정 |
 |---|---|
-| `CCE_PG_HOST` | 설정하면 PostgreSQL 사용. 미설정 시 SQLite 사용 |
+| `CCE_PG_HOST` | 설정하면 PostgreSQL 사용. `CCE_MYSQL_HOST`와 동시 지정 금지 |
 | `CCE_PG_PORT`, `CCE_PG_DATABASE`, `CCE_PG_USER` | 기본값은 각각 5432, cce, cce |
 | `CCE_PG_PASSWORD` | 앱 전용 DB 암호. 실행 시 주입 |
 | `CCE_PG_SSLMODE` | 기본값 verify-full. 서버 이름과 신뢰할 CA를 준비하고 필요하면 `PGSSLROOTCERT`로 CA 경로 지정 |

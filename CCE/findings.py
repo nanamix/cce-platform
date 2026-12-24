@@ -196,7 +196,7 @@ def queue():
         query = query.filter_by(severity=severity)
     pagination = (
         query.options(joinedload(Finding.asset), joinedload(Finding.checklist))
-        .order_by(Finding.due.asc().nulls_last(), Finding.id.desc())
+        .order_by(Finding.due.is_(None), Finding.due.asc(), Finding.id.desc())
         .paginate(page=page, per_page=20, error_out=False)
     )
     return render_template(

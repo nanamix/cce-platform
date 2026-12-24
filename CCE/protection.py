@@ -5,8 +5,9 @@ import re
 
 from cryptography.fernet import Fernet, MultiFernet
 from flask import current_app
-from sqlalchemy import Text
 from sqlalchemy.types import TypeDecorator
+
+from .db_types import LONG_TEXT
 
 SENSITIVE = re.compile(
     r"(?i)\b(?:passw(?:or)?d|passwd|pwd|(?:access[_-]?)?token|secret|api[_-]?key|"
@@ -43,7 +44,7 @@ def redact(text):
 
 
 class EncryptedText(TypeDecorator):
-    impl = Text
+    impl = LONG_TEXT
     cache_ok = True
 
     def process_bind_param(self, value, dialect):
