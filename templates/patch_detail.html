@@ -2,7 +2,7 @@
   <div class="work-head">
     <div>
       <small>요청 #{{ row.id }} · 요청자 {{ row.requester }}</small>
-      <h2>{{ cve.id }} <span class="pill {{ row.state }}">{{ states[row.state] }}</span></h2>
+      <h2>{{ cve.id }} · {{ cve.priority or '철회' }} <span class="pill {{ row.state }}">{{ states[row.state] }}</span></h2>
       자산 #{{ row.asset_id }} · {{ row.asset.platform }} · {{ row.asset.hostname or row.asset.ip_address }}
     </div>
     <button data-url="{{ url_for('patches.patch_queue') }}">패치 목록</button>
@@ -23,6 +23,16 @@
       {% endfor %}
     </article>
     <div>
+      <article>
+        <h3>외부 이슈</h3>
+        {% for issue in issues %}
+          {% set url = issue_url(issue.provider,issue.destination,issue.reference) %}
+          <p>{{ 'Jira' if issue.provider=='jira' else 'GitHub' }} · {{ issue_states[issue.state] }}
+            {% if url %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ issue.reference }}</a>{% endif %}
+            <small>{{ kst(issue.updated) }} KST</small>
+          </p>
+        {% else %}<small>연결된 이슈가 없습니다. 승인 후 운영자가 별도로 생성합니다.</small>{% endfor %}
+      </article>
       {% if actions %}
       <article>
         <h3>다음 조치</h3>

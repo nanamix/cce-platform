@@ -1,6 +1,7 @@
 <section class="work patch-work">
   <div class="work-head">
     <div><small>{{ '전체 요청' if g.review_all else '내 요청' }} · 한국 시간</small><h2>보안 패치 · {{ page.total }}건</h2></div>
+    <button data-url="{{ url_for('reviews.candidates') }}">자산별 패치 후보</button>
     <button data-url="{{ url_for('catalog.list_cves') }}">CVE 정보</button>
   </div>
   {% if cve %}
@@ -15,7 +16,7 @@
           <input type="hidden" name="revision" value="{{ cve.modified.isoformat() }}">
           <label>영향을 확인한 자산<select name="asset_id" required>
             <option value="">자산 선택</option>
-            {% for asset in assets %}<option value="{{ asset.id }}">#{{ asset.id }} · {{ asset.platform }} · {{ asset.hostname or asset.ip_address }}</option>{% endfor %}
+            {% for asset in assets %}<option value="{{ asset.id }}" {% if selected==asset.id %}selected{% endif %}>#{{ asset.id }} · {{ asset.platform }} · {{ asset.hostname or asset.ip_address }}</option>{% endfor %}
           </select></label>
           <div class="work-grid">
             <label>목표 버전과 작업 계획<textarea required name="note" rows="3" maxlength="1000"></textarea></label>
@@ -43,7 +44,7 @@
     <tbody>
     {% for row in page.items %}
       <tr>
-        <td><button data-url="{{ url_for('patches.patch_detail', request_id=row.id) }}">#{{ row.id }} · {{ row.cve_id }}</button></td>
+        <td><button data-url="{{ url_for('patches.patch_detail', request_id=row.id) }}">{{ row.cve.priority or '철회' }} · #{{ row.id }} · {{ row.cve_id }}</button></td>
         <td>#{{ row.asset_id }} · {{ row.asset.hostname or row.asset.ip_address }}</td>
         <td><span class="pill {{ row.state }}">{{ states[row.state] }}</span>
           {% if row.active and row.reviewed_revision != row.cve.modified %}<small class="late">CVE 변경</small>{% endif %}</td>

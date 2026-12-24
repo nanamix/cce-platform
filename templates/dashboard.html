@@ -43,6 +43,7 @@
     {% if overview %}
       <article>
         <h3>CVE와 패치 관리</h3>
+        <button class="breakdown" data-url="{{ url_for('reviews.candidates') }}">자산별 패치 후보<b>우선순위 보기 →</b></button>
         <button class="breakdown" data-url="{{ url_for('catalog.list_cves',severity='critical') }}">긴급 CVE 목록<b>{{ overview.critical }}건</b></button>
         {% for key, label in [('pending','패치 승인 대기'),('applied','패치 검증 대기')] %}
           <button class="breakdown" data-url="{{ url_for('patches.patch_queue',state=key) }}">{{ label }}<b>{{ overview.patches.get(key,0) }}건</b></button>

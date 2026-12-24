@@ -33,7 +33,8 @@
             <td><span class="pill cve-{{ row.severity }}">{{ levels[row.severity] }}</span></td>
             <td>{% if row.score is not none %}v{{ row.cvss }} · {{ "%.1f"|format(row.score / 10) }}{% else %}—{% endif %}</td>
             <td>{{ row.status }}</td><td>{{ row.kev or '—' }}</td><td>{{ kst(row.published) }}</td><td>{{ kst(row.modified) }}</td>
-            {% if g.asset_writer or g.review_all %}<td><button data-url="{{ url_for('patches.patch_queue', cve_id=row.id) }}">{{ '패치 요청' if g.asset_writer and row.severity!='rejected' else '이력 보기' }}</button></td>{% endif %}
+            {% if g.asset_writer or g.review_all %}<td><button data-url="{{ url_for('patches.patch_queue', cve_id=row.id) }}">{{ '패치 요청' if g.asset_writer and row.severity!='rejected' else '이력 보기' }}</button>
+              <button data-url="{{ url_for('reviews.releases',cve_id=row.id) }}">영향 버전</button></td>{% endif %}
           </tr>
         {% else %}<tr><td colspan="{{ 8 if g.asset_writer or g.review_all else 7 }}">표시할 항목이 없습니다.</td></tr>{% endfor %}
       </tbody>

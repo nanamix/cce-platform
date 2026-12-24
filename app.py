@@ -29,6 +29,7 @@ from CCE.auth import (
     require_user,
 )
 from CCE.backup import backup, restore, verify_backup
+from CCE.candidates import reviews
 from CCE.compliance import compliance
 from CCE.cve import catalog, sync_cves
 from CCE.cve_alerts import notify_critical
@@ -37,11 +38,13 @@ from CCE.db_config import guard_writer
 from CCE.downloads import HELD, RELEASES, download
 from CCE.findings import dashboard_data, findings
 from CCE.inventory import normalize_host
+from CCE.issues import patch_issue
 from CCE.mfa import enroll_mfa, verify_login
 from CCE.models import (
     AgentSchedule,
     AssetInfo,
     Finding,
+    InstalledRelease,
     PatchRequest,
     UploadFile,
     Users,
@@ -137,7 +140,9 @@ def create_app(config=None):
     app.cli.add_command(check_aurora)
     app.register_blueprint(catalog)
     app.register_blueprint(patches)
+    app.register_blueprint(reviews)
     app.cli.add_command(sync_cves)
+    app.cli.add_command(patch_issue)
     app.cli.add_command(notify_critical)
     app.cli.add_command(backup)
     app.cli.add_command(verify_backup)
@@ -314,6 +319,8 @@ def create_app(config=None):
         if asset_id >= 2**63:
             abort(404)
         write_lock()
+        if InstalledRelease.query.filter_by(asset_id=asset_id).first():
+            return "먼저 자산의 설치 제품을 해제하세요.", 409
         if AgentSchedule.query.filter_by(asset_id=asset_id).first():
             return "등록된 점검 일정을 먼저 해제하세요.", 409
         if PatchRequest.query.filter_by(asset_id=asset_id).first():
@@ -347,9 +354,10 @@ def create_app(config=None):
                 or AgentSchedule.query.filter_by(asset_id=asset_id).first()
                 or Finding.query.filter_by(asset_id=asset_id).first()
                 or PatchRequest.query.filter_by(asset_id=asset_id).first()
+                or InstalledRelease.query.filter_by(asset_id=asset_id).first()
             ):
                 return (
-                    "점검 또는 조치 이력이 있는 자산의 식별 정보는 변경할 수 없습니다.",
+                    "설치 제품, 점검 또는 조치 이력이 있는 자산의 식별 정보는 변경할 수 없습니다.",
                     409,
                 )
             for name, value in fields.items():

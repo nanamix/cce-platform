@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import deferred
+from sqlalchemy.orm import column_property, deferred
 
 from .db_types import LONG_TEXT, STRING, TIMESTAMP
 from .protection import EncryptedText
@@ -256,6 +256,15 @@ class CVE(db.Model):
     score = db.Column(db.Integer)  # integer tenths, identical across DB engines
     severity = db.Column(db.String(12), nullable=False, index=True)
     kev = db.Column(db.Date)
+    priority = column_property(
+        db.case(
+            (severity == "rejected", None),
+            (kev.is_not(None) | (severity == "critical"), "P1"),
+            (severity.in_(("high", "unknown")), "P2"),
+            (severity == "medium", "P3"),
+            else_="P4",
+        )
+    )
 
 
 class CVESync(db.Model):
@@ -328,3 +337,30 @@ class MonthlyReport(db.Model):
     month = db.Column(db.String(7), primary_key=True)
     created = db.Column(TIMESTAMP, nullable=False)
     summary = db.Column(db.Text, nullable=False)
+
+
+class InstalledRelease(db.Model):
+    __tablename__ = "installed_release"
+    __table_args__ = (db.Index("ix_installed_release_product", "product"),)
+    asset_id = db.Column(db.Integer, db.ForeignKey("asset_info.id"), primary_key=True)
+    product = db.Column(db.String(200), primary_key=True)
+
+
+class AdvisoryRelease(db.Model):
+    __tablename__ = "advisory_release"
+    __table_args__ = (db.Index("ix_advisory_release_product", "product"),)
+    cve_id = db.Column(db.String(40), db.ForeignKey("cve.id"), primary_key=True)
+    product = db.Column(db.String(200), primary_key=True)
+    revision = db.Column(TIMESTAMP, nullable=False)
+
+
+class PatchIssue(db.Model):
+    __tablename__ = "patch_issue"
+    request_id = db.Column(
+        db.Integer, db.ForeignKey("patch_request.id"), primary_key=True
+    )
+    provider = db.Column(db.String(8), primary_key=True)
+    destination = db.Column(db.String(180), nullable=False)
+    reference = db.Column(db.String(40))
+    state = db.Column(db.String(12), nullable=False)
+    updated = db.Column(TIMESTAMP, nullable=False)

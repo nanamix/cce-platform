@@ -7,7 +7,9 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from .cve import IDENTIFIER
 from .database import write_lock
-from .models import CVE, AssetInfo, PatchEvent, PatchRequest, db
+from .issues import STATES as ISSUE_STATES
+from .issues import issue_url
+from .models import CVE, AssetInfo, PatchEvent, PatchIssue, PatchRequest, db
 from .protection import redact
 from .remediation import kst, now_utc
 from .security import stage_audit
@@ -149,13 +151,22 @@ def patch_queue():
         if cve and g.asset_writer and cve.severity != "rejected"
         else []
     )
-    page = query.order_by(PatchRequest.updated.desc(), PatchRequest.id.desc()).paginate(
-        per_page=25, error_out=False
+    page = (
+        query.join(CVE, PatchRequest.cve_id == CVE.id)
+        .order_by(
+            PatchRequest.active.is_(None),
+            CVE.priority.is_(None),
+            CVE.priority,
+            PatchRequest.updated.desc(),
+            PatchRequest.id.desc(),
+        )
+        .paginate(per_page=25, error_out=False)
     )
     return render_template(
         "patches.html",
         cve=cve,
         assets=assets,
+        selected=request.args.get("asset_id", type=int),
         page=page,
         states=STATES,
         state=state,
@@ -187,6 +198,11 @@ def patch_detail(request_id):
         row=row,
         cve=row.cve,
         events=events,
+        issue_states=ISSUE_STATES,
+        issue_url=issue_url,
+        issues=PatchIssue.query.filter_by(request_id=row.id)
+        .order_by(PatchIssue.provider)
+        .all(),
         actions=actions,
         labels=ACTIONS,
         states=STATES,

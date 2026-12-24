@@ -685,3 +685,14 @@ header .sso-link { color: white; font-size: .92rem; margin-left: 12px; }
 .report-links span { flex: 1 1 280px; }
 .report-links a { color: #155675; font-weight: 600; }
 .work .reports { max-height: 430px; overflow: auto; }
+
+@media (max-width: 720px) {
+  .candidates .notice { word-break: keep-all; }
+  .candidates .queue table, .candidates .queue tbody { display: block; }
+  .candidates .queue thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .candidates .queue tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border: 1px solid #d9e3ec; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .candidates .queue td { min-width: 0; border: 0; padding: 0; overflow-wrap: anywhere; }
+  .candidates .queue td:first-child, .candidates .queue td:nth-child(2), .candidates td[colspan] { grid-column: 1/-1; }
+  .candidates .queue td small { display: inline; margin-left: 6px; }
+  .candidates .queue td button { width: 100%; min-height: 42px; padding: 6px; }
+}

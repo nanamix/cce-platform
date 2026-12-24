@@ -12,6 +12,7 @@ from app import create_app
 from CCE.db_config import settings
 from CCE.models import (
     CVE,
+    AdvisoryRelease,
     AgentSchedule,
     AssetInfo,
     AuditEvent,
@@ -21,8 +22,10 @@ from CCE.models import (
     Delivery,
     Finding,
     FindingEvent,
+    InstalledRelease,
     MonthlyReport,
     PatchEvent,
+    PatchIssue,
     PatchRequest,
     SLAPolicy,
     SSOIdentity,
@@ -122,6 +125,10 @@ def original(tmp_path):
             [
                 report,
                 finding,
+                InstalledRelease(asset_id=8, product="sample/demo@1.0"),
+                AdvisoryRelease(
+                    cve_id="CVE-2026-00001", product="sample/demo@1.0", revision=now
+                ),
                 PatchRequest(
                     id=17,
                     cve_id="CVE-2026-00001",
@@ -154,6 +161,14 @@ def original(tmp_path):
         db.session.flush()
         db.session.add_all(
             [
+                PatchIssue(
+                    request_id=17,
+                    provider="github",
+                    destination="example/demo",
+                    state="linked",
+                    reference="33",
+                    updated=now,
+                ),
                 PatchEvent(
                     request_id=17,
                     actor="Case",

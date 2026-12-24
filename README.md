@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0011로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0012로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -79,6 +79,8 @@ Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Conne
 ## 정기 점검과 일일 알림
 
 [CVE 정보와 증분 갱신](CVE.md)에서 NVD 변경분 수집, CVSS 심각도 및 KEV 등재 여부 조회와 반복 실행을 설정할 수 있습니다.
+
+[자산별 패치 후보와 외부 이슈](PRIORITY.md)에서 설치 제품과 공급사 공지의 영향 버전을 대조하고 KEV·심각도 기준의 우선순위를 확인합니다. 승인된 요청은 운영자가 Jira Cloud와 GitHub Issues로 보낼 수 있습니다.
 
 [CVE 조치 이력과 패치 승인](PATCHES.md)에서 자산별 요청, 독립 승인, 적용 결과와 최종 검증을 관리합니다. 신규 긴급 CVE 알림은 채널을 선택해 별도로 실행합니다.
 

@@ -1,0 +1,49 @@
+<section class="work">
+  <div class="work-head">
+    <div>
+      {% if cve %}
+        <small>{{ cve.id }} · {{ cve.status }} · {{ kst(cve.modified) }} KST</small>
+        <h2>공급사 공지에서 확인한 영향 버전</h2>
+      {% else %}
+        <small>자산 #{{ asset.id }} · {{ asset.hostname or asset.ip_address }}</small>
+        <h2>설치 제품</h2>
+      {% endif %}
+    </div>
+    <button data-url="{{ url_for('reviews.candidates') }}">자산별 패치 후보</button>
+  </div>
+  {% set editable = g.is_admin if cve else g.asset_writer %}
+  {% set target = url_for('reviews.releases', **key) %}
+  {% macro fields() %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if cve %}<input type="hidden" name="revision" value="{{ cve.modified.isoformat() }}">{% endif %}
+  {% endmacro %}
+  {% if editable and (not cve or cve.severity!='rejected') %}
+    <article>
+      <form action="{{ target }}" method="post">
+        {{ fields() }}
+        <label>공급사/제품@버전 · 한 줄에 하나씩 최대 100개
+          <textarea name="products" placeholder="example/widget@2.1.0" rows="3" maxlength="20200" required></textarea>
+        </label>
+        <small>영문, 숫자, 점, 하이픈, 밑줄을 사용하세요. 버전에는 +도 허용됩니다. 버전의 대소문자를 구분합니다.</small>
+        {% if cve %}<p>공급사 공지를 확인한 버전만 입력하세요. 다시 등록하면 현재 CVE 기준으로 재확인됩니다.</p>{% endif %}
+        <button name="action" value="add">{{ '확인한 버전 등록' if cve else '설치 제품 추가' }}</button>
+      </form>
+    </article>
+  {% endif %}
+  <div class="queue"><table>
+    <thead><tr><th>등록 제품 · {{ rows|length }}건</th><th>상태</th></tr></thead>
+    <tbody>{% for row in rows %}
+      <tr><td><code>{{ row.product }}</code>
+        {% if cve and cve.severity=='rejected' %}<small class="late">철회</small>
+        {% elif cve and row.revision!=cve.modified %}<small class="late">공지 재확인 필요</small>{% endif %}</td>
+        <td>{% if editable %}
+          <form action="{{ target }}" method="post">
+            {{ fields() }}
+            <input type="hidden" name="products" value="{{ row.product }}">
+            <button name="action" value="remove">등록 해제</button>
+          </form>
+        {% else %}조회 전용{% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="2">등록된 제품이 없습니다.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>

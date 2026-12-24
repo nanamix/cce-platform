@@ -19,6 +19,7 @@
         <td data-label="메모">{{ asset.memo }}</td>
         <td data-label="수정">
           {% if g.review_all %}<button data-url="{{ url_for('reports.records_content',asset_id=asset.id) }}">점검 이력</button>{% endif %}
+          <button data-url="{{ url_for('reviews.releases',asset_id=asset.id) }}">설치 제품</button>
           <button class="btn-asset-edit" data-url="{{ url_for('asset_edit', asset_id=asset.id) }}">
             수정
           </button>

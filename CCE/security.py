@@ -96,6 +96,8 @@ def audit_response(response):
         and action
         not in {
             "monthly_download",
+            "candidates",
+            "releases",
             "patch_detail",
             "patch_queue",
             "manage_roles",

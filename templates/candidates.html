@@ -1,0 +1,43 @@
+<section class="work candidates">
+  <div class="work-head">
+    <div><small>설치 제품과 관리자가 확인한 영향 버전이 일치하는 항목</small><h2>자산별 패치 후보</h2></div>
+    {% if g.asset_writer %}<button data-url="{{ url_for('asset_info') }}">자산 관리</button>{% endif %}
+    <button data-url="{{ url_for('catalog.list_cves') }}">CVE 정보</button>
+    <button data-url="{{ url_for('patches.patch_queue') }}">보안 패치</button>
+  </div>
+  <p class="notice">자산 관리에서 설치 제품을 등록하고 CVE 정보에서 영향 버전을 확인하세요. 실제 적용 여부를 검토한 뒤 패치를 요청하세요.</p>
+  <form class="filters" action="{{ url_for('reviews.candidates') }}" method="get">
+    <label>공지 상태<select name="state">
+      <option value="current">현재 버전 확인</option>
+      <option value="stale" {% if state=='stale' %}selected{% endif %}>공지 재확인 필요</option>
+    </select></label>
+    <label>우선순위<select name="priority">
+      <option value="">전체</option>
+      {% for key,label in [('P1','KEV 등재 또는 긴급'), ('P2','높음 또는 미평가'), ('P3','중간'), ('P4','낮음 또는 없음')] %}
+        <option value="{{ key }}" {% if priority==key %}selected{% endif %}>{{ key }} · {{ label }}</option>
+      {% endfor %}
+    </select></label>
+    <button>조회</button>
+  </form>
+  <div class="queue"><table>
+    <thead><tr><th>우선순위 · 근거</th><th>자산 · 설치 제품</th><th>CVE · 영향 버전</th><th>검토</th></tr></thead>
+    <tbody>{% for installed,cve,revision,active in rows %}
+      <tr>
+        <td><b class="pill {{ 'expired' if cve.priority=='P1' }}">{{ cve.priority }}</b>
+          {{ levels[cve.severity] }}{% if cve.score is not none %} · {{ "%.1f"|format(cve.score/10) }}{% endif %}
+          {% if cve.kev %}<small class="late">KEV {{ cve.kev }}</small>{% endif %}</td>
+        <td>자산 #{{ installed.asset_id }}<small>{{ installed.product }}</small></td>
+        <td><button data-url="{{ url_for('reviews.releases',cve_id=cve.id) }}">{{ cve.id }}</button></td>
+        <td>{% if state=='stale' %}공지 재확인 필요
+          {% elif active %}진행 중
+          {% elif g.asset_writer %}<button data-url="{{ url_for('patches.patch_queue',cve_id=cve.id,asset_id=installed.asset_id) }}">패치 요청 검토</button>
+          {% else %}조회 전용{% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="4">조건에 맞는 후보가 없습니다. 등록된 제품과 영향 버전 범위를 확인하세요.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if page>1 or more %}<div class="pagination">
+    {% if page>1 %}<a href="{{ url_for('reviews.candidates',priority=priority,state=state,page=page-1) }}">이전</a>{% endif %}
+    {{ page }}
+    {% if more %}<a href="{{ url_for('reviews.candidates',priority=priority,state=state,page=page+1) }}">다음</a>{% endif %}
+  </div>{% endif %}
+</section>
