@@ -25,9 +25,11 @@ from CCE.auth import (
     session_version,
 )
 from CCE.downloads import HELD, RELEASES, download
+from CCE.findings import dashboard_data, findings
 from CCE.inventory import normalize_host
 from CCE.models import (
     AssetInfo,
+    Finding,
     LoginAttempt,
     UploadFile,
     Users,
@@ -94,6 +96,7 @@ def create_app(config=None):
                 connection.execute("PRAGMA foreign_keys=ON")
 
     app.register_blueprint(reports)
+    app.register_blueprint(findings)
     app.cli.add_command(retention)
 
     @app.before_request
@@ -182,7 +185,7 @@ def create_app(config=None):
 
     @app.get("/")
     def index():
-        return render_template("index.html")
+        return render_template("index.html", **dashboard_data())
 
     @app.get("/download_content")
     def download_content():
@@ -219,6 +222,8 @@ def create_app(config=None):
     def asset_delete(asset_id):
         if asset_id >= 2**63:
             abort(404)
+        if Finding.query.filter_by(asset_id=asset_id).first():
+            return "조치 이력이 있는 자산은 삭제할 수 없습니다.", 409
         if UploadFile.query.filter_by(asset_id=asset_id).first():
             return "연결된 점검 이력을 먼저 해제하세요.", 409
         db.session.delete(db.get_or_404(AssetInfo, asset_id))
@@ -236,14 +241,17 @@ def create_app(config=None):
         asset = db.get_or_404(AssetInfo, asset_id)
         if request.method == "POST":
             fields = asset_fields(request.form)
-            if (
-                any(
-                    fields[k] != getattr(asset, k)
-                    for k in ("platform", "ip_address", "hostname")
-                )
-                and UploadFile.query.filter_by(asset_id=asset_id).first()
+            if any(
+                fields[k] != getattr(asset, k)
+                for k in ("platform", "ip_address", "hostname")
+            ) and (
+                UploadFile.query.filter_by(asset_id=asset_id).first()
+                or Finding.query.filter_by(asset_id=asset_id).first()
             ):
-                return "식별 정보를 변경하려면 점검 이력을 먼저 해제하세요.", 409
+                return (
+                    "점검 또는 조치 이력이 있는 자산의 식별 정보는 변경할 수 없습니다.",
+                    409,
+                )
             for name, value in fields.items():
                 setattr(asset, name, value)
             stage_audit(302, str(asset_id))

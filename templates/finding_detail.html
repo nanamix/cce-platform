@@ -1,0 +1,75 @@
+<section class="work">
+  {% set state='expired' if f.state=='exception' and f.exception_until < day else f.state %}
+  <div class="work-head">
+    <div>
+      <small>자산 #{{ f.asset_id }} · {{ f.asset.hostname or f.asset.ip_address }} · {{ f.asset.platform }}</small>
+      <h2>{{ f.item_id }} <span class="pill {{ state }}">{{ states[state] }}</span></h2>
+      {{ f.checklist.name }} {{ f.checklist.version }} · {{ severities[f.severity] }} · 재발 {{ f.recurrences }}회
+    </div>
+    <button data-url="{{ url_for('findings.queue') }}">조치 목록</button>
+  </div>
+  <p class="notice">담당자 {{ f.assignee or '미지정' }} · 조치 기한 {{ f.due or '미지정' }}
+    {% if f.exception_until %} · 예외 만료일 {{ f.exception_until }}{% endif %}
+    {% if f.review_at %} · 재점검 요청 {{ kst(f.review_at) }} KST{% endif %}</p>
+  <div class="work-grid">
+    <div>
+      {% if state=='review' and g.is_admin %}
+        {% if candidate %}
+          <p>최신 재점검 결과 · {{ kst(candidate.checked_at) }} KST</p>
+          <button data-url="{{ url_for('reports.file_detail',file_id=candidate.id) }}">보고서 #{{ candidate.id }} · Good 확인</button>
+        {% else %}
+          <p class="notice">완료 가능한 근거가 없습니다. 요청 이후 실제 점검한 동일 자산·기준 버전의 최신 보고서에 이 항목의 Good 결과가 한 건 필요합니다.</p>
+        {% endif %}
+      {% endif %}
+      {% for action in actions if action!='close' or candidate %}
+        <article>
+          <h3>{{ labels[action] }}</h3>
+          <form method="post" enctype="multipart/form-data" action="{{ url_for('findings.finding_detail',finding_id=f.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="version" value="{{ f.version }}">
+            <input type="hidden" name="action" value="{{ action }}">
+            {% if action=='assign' %}
+              <label>담당자<select name="assignee" required>
+                <option value="">선택하세요</option>
+                {% for owner in owners %}<option value="{{ owner.id }}" {% if owner.id==f.assignee %}selected{% endif %}>{{ owner.id }}</option>{% endfor %}
+              </select></label>
+              <label>위험도<select name="severity" required>
+                {% for key,label in severities.items() %}<option value="{{ key }}" {% if key==f.severity %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select></label>
+              <label>조치 기한<input type="date" name="due" min="{{ day }}" value="{{ f.due or '' }}" required></label>
+            {% elif action=='except' %}
+              <label>예외 만료일<input type="date" name="until" min="{{ day }}" required></label>
+            {% elif action=='close' %}
+              <input type="hidden" name="report_id" value="{{ candidate.id }}">
+            {% endif %}
+            <label>{{ '조치 내용과 증적 참조' if action=='request' else '사유와 근거' }}
+              <textarea name="note" maxlength="1000" rows="2" placeholder="민감정보를 제외하고 입력하세요" {% if action not in ['assign','start'] %}required{% endif %}></textarea>
+            </label>
+            {% if action=='request' %}
+              <label>증적 첨부 (선택)<input type="file" name="evidence" accept=".txt"></label>
+              <small>관리자만 다운로드할 수 있습니다. UTF-8 텍스트, 최대 64 KiB</small>
+            {% endif %}
+            <button type="submit">{{ labels[action] }}</button>
+          </form>
+        </article>
+      {% else %}<p>{{ '조치가 완료되었습니다.' if state=='closed' else '관리자 검토를 기다리고 있습니다.' }}</p>{% endfor %}
+    </div>
+    <article>
+      <h3>변경 이력 · KST</h3>
+      {% for event, attached in events %}
+        <div class="event">
+          <strong>{{ labels[event.action] }}</strong> · {{ event.actor }}
+          <small>{{ kst(event.created) }}</small>
+          {% if event.note %}<p>{{ event.note }}</p>{% endif %}
+          {% if attached and g.is_admin %}
+            <a href="{{ url_for('findings.evidence_file',event_id=event.id) }}">증적 다운로드 (.txt)</a>
+          {% endif %}
+          {% if event.checked_at %}<small>점검 {{ kst(event.checked_at) }}</small>{% endif %}
+          {% if event.report_id and g.is_admin %}
+            <button data-url="{{ url_for('reports.file_detail',file_id=event.report_id) }}">보고서 #{{ event.report_id }}</button>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </article>
+  </div>
+</section>

@@ -1,0 +1,242 @@
+"""Role-scoped work queue, dashboard and reviewed remediation changes."""
+
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    g,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from sqlalchemy import case, func, text
+from sqlalchemy.orm import joinedload
+from sqlalchemy.orm.exc import StaleDataError
+
+from .auth import admin_required
+from .models import AssetInfo, Finding, FindingEvent, UploadFile, Users, db
+from .protection import redact
+from .remediation import (
+    ACTIONS,
+    SEVERITIES,
+    STATES,
+    allowed_actions,
+    kst,
+    recheck,
+    today,
+    transition,
+)
+from .security import stage_audit
+
+findings = Blueprint("findings", __name__)
+
+
+def visible():
+    query = Finding.query
+    return query if g.is_admin else query.filter_by(assignee=g.user.id)
+
+
+def effective_state(day):
+    return case(
+        ((Finding.state == "exception") & (Finding.exception_until < day), "expired"),
+        else_=Finding.state,
+    )
+
+
+def dashboard_data():
+    day = today()
+    state = effective_state(day)
+    rows = (
+        visible()
+        .with_entities(
+            state,
+            Finding.severity,
+            func.count(),
+            func.sum(Finding.recurrences),
+            func.count(case((Finding.due < day, 1))),
+        )
+        .group_by(state, Finding.severity)
+        .all()
+    )
+    counts = dict.fromkeys(STATES, 0)
+    risks = dict.fromkeys(SEVERITIES, 0)
+    overdue = recurrences = 0
+    for status, level, n, repeat, late in rows:
+        counts[status] += n
+        recurrences += repeat
+        if status not in ("closed", "exception"):
+            risks[level] += n
+            overdue += late
+    coverage = None
+    if g.is_admin:
+        coverage = (
+            db.session.query(func.count(func.distinct(UploadFile.asset_id))).scalar(),
+            AssetInfo.query.count(),
+        )
+    return {
+        "counts": counts,
+        "risks": risks,
+        "active": sum(risks.values()),
+        "overdue": overdue,
+        "recurrences": recurrences,
+        "coverage": coverage,
+        "states": STATES,
+        "severities": SEVERITIES,
+        "day": day,
+    }
+
+
+@findings.get("/dashboard")
+def dashboard():
+    return render_template("dashboard.html", **dashboard_data())
+
+
+@findings.get("/findings")
+def queue():
+    status = request.args.get("state", "")
+    severity = request.args.get("severity", "")
+    page = request.args.get("page", 1, type=int)
+    if (
+        status
+        and status not in (*STATES, "active", "overdue", "recurred")
+        or severity
+        and severity not in SEVERITIES
+        or not 1 <= page <= 1000000
+    ):
+        abort(400)
+    day = today()
+    query = visible()
+    state = effective_state(day)
+    if status in ("active", "overdue"):
+        query = query.filter(state.notin_(["closed", "exception"]))
+        if status == "overdue":
+            query = query.filter(Finding.due < day)
+    elif status == "recurred":
+        query = query.filter(Finding.recurrences > 0)
+    elif status:
+        query = query.filter(state == status)
+    if severity:
+        query = query.filter_by(severity=severity)
+    pagination = (
+        query.options(joinedload(Finding.asset), joinedload(Finding.checklist))
+        .order_by(Finding.due.asc().nulls_last(), Finding.id.desc())
+        .paginate(page=page, per_page=20, error_out=False)
+    )
+    return render_template(
+        "findings.html",
+        pagination=pagination,
+        status=status,
+        severity=severity,
+        states=STATES,
+        severities=SEVERITIES,
+        day=day,
+    )
+
+
+@findings.route("/findings/<int:finding_id>", methods=["GET", "POST"])
+def finding_detail(finding_id):
+    if not 0 < finding_id < 2**63:
+        abort(404)
+    g.audit_target = str(finding_id)
+    if request.method == "POST":
+        # Serialize evidence selection and approval with uploads and retention on SQLite.
+        db.session.execute(text("BEGIN IMMEDIATE"))
+    finding = visible().filter_by(id=finding_id).first_or_404()
+    day = today()
+    state = (
+        "expired"
+        if finding.state == "exception" and finding.exception_until < day
+        else finding.state
+    )
+    actions = allowed_actions(state, g.is_admin)
+    if request.method == "POST":
+        action = request.form.get("action")
+        if request.form.get("version", type=int) != finding.version:
+            return "다른 변경이 반영되었습니다. 목록에서 항목을 다시 열어 주세요.", 409
+        if action not in actions:
+            abort(403)
+        note = request.form.get("note", "").strip()
+        if (
+            len(note) > 1000
+            or (not note and action in ("request", "except", "return", "close"))
+            or redact(note) != note
+        ):
+            return (
+                "조치 근거를 확인하세요. 민감정보 없이 1,000자 이내로 입력하세요.",
+                400,
+            )
+        evidence = None
+        attachment = request.files.get("evidence")
+        if attachment and attachment.filename:
+            if action != "request" or not attachment.filename.lower().endswith(".txt"):
+                abort(400)
+            data = attachment.stream.read(65537)
+            try:
+                evidence = data.decode("utf-8")
+            except UnicodeDecodeError:
+                abort(400)
+            if (
+                len(data) > 65536
+                or not evidence.strip()
+                or "\x00" in evidence
+                or redact(evidence) != evidence
+            ):
+                return (
+                    "민감정보를 제외한 64 KiB 이하의 UTF-8 텍스트 증적을 선택하세요.",
+                    400,
+                )
+        try:
+            transition(finding, action, request.form, g.user.id, note, evidence)
+            stage_audit(302, f"{finding.id}:{action}")
+            db.session.commit()
+        except ValueError:
+            db.session.rollback()
+            return "담당자·날짜·위험도 또는 최신 재점검 근거를 확인하세요.", 400
+        except StaleDataError:
+            db.session.rollback()
+            abort(409)
+        return redirect(url_for("findings.finding_detail", finding_id=finding.id))
+    candidate = recheck(finding) if "close" in actions else None
+    events = (
+        FindingEvent.query.add_columns(FindingEvent.evidence.is_not(None))
+        .filter_by(finding_id=finding_id)
+        .order_by(FindingEvent.id.desc())
+        .all()
+    )
+    owners = (
+        db.session.query(Users.id).order_by(Users.id).all()
+        if "assign" in actions
+        else []
+    )
+    return render_template(
+        "finding_detail.html",
+        f=finding,
+        actions=actions,
+        labels=ACTIONS,
+        owners=owners,
+        events=events,
+        candidate=candidate,
+        states=STATES,
+        severities=SEVERITIES,
+        day=day,
+        kst=kst,
+    )
+
+
+@findings.get("/findings/evidence/<int:event_id>")
+@admin_required
+def evidence_file(event_id):
+    if not 0 < event_id < 2**63:
+        abort(404)
+    g.audit_target = str(event_id)
+    event = db.get_or_404(FindingEvent, event_id)
+    if not event.evidence:
+        abort(404)
+    return Response(
+        event.evidence,
+        mimetype="text/plain",
+        headers={
+            "Content-Disposition": f'attachment; filename="evidence-{event.id}.txt"'
+        },
+    )

@@ -21,7 +21,9 @@
 
   <div id="content">
     <div id="left-menu">
-      <h2>메뉴</h2>
+      <h2>점검 관리</h2>
+      <button data-url="{{ url_for('findings.dashboard') }}">대시보드</button>
+      <button data-url="{{ url_for('findings.queue') }}">{{ '조치 관리' if g.is_admin else '내 조치 항목' }}</button>
       <button id="btn-history" data-url="{{ url_for('reports.records_content') }}">이력 검색</button>
       <button id="btn-download-script" data-url="{{ url_for('download_content') }}">스크립트 다운로드</button>
       {% if g.is_admin %}
@@ -35,9 +37,7 @@
     </div>
 
     <div id="right-content">
-      <h2>점검 보고서</h2>
-      <p>플랫폼과 기준 버전을 선택해 XML을 등록하거나 기존 점검 이력을 확인하세요.</p>
-      {% if g.is_admin %}<p>자산 연결이 보류된 보고서는 이력의 상세 화면에서 검토할 수 있습니다.</p>{% endif %}
+      {% include 'dashboard.html' %}
     </div>
   </div>
 </body>

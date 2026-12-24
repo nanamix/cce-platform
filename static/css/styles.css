@@ -556,3 +556,83 @@ table.asset-info tbody tr:hover {
 .search-form button:hover {
   background: #176dcc;
 }
+
+/* Remediation dashboard and work queue */
+#right-content { min-width: 0; }
+.work { color: #1b344b; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.work h2, .work h3 { margin: 0 0 12px; letter-spacing: -.035em; }
+.work small, #upload-form small { display: block; color: #53697b; font-size: .85rem; }
+.work-head, .work .filters {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
+}
+.work .filters { align-items: end; justify-content: start; }
+.work .metrics, .work-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.work-grid { align-items: start; }
+.work .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px; }
+.work article, .work .metric {
+  background: white; padding: 20px; border: 1px solid #d9e3ec;
+  border-radius: 12px; margin-bottom: 16px;
+}
+.work button, #left-menu button {
+  box-shadow: none; font-size: .92rem; font-weight: 600;
+  line-height: 1.45; padding: 10px 14px; height: auto;
+}
+.work button { background: #145d92; }
+.work button:hover { background: #124b72; }
+.work .metric {
+  margin: 0; background: #f1f6fa; text-align: left; color: #1f4967;
+  padding: 16px; border-top: 3px solid currentColor;
+}
+.work .metric.overdue, .work .late, .work .pill.expired { color: #a0382c; background: #fff3ed; }
+.work .metric.closed, .work .pill.closed { color: #116653; background: #edf9f5; }
+.work .metric.review, .work .pill.review { color: #4053a2; background: #f2f4ff; }
+.work .metric strong { display: block; font-size: 2rem; margin-top: 6px; }
+.work .metric small { display: inline; color: inherit; }
+.work button.breakdown, .work button.bar {
+  background: white; display: flex; align-items: center; justify-content: space-between;
+  width: 100%; color: #26445c; padding: 8px; gap: 12px;
+}
+.work button.bar { display: grid; grid-template-columns: 50px 1fr 40px; margin: 6px 0; }
+.work button.bar b { text-align: right; }
+.work .track, .work .track span { display: block; background: #eaf0f5; height: 10px; border-radius: 6px; }
+.work .track span { background: #748699; }
+.work .critical .track span { background: #b43242; }
+.work .high .track span { background: #da6a35; }
+.work .medium .track span { background: #d7a427; }
+.work .low .track span { background: #3080b2; }
+.work button.bar:hover, .work button.breakdown:hover, .work button.metric:hover { background: #e4eff9; }
+.work progress { width: 100%; accent-color: #167660; display: block; margin: 10px 0; }
+.work .notice { background: #eff6fc; padding: 14px; border-radius: 8px; }
+.work .queue { overflow-x: auto; }
+.work table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+.work th, .work td { text-align: left; border-bottom: 1px solid #dfe8ef; padding: 12px 8px; min-width: 96px; }
+.work th { background: #f3f7fa; }
+.work td:first-child { min-width: 150px; }
+.work td button, .work .event button { padding: 5px 10px; margin: 4px 0; }
+.work .pill { background: #e9f1f7; padding: 5px 8px; font-size: .86rem; border-radius: 6px; white-space: nowrap; }
+.work .event { border-top: 1px solid #dde6ee; padding: 14px 0; }
+.work .event p { white-space: pre-wrap; margin: 8px 0; }
+.work label, #upload-form label { display: grid; gap: 5px; font-size: .92rem; font-weight: 600; }
+.work article label { margin-bottom: 12px; }
+.work input, .work select, .work textarea, #upload-form input, #upload-form select {
+  width: 100%; min-width: 0; padding: 9px; border: 1px solid #aabccc; border-radius: 6px; font: inherit;
+  background: white; color: #173955;
+}
+#upload-form { display: grid; gap: 12px; max-width: 560px; }
+@media (max-width: 1100px) {
+  #left-menu { flex-basis: 205px; padding: 12px; }
+  .work .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  body { padding: 8px; }
+  #content { flex-direction: column; margin-top: 8px; gap: 10px; }
+  #left-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-basis: auto; }
+  #left-menu h2, #left-menu h3, #left-menu hr { display: none; }
+  #left-menu button { margin: 0; padding: 7px; font-size: .84rem; }
+  #right-content { padding: 14px; }
+  .work article, .work .metric { padding: 12px; }
+  .work .metrics { gap: 8px; }
+  header { flex-wrap: wrap; }
+}

@@ -53,15 +53,16 @@ panel.addEventListener('submit', async event => {
   event.preventDefault();
   if (form.matches('.asset-delete') && !window.confirm('정말 삭제하시겠습니까?')) return;
   const data = new FormData(form);
+  // A named control can shadow the form's action property.
+  const target = new URL(form.getAttribute('action'), document.baseURI);
   if (form.method === 'get') {
-    const url = new URL(form.action);
-    url.search = new URLSearchParams(data);
-    await loadContent(url);
+    target.search = new URLSearchParams(data);
+    await loadContent(target);
     return;
   }
   if (event.submitter) event.submitter.disabled = true;
   try {
-    await loadContent(form.action, data);
+    await loadContent(target, data);
   } finally {
     if (event.submitter) event.submitter.disabled = false;
   }

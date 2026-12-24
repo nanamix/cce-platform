@@ -79,6 +79,10 @@ def audit_response(response):
         and action
         not in {
             "file_detail",
+            "finding_detail",
+            "evidence_file",
+            "queue",
+            "dashboard",
             "download_static",
             "records_content",
             "asset_info",

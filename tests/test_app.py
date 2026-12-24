@@ -1,5 +1,4 @@
 import io
-import re
 import secrets
 from unittest.mock import patch
 
@@ -7,64 +6,13 @@ import pytest
 from cryptography.fernet import Fernet
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import check_password_hash
 
 from app import create_app
 from CCE.models import AssetInfo, UploadFile, UploadRecord, Users, db
 from CCE.schema import upgrade_database
 
-SAMPLE = secrets.token_urlsafe(24)
-HASH = generate_password_hash(SAMPLE)
-ASSET = {"asset_type": "server", "ip_address": "192.0.2.1", "platform": "linux"}
-
-
-@pytest.fixture()
-def app(tmp_path):
-    app = create_app(
-        {
-            "TESTING": True,
-            "REPORT_KEY": Fernet.generate_key(),
-            "SQLALCHEMY_DATABASE_URI": "sqlite://",
-            "UPLOAD_FOLDER": str(tmp_path),
-            "SESSION_COOKIE_SECURE": False,
-        }
-    )
-    with app.app_context():
-        upgrade_database()
-        db.session.add_all(
-            [
-                Users(id="alice", lv=1, passwd=HASH),
-                Users(id="admin", lv=9, passwd=HASH),
-                UploadFile(filename="private.xml", reg_name="bob", systems="linux"),
-                AssetInfo(**ASSET),
-            ]
-        )
-        db.session.commit()
-    yield app
-    with app.app_context():
-        db.engine.dispose()
-
-
-@pytest.fixture()
-def client(app):
-    return app.test_client()
-
-
-def token(response):
-    return re.search(r'name="csrf_token" value="([^"]+)"', response.text)[1]
-
-
-def login(client, username="alice"):
-    response = client.post(
-        "/login",
-        data={
-            "username": username,
-            "password": SAMPLE,
-            "csrf_token": token(client.get("/login")),
-        },
-    )
-    assert response.status_code == 302 and response.location == "/"
-    return token(client.get("/"))
+from .support import ASSET, SAMPLE, login, token
 
 
 def test_login_and_logout(client):

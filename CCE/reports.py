@@ -12,12 +12,22 @@ from flask import (
     request,
     url_for,
 )
-from sqlalchemy import or_
+from sqlalchemy import or_, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from .auth import admin_required
-from .models import AssetInfo, Checklist, IPAddress, UploadFile, UploadRecord, db
+from .models import (
+    AssetInfo,
+    Checklist,
+    Finding,
+    FindingEvent,
+    IPAddress,
+    UploadFile,
+    UploadRecord,
+    db,
+)
+from .remediation import check_time, detect, kst
 from .security import stage_audit
 from .upload_processors import FORMATS, InvalidReportError, save_report
 
@@ -47,12 +57,20 @@ def upload_ajax():
         if checklist.platform != request.form.get("system"):
             abort(400)
     try:
+        measured = check_time(request.form.get("checked_at", ""))
+    except (ValueError, OverflowError):
+        return (
+            "실제 점검 일시를 한국 시간으로 확인하세요. 미래 시각은 사용할 수 없습니다.",
+            400,
+        )
+    try:
         report, addresses, records = save_report(
             request.files.get("xml_file"),
             request.form.get("system"),
             g.user.id,
             current_app.config["UPLOAD_FOLDER"],
             checklist_id,
+            measured,
         )
     except InvalidReportError as error:
         return str(error), 400
@@ -113,7 +131,15 @@ def file_detail():
 
 def render_results(report, records, addresses):
     assets = []
+    related = {}
     if g.is_admin:
+        if report.asset_id and report.checklist_id:
+            related = {
+                f.item_id: f.id
+                for f in Finding.query.filter_by(
+                    asset_id=report.asset_id, checklist_id=report.checklist_id
+                )
+            }
         assets = (
             AssetInfo.query.filter_by(platform=report.systems)
             .order_by(AssetInfo.id)
@@ -125,6 +151,8 @@ def render_results(report, records, addresses):
         results=records,
         ip_addresses=addresses,
         assets=assets,
+        related=related,
+        kst=kst,
     )
 
 
@@ -133,6 +161,7 @@ def render_results(report, records, addresses):
 def link_asset(report_id):
     if not 0 < report_id < 2**63:
         abort(404)
+    db.session.execute(text("BEGIN IMMEDIATE"))
     report = db.get_or_404(UploadFile, report_id)
     asset_id = request.form.get("asset_id", type=int)
     if asset_id is None or not 0 <= asset_id < 2**63:
@@ -142,8 +171,14 @@ def link_asset(report_id):
         if asset.platform != report.systems:
             abort(400)
     previous = report.asset_id
+    if (
+        previous != (asset_id or None)
+        and FindingEvent.query.filter_by(report_id=report_id).first()
+    ):
+        return "조치 근거로 사용 중인 보고서의 자산은 변경할 수 없습니다.", 409
     report.asset_id = asset_id or None
     report.match_status = "manual" if asset_id else "pending"
+    detect(report, g.user.id)
     stage_audit(302, f"{report_id}:{previous or 0}->{asset_id}")
     db.session.commit()
     return redirect(url_for("reports.file_detail", file_id=report.id))

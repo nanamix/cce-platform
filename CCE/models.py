@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import deferred
 
 from .protection import EncryptedText
 
@@ -38,6 +39,7 @@ class UploadFile(db.Model):
     )
     profile = db.Column(db.String(32))
     filename = db.Column(db.String, unique=True)
+    checked_at = db.Column(db.DateTime)
     upload_time = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
     systems = db.Column(db.String, nullable=True)
     ip_addresses = db.relationship(
@@ -114,3 +116,48 @@ class Checklist(db.Model):
     platform = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(80), nullable=False)
     version = db.Column(db.String(32), nullable=False)
+
+
+class Finding(db.Model):
+    __tablename__ = "finding"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "asset_id", "checklist_id", "item_id", name="uq_finding_item"
+        ),
+        db.Index("ix_finding_queue", "state", "due"),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    asset_id = db.Column(db.Integer, db.ForeignKey("asset_info.id"), nullable=False)
+    asset = db.relationship("AssetInfo")
+    checklist_id = db.Column(db.Integer, db.ForeignKey("checklist.id"), nullable=False)
+    checklist = db.relationship("Checklist")
+    item_id = db.Column(db.String(10), nullable=False)
+    state = db.Column(db.String(16), nullable=False, default="new")
+    severity = db.Column(db.String(12), nullable=False, default="unrated")
+    assignee = db.Column(db.String, db.ForeignKey("user.id"), index=True)
+    due = db.Column(db.Date)
+    exception_until = db.Column(db.Date)
+    last_weak = db.Column(db.DateTime, nullable=False)
+    review_at = db.Column(db.DateTime)
+    resolved_at = db.Column(db.DateTime)
+    recurrences = db.Column(db.Integer, nullable=False, default=0)
+    version = db.Column(db.Integer, nullable=False)
+    __mapper_args__ = {"version_id_col": version}
+
+
+class FindingEvent(db.Model):
+    __tablename__ = "finding_event"
+    id = db.Column(db.Integer, primary_key=True)
+    finding_id = db.Column(
+        db.Integer, db.ForeignKey("finding.id"), nullable=False, index=True
+    )
+    finding = db.relationship("Finding")
+    created = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(UTC))
+    actor = db.Column(db.String(128), nullable=False)
+    action = db.Column(db.String(20), nullable=False)
+    note = db.Column(EncryptedText())
+    evidence = deferred(db.Column(EncryptedText()))
+    report_id = db.Column(
+        db.Integer, db.ForeignKey("upload_file.id", ondelete="SET NULL"), index=True
+    )
+    checked_at = db.Column(db.DateTime)

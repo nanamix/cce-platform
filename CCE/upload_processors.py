@@ -13,6 +13,7 @@ from flask import current_app
 from .inventory import match_asset, normalize_host
 from .models import IPAddress, UploadFile, UploadRecord, db
 from .protection import redact
+from .remediation import detect
 from .security import stage_audit
 
 # The collectors differ in the capitalization of element and attribute names.
@@ -124,7 +125,9 @@ def parse_report(stream, system):
     return addresses, records, host, prefix + "-v1"
 
 
-def save_report(upload, system, username, directory, checklist_id=None):
+def save_report(
+    upload, system, username, directory, checklist_id=None, checked_at=None
+):
     if not upload or not upload.filename.lower().endswith(".xml"):
         raise InvalidReportError("XML 파일을 선택하세요.")
     addresses, records, host, profile = parse_report(upload.stream, system)
@@ -143,6 +146,7 @@ def save_report(upload, system, username, directory, checklist_id=None):
             hostname=host,
             profile=profile,
             checklist_id=checklist_id,
+            checked_at=checked_at,
             asset_id=asset_id,
             match_status=match_status,
             systems=system,
@@ -155,6 +159,7 @@ def save_report(upload, system, username, directory, checklist_id=None):
             record.upload_file_id = report.id
             record.reg_name = username
         db.session.add_all(records)
+        detect(report, username)
         stage_audit(200, str(report.id))
         db.session.commit()
     except Exception:

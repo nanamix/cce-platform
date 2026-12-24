@@ -1,0 +1,48 @@
+<section class="work">
+  <div class="work-head">
+    <div>
+      <small>{{ day }} · 한국 시간</small>
+      <h2>{{ '보안 대시보드' if g.is_admin else '내 조치 현황' }}</h2>
+    </div>
+    <button data-url="{{ url_for('findings.queue') }}">전체 조치 목록 →</button>
+  </div>
+  <div class="metrics">
+    {% for key, label, value in [('active','미완료',active), ('overdue','기한 초과',overdue), ('review','재점검 대기',counts.review), ('closed','조치 완료',counts.closed)] %}
+      <button class="metric {{ key }}" data-url="{{ url_for('findings.queue',state=key) }}">
+        {{ label }}<strong>{{ value }}<small> 건</small></strong>
+      </button>
+    {% endfor %}
+  </div>
+  {% if not counts.values()|sum %}
+    <p class="notice">{{ '자산과 기준 버전을 지정한 보고서에 Weak 결과가 있으면 조치 항목이 생성됩니다.' if g.is_admin else '배정된 조치가 없습니다. XML 업로드와 이력 검색은 메뉴에서 이용하세요.' }}</p>
+  {% endif %}
+  <div class="work-grid">
+    <article>
+      <h3>미완료 위험도</h3>
+      {% for key,label in severities.items() %}
+        <button class="bar {{ key }}" data-url="{{ url_for('findings.queue',state='active',severity=key) }}">
+          <span>{{ label }}</span><span class="track"><span style="width: {{ (risks[key]*100 / active) if active else 0 }}%"></span></span>
+          <b>{{ risks[key] }}</b>
+        </button>
+      {% endfor %}
+      <small>완료와 유효한 예외는 미완료 집계에서 제외합니다.</small>
+    </article>
+    <article>
+      <h3>처리 현황</h3>
+      {% for key,label in states.items() %}
+        <button class="breakdown" data-url="{{ url_for('findings.queue',state=key) }}">{{ label }}<b>{{ counts[key] }}건</b></button>
+      {% endfor %}
+      <button class="breakdown" data-url="{{ url_for('findings.queue',state='recurred') }}">누적 재발 횟수<b>{{ recurrences }}회</b></button>
+    </article>
+  </div>
+  {% if coverage %}
+    {% set done, total = coverage %}
+    <article>
+      <h3>자산 점검 현황</h3>
+      <strong>{{ done }} / {{ total }}대</strong> · 미점검 {{ total-done }}대
+      {% if total %} · 점검률 {{ (100*done/total)|round(1) }}%{% endif %}
+      <progress aria-label="점검한 자산" value="{{ done }}" max="{{ total or 1 }}"></progress>
+      <small>보관 중인 보고서가 하나 이상 연결된 자산만 집계합니다. 기준 충족 여부는 별도 확인이 필요합니다.</small>
+    </article>
+  {% endif %}
+</section>
