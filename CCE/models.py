@@ -242,3 +242,23 @@ class SSOTicket(db.Model):
     id = db.Column(db.String(64), primary_key=True)
     expires = db.Column(TIMESTAMP, nullable=False, index=True)
     payload = db.Column(db.LargeBinary, nullable=False)
+
+
+class CVE(db.Model):
+    __tablename__ = "cve"
+    id = db.Column(db.String(40), primary_key=True)
+    status = db.Column(db.String(48), nullable=False)
+    published = db.Column(TIMESTAMP, nullable=False)
+    modified = db.Column(TIMESTAMP, nullable=False, index=True)
+    cvss = db.Column(db.String(8))
+    score = db.Column(db.Integer)  # integer tenths, identical across DB engines
+    severity = db.Column(db.String(12), nullable=False, index=True)
+    kev = db.Column(db.Date)
+
+
+class CVESync(db.Model):
+    __tablename__ = "cve_sync"
+    id = db.Column(db.String(8), primary_key=True)
+    since = db.Column(TIMESTAMP, nullable=False)
+    through = db.Column(TIMESTAMP, nullable=False)
+    completed = db.Column(TIMESTAMP, nullable=False)

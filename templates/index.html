@@ -25,6 +25,7 @@
       <h2>점검 관리</h2>
       <button data-url="{{ url_for('findings.dashboard') }}">대시보드</button>
       <button data-url="{{ url_for('findings.queue') }}">{{ '조치 관리' if g.review_all else '내 조치 항목' }}</button>
+      <button data-url="{{ url_for('catalog.list_cves') }}">CVE 정보</button>
       <button id="btn-history" data-url="{{ url_for('reports.records_content') }}">이력 검색</button>
       <button id="btn-download-script" data-url="{{ url_for('download_content') }}">스크립트 다운로드</button>
       {% if g.review_all %}

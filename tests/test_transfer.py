@@ -11,10 +11,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import create_app
 from CCE.db_config import settings
 from CCE.models import (
+    CVE,
     AgentSchedule,
     AssetInfo,
     AuditEvent,
     Checklist,
+    CVESync,
     Delivery,
     Finding,
     FindingEvent,
@@ -62,6 +64,16 @@ def original(tmp_path):
                 ),
                 Users(id="case", passwd=HASH, lv=1),
                 AssetInfo(id=8, **ASSET),
+                CVE(
+                    id="CVE-2026-00001",
+                    published=now,
+                    modified=now,
+                    cvss="3.1",
+                    score=75,
+                    severity="high",
+                    status="Analyzed",
+                ),
+                CVESync(id="nvd", since=now, through=now, completed=now),
                 Checklist(id=12, platform="linux", name="기준 🛡", version="1"),
                 SSOTicket(id="test", payload=b"pending", expires=now),
                 Delivery(

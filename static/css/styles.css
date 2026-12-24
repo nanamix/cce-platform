@@ -655,3 +655,13 @@ header .sso-link { color: white; font-size: .92rem; margin-left: 12px; }
 .sso-panel article { background: white; margin-bottom: 12px; }
 .sso-panel summary { cursor: pointer; margin: 12px 0; }
 .sso-panel button { padding: 9px 16px; }
+
+.cve-list .cve-range { display: flex; flex-wrap: wrap; gap: 4px 24px; color: #486177; font-size: .9rem; }
+.cve-list time, .cve-list th, .cve-list td { white-space: nowrap; }
+.cve-list .filters .kev-filter { display: flex; align-items: center; gap: 7px; min-height: 42px; }
+.cve-list .kev-filter input { width: 16px; height: 16px; margin: 0; }
+.work.cve-list .pill.cve-critical { color: #982630; background: #fee9ec; }
+.work.cve-list .pill.cve-high { color: #9c3d14; background: #ffefe4; }
+.work.cve-list .pill.cve-medium { color: #725207; background: #fff6d4; }
+.work.cve-list .pill.cve-low { color: #116653; background: #edf9f5; }
+.cve-list .cve-source { font-size: .85rem; color: #486177; }

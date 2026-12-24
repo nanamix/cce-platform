@@ -30,6 +30,7 @@ from CCE.auth import (
 )
 from CCE.backup import backup, restore, verify_backup
 from CCE.compliance import compliance
+from CCE.cve import catalog, sync_cves
 from CCE.database import check_ready, write_lock
 from CCE.db_config import guard_writer
 from CCE.downloads import HELD, RELEASES, download
@@ -128,6 +129,8 @@ def create_app(config=None):
     app.cli.add_command(retention)
     app.cli.add_command(copy_database)
     app.cli.add_command(check_aurora)
+    app.register_blueprint(catalog)
+    app.cli.add_command(sync_cves)
     app.cli.add_command(backup)
     app.cli.add_command(verify_backup)
     app.cli.add_command(restore)

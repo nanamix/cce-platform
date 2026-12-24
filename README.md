@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0008로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0009로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -75,6 +75,8 @@ Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Conne
 | 그 외 누락·중복·정보성 결과 등 | 확인 필요 |
 
 ## 정기 점검과 일일 알림
+
+[CVE 정보와 증분 갱신](CVE.md)에서 NVD 변경분 수집, CVSS 심각도 및 KEV 등재 여부 조회와 반복 실행을 설정할 수 있습니다.
 
 [백업과 복원](BACKUP.md)에서 DB와 XML의 암호화 백업, 주기 실행, 무결성 검증 및 복구 절차를 확인하세요.
 

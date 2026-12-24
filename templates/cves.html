@@ -1,0 +1,49 @@
+<section class="work cve-list">
+  <div class="work-head">
+    <div>
+      <small>NVD · 한국 시간</small>
+      <h2>CVE 정보 · {{ pagination.total }}건</h2>
+    </div>
+    <button data-url="{{ url_for('findings.dashboard') }}">대시보드</button>
+  </div>
+  {% if state %}
+    <p class="cve-range"><span>수정일 기준 <time>{{ kst(state.since) }}</time> ~ <time>{{ kst(state.through) }}</time></span><span>마지막 성공 <time>{{ kst(state.completed) }}</time></span>
+    {% if stale %}<strong class="late">24시간 이상 갱신되지 않았습니다.</strong>{% endif %}</p>
+  {% else %}
+    <p>아직 동기화한 CVE 정보가 없습니다. 운영자가 <code>cve-sync</code>를 실행하면 표시됩니다.</p>
+  {% endif %}
+  <form class="filters" action="{{ url_for('catalog.list_cves') }}" method="get">
+    <label>CVE 번호<input name="id" value="{{ name }}" placeholder="CVE-YYYY-NNNN" maxlength="36"></label>
+    <label>CVSS 심각도<select name="severity">
+      <option value="">전체</option>
+      {% for code, label in levels.items() %}<option value="{{ code }}" {% if level == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label class="kev-filter"><input type="checkbox" name="kev" value="1" {% if kev %}checked{% endif %}> CISA KEV 등재만</label>
+    <button>조회</button>
+    <button type="button" data-url="{{ url_for('catalog.list_cves') }}">초기화</button>
+  </form>
+  <p>공개 CVE 목록입니다. 실제 자산에 영향을 주는지는 별도 확인이 필요합니다.</p>
+  <div class="queue">
+    <table>
+      <thead><tr><th>CVE 번호 · NVD 원문</th><th>심각도</th><th>CVSS 버전 · 점수</th><th>NVD 상태</th><th>KEV 등재일</th><th>공개일</th><th>수정일</th></tr></thead>
+      <tbody>
+        {% for row in pagination.items %}
+          <tr>
+            <td><a href="https://nvd.nist.gov/vuln/detail/{{ row.id }}" target="_blank" rel="noopener noreferrer">{{ row.id }}</a></td>
+            <td><span class="pill cve-{{ row.severity }}">{{ levels[row.severity] }}</span></td>
+            <td>{% if row.score is not none %}v{{ row.cvss }} · {{ "%.1f"|format(row.score / 10) }}{% else %}—{% endif %}</td>
+            <td>{{ row.status }}</td><td>{{ row.kev or '—' }}</td><td>{{ kst(row.published) }}</td><td>{{ kst(row.modified) }}</td>
+          </tr>
+        {% else %}<tr><td colspan="7">표시할 항목이 없습니다.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+    <div class="pagination">
+      {% if pagination.has_prev %}<a href="{{ url_for('catalog.list_cves', page=pagination.prev_num, id=name, severity=level, kev=kev) }}">이전</a>{% endif %}
+      {{ pagination.page }} / {{ pagination.pages }}
+      {% if pagination.has_next %}<a href="{{ url_for('catalog.list_cves', page=pagination.next_num, id=name, severity=level, kev=kev) }}">다음</a>{% endif %}
+    </div>
+  {% endif %}
+  <p class="cve-source" lang="en">This product uses data from the NVD API but is not endorsed or certified by the NVD.</p>
+</section>
