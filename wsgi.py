@@ -9,6 +9,8 @@ from app import create_app
 def production_app():
     if not os.environ.get("CCE_SECRET_KEY"):
         raise RuntimeError("운영 환경에는 CCE_SECRET_KEY가 필요합니다.")
+    if not os.environ.get("CCE_MFA_KEY"):
+        raise RuntimeError("운영 환경에는 CCE_MFA_KEY가 필요합니다.")
     host = os.environ.get("CCE_HOST", "").strip()
     if (
         not host
@@ -26,6 +28,7 @@ def production_app():
             "DEBUG": False,
             "SESSION_COOKIE_SECURE": True,
             "REQUIRE_HTTPS": True,
+            "REQUIRE_MFA": True,
             "TRUSTED_HOSTS": [host],
         }
     )

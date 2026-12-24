@@ -11,7 +11,7 @@
 - `CCE_DATA_DIR`는 기본적으로 프로젝트 내부의 `instance/`입니다. 운영에서는 전용 경로를 지정합니다. 기존 CCE의 DB나 업로드 폴더를 재사용하지 마세요.
 - `CCE_REPORT_KEY`는 독립된 Fernet 키입니다. 원본 XML은 `.xml.enc` 파일에 저장합니다. 설명·상세 열은 민감정보 패턴이 있는 필드를 가리고 DB에 암호화합니다. 패턴은 모든 민감정보를 식별하지 못합니다. 업로드 전에 자료를 검토하세요.
 - 식별·검색용 IP, 호스트명, 계정명, 자산 정보, 결과 판정은 평문입니다. 파일 시스템 접근 권한과 디스크·백업 암호화를 별도로 관리하세요.
-- 암호화 키가 바뀌면 기존 데이터 복호화가 실패합니다. 원래 키와 데이터를 함께 복구할 수 있는지 별도 환경에서 검증하세요. 이 버전은 자동 키 교체를 지원하지 않습니다.
+- 이전 암호화 키 없이 새 키로 전환하면 기존 자료를 열 수 없습니다. 아래 교체 절차를 사용하고, 백업과 백업 당시의 키를 함께 복구할 수 있는지 별도 환경에서 확인하세요.
 - 보고서 요청 전체는 5 MiB, XML 깊이는 64, 요소 수는 20,000개, 점검 항목은 500개, IP는 256개까지 허용합니다. DTD는 거부합니다.
 
 ## SQLite 업그레이드와 HTTPS 실행
@@ -21,10 +21,11 @@
 1. 가상환경에서 `python -m pip install -r requirements-prod.txt`를 실행합니다.
 2. `CCE_DATA_DIR`에 소유자만 접근하는 절대 경로(0700)를 지정합니다. `CCE_HOST`는 실제 인증서 이름에 맞춰 포트 없는 단일 호스트로 지정합니다.
 3. `CCE_TLS_CERT`와 `CCE_TLS_KEY`에 인증서 체인과 소유자만 읽는 개인 키의 절대 경로를 지정합니다. 인증서와 키는 저장소 외부에 둡니다.
-4. `CCE_SECRET_KEY`에는 32자 이상의 충분히 무작위인 고정 값을 사용합니다. 아래 예시는 저장소 밖의 env 파일에 1Password 참조만 넣고 실행하는 방식입니다. 별도의 CCE_REPORT_KEY도 같은 방식으로 주입합니다. 각 키는 초기화와 모든 워커에서 동일해야 합니다.
+4. `CCE_SECRET_KEY`에는 32자 이상의 충분히 무작위인 고정 값을 사용합니다. 아래 예시는 저장소 밖의 env 파일에 1Password 참조만 넣고 실행하는 방식입니다. 보고서용 `CCE_REPORT_KEY`와 인증기용 `CCE_MFA_KEY`는 서로 다른 Fernet 키로 준비해 같은 방식으로 주입합니다. 각 키는 초기화와 모든 워커에서 동일해야 합니다.
 
 ```sh
 op run --env-file "$HOME/.config/cce-platform/production.env" -- python init_db.py
+# 최초 설치와 0005 업그레이드에서는 아래 인증기 등록을 먼저 완료합니다.
 op run --env-file "$HOME/.config/cce-platform/production.env" -- gunicorn -c gunicorn.conf.py 'wsgi:production_app()'
 ```
 
@@ -33,6 +34,35 @@ op run --env-file "$HOME/.config/cce-platform/production.env" -- gunicorn -c gun
 Gunicorn은 기본적으로 `127.0.0.1:8443`에서 TLS 1.2 이상을 직접 처리하고 워커 2개를 사용합니다. 평문 요청을 거부하며 HTTPS 응답에는 HSTS와 Secure 세션 쿠키를 적용합니다. 인증서 신뢰와 호스트 일치, 로그인 후 이력 검색, 비인가 조회 차단까지 확인합니다. 장애 시 워커를 중지하고 백업한 DB와 업로드 폴더를 함께 복원합니다.
 
 외부 바인딩이나 프록시 신뢰 설정은 포함하지 않습니다. 전달된 IP와 프로토콜 헤더를 신뢰하지 않으므로 앞단 프록시를 추가하면 같은 프록시를 이용하는 사용자가 IP 제한을 공유합니다. 외부 경로를 열기 전에 프록시에서 별도 제한과 신뢰 경계를 검증합니다.
+
+## 인증기 등록과 계정 복구
+
+스키마 0005에는 인증기 등록 정보와 세션 버전이 추가됩니다. 서버를 중지하고 백업 복사본에서 `python init_db.py`로 업그레이드하세요. 기존 사용자의 비밀번호와 역할은 유지되고 이전 세션은 만료됩니다. 운영 서비스는 `CCE_MFA_KEY` 없이 시작되지 않습니다. 관리자·자산 담당자·검토자는 등록 전에는 로그인할 수 없습니다.
+
+1. 서버와 인증기 시간을 동기화하세요. 계정마다 무작위 32자리 Base32 등록 키를 별도로 준비합니다. 인증기에 6자리, 30초 주기, SHA-1 방식으로 등록합니다. 다른 계정이나 서비스 키를 재사용하지 마세요.
+2. 저장소 밖에 계정별 등록 전용 env 파일을 두고 `CCE_MFA_ENROLL_SECRET`에는 해당 계정의 1Password 필드 참조만 넣습니다. 일반 워커에는 등록용 변수를 전달하지 않습니다.
+3. 신원을 확인한 운영자가 아래 로컬 명령을 실행하고 인증기의 현재 코드를 숨김 프롬프트에 입력합니다. 등록에 사용한 코드는 소모됩니다. 다음 코드로 로그인한 뒤 역할 관리 화면을 확인하세요.
+
+```sh
+op run --env-file "$HOME/.config/cce-platform/production.env" --env-file "$HOME/.config/cce-platform/enroll-admin.env" -- python -m flask --app app:create_app enroll-mfa admin
+```
+
+기기 분실 시 신원과 별도 승인을 확인하고 새 키로 같은 절차를 진행하되 `--replace`를 추가합니다. 교체 시 기존 세션도 만료됩니다. 비밀번호 재설정으로 인증기 검증이 해제되지 않습니다. [PyOTP](https://pyauth.github.io/pyotp/)로 현재 시간 구간만 검증하고 SQLite에서 동일 구간의 재사용을 차단합니다. 인증기 등록 키는 별도 MFA 키로 암호화하며 보고서 키 교체 대상에서 제외합니다.
+
+## 보고서 키 교체
+
+[MultiFernet](https://cryptography.io/en/latest/fernet/#cryptography.fernet.MultiFernet)으로 현재 키와 이전 키 한 개를 지원합니다. 새 쓰기는 현재 키로 저장합니다. XML 원문, 설명·상세 데이터, 조치 메모·증적을 함께 처리합니다.
+
+1. 쓰기와 정리 작업을 중단하고 DB·업로드 폴더를 백업하세요. 기존 키는 유지합니다. 별도 교체용 env 파일에서 `CCE_REPORT_KEY`는 새 키, `CCE_PREVIOUS_REPORT_KEY`는 기존 키를 가리키도록 설정합니다. 다른 실행 설정은 기존과 같게 유지합니다.
+2. 먼저 복사본에서 아래 첫 명령으로 모든 대상의 복호화 여부와 대상 건수를 확인합니다. 파일 누락·불일치, 손상 또는 미완료 작업이 발견되면 원인을 확인합니다. 실제 변경은 백업과 승인 후에만 실행하세요.
+
+```sh
+op run --env-file "$HOME/.config/cce-platform/rotate.env" -- python -m flask --app app:create_app rotate-reports
+op run --env-file "$HOME/.config/cce-platform/rotate.env" -- python -m flask --app app:create_app rotate-reports --apply
+```
+
+3. DB는 트랜잭션으로 처리하고 XML은 같은 디렉터리에서 파일별로 교체합니다. 중단 시 일부 파일만 새 키로 바뀔 수 있으므로 두 키를 유지합니다. 잔여 `.rotate-*` 파일이 있다면 원본·백업과 대조해 격리하고 같은 설정으로 재실행합니다.
+4. 다시 조회해 `files=0 fields=0`을 확인합니다. 이전 키 참조를 제외한 새 운영 설정에서도 조회 명령과 보고서 상세·증적 열람을 확인한 후 서비스를 재개합니다. 실패 시 백업 시점의 DB·파일·설정을 함께 복원하세요. 과거 백업에 필요한 키는 백업 보존 정책에 따라 별도 관리합니다.
 
 ## 로그인 제한과 감사 기록
 

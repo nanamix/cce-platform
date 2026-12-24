@@ -24,5 +24,8 @@ LOGIN_WINDOW = 300
 LOGIN_ACCOUNT_LIMIT = 5
 LOGIN_IP_LIMIT = 30
 
+MFA_KEY = os.environ.get("CCE_MFA_KEY")
+REQUIRE_MFA = os.environ.get("CCE_REQUIRE_MFA") == "1"
+PREVIOUS_REPORT_KEY = os.environ.get("CCE_PREVIOUS_REPORT_KEY")
 REPORT_KEY = os.environ.get("CCE_REPORT_KEY")
 DOWNLOAD_DIR = str(Path(__file__).parent / "download")

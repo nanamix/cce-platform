@@ -4,7 +4,10 @@ from functools import wraps
 from flask import abort, current_app, g, redirect, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .mfa import mandatory
 from .models import Users, db
+
+ROLES = {1: "일반", 3: "부서장", 5: "자산 담당자", 7: "검토자", 9: "관리자"}
 
 
 def hash_password(value):
@@ -27,11 +30,12 @@ def authenticate(username, password):
 
 
 def session_version(user):
-    # Invalidate existing sessions when a password is reset, without an extra column.
+    # Invalidate old sessions on password, enrollment or role changes.
     key = current_app.secret_key
     if isinstance(key, str):
         key = key.encode()
-    return hmac.digest(key, user.passwd.encode(), "sha256").hex()
+    payload = f"{user.passwd}:{user.access_version}:{mandatory(user)}"
+    return hmac.digest(key, payload.encode(), "sha256").hex()
 
 
 def require_user():
@@ -39,11 +43,34 @@ def require_user():
         return None
     username = session.get("username")
     g.user = db.session.get(Users, username) if username else None
-    if not g.user or session.get("version") != session_version(g.user):
+    if (
+        not g.user
+        or g.user.lv not in ROLES
+        or session.get("version") != session_version(g.user)
+    ):
         session.clear()
         return redirect(url_for("login"))
     g.is_admin = g.user.lv == 9
+    g.read_only = g.user.lv == 7
+    g.review_all = g.read_only or g.is_admin
+    g.asset_writer = g.user.lv == 5 or g.is_admin
+    if (
+        g.read_only
+        and request.method not in ("GET", "HEAD", "OPTIONS")
+        and request.endpoint != "logout"
+    ):
+        abort(403)
     return None
+
+
+def asset_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not g.asset_writer:
+            abort(403)
+        return view(*args, **kwargs)
+
+    return wrapped
 
 
 def admin_required(view):

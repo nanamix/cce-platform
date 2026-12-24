@@ -18,7 +18,9 @@ from sqlalchemy import delete, event
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from CCE.auth import (
+    ROLES,
     admin_required,
+    asset_required,
     authenticate,
     hash_password,
     require_user,
@@ -27,6 +29,7 @@ from CCE.auth import (
 from CCE.downloads import HELD, RELEASES, download
 from CCE.findings import dashboard_data, findings
 from CCE.inventory import normalize_host
+from CCE.mfa import enroll_mfa, verify_login
 from CCE.models import (
     AssetInfo,
     Finding,
@@ -38,6 +41,8 @@ from CCE.models import (
 from CCE.protection import protect_app
 from CCE.reports import reports
 from CCE.retention import retention
+from CCE.roles import roles
+from CCE.rotation import rotate_reports
 from CCE.security import audit_response, fingerprint, reserve_login, stage_audit
 from CCE.upload_processors import FORMATS
 
@@ -95,9 +100,13 @@ def create_app(config=None):
             def enable_constraints(connection, _):
                 connection.execute("PRAGMA foreign_keys=ON")
 
+    app.jinja_env.globals["roles"] = ROLES
+    app.register_blueprint(roles)
+    app.cli.add_command(enroll_mfa)
     app.register_blueprint(reports)
     app.register_blueprint(findings)
     app.cli.add_command(retention)
+    app.cli.add_command(rotate_reports)
 
     @app.before_request
     def enforce_https():
@@ -134,7 +143,7 @@ def create_app(config=None):
     def forbidden(error):
         if request.endpoint == "download_static":
             return "배포가 보류된 점검 파일입니다.", 403
-        return "관리자 권한이 필요합니다.", 403
+        return "이 작업을 수행할 권한이 없습니다.", 403
 
     @app.errorhandler(404)
     def not_found(error):
@@ -163,7 +172,11 @@ def create_app(config=None):
                     {"Retry-After": str(retry)},
                 )
             user = authenticate(username, request.form.get("password"))
-            if user:
+            if (
+                user
+                and user.lv in ROLES
+                and verify_login(user, request.form.get("otp", ""))
+            ):
                 db.session.execute(
                     delete(LoginAttempt).where(LoginAttempt.id == g.attempt_id)
                 )
@@ -174,7 +187,7 @@ def create_app(config=None):
                 session.permanent = True
                 session.update(username=user.id, version=session_version(user))
                 return redirect(url_for("index"))
-            flash("아이디 또는 비밀번호가 올바르지 않습니다.")
+            flash("아이디, 비밀번호 또는 인증 코드를 확인하세요.")
         return render_template("login.html")
 
     @app.post("/logout")
@@ -202,7 +215,7 @@ def create_app(config=None):
         return download(filename)
 
     @app.route("/asset_info", methods=["GET", "POST"])
-    @admin_required
+    @asset_required
     def asset_info():
         if request.method == "POST":
             asset = AssetInfo(**asset_fields(request.form))
@@ -233,7 +246,7 @@ def create_app(config=None):
         return redirect(url_for("asset_info"))
 
     @app.route("/asset_info/edit/<int:asset_id>", methods=["GET", "POST"])
-    @admin_required
+    @asset_required
     def asset_edit(asset_id):
         if asset_id >= 2**63:
             abort(404)
@@ -276,7 +289,7 @@ def create_app(config=None):
         if (
             not username
             or len(username) > 128
-            or level not in {1, 3, 9}
+            or level not in ROLES
             or any(len(v) > 128 for v in dept.values())
         ):
             return render_template(

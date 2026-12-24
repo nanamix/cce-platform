@@ -1,8 +1,9 @@
 """Protect report content independently from the Flask session key."""
 
+import base64
 import re
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, MultiFernet
 from flask import current_app
 from sqlalchemy import Text
 from sqlalchemy.types import TypeDecorator
@@ -15,10 +16,26 @@ SENSITIVE = re.compile(
 
 
 def protect_app(app):
-    key = app.config.get("REPORT_KEY")
-    if not key or key == app.secret_key:
+    if not app.config.get("REPORT_KEY"):
         raise ValueError("CCE_REPORT_KEY에 세션 키와 다른 Fernet 키를 지정하세요.")
-    app.extensions["reports"] = Fernet(key)
+    used = {
+        app.secret_key.encode() if isinstance(app.secret_key, str) else app.secret_key
+    }
+    ciphers = {}
+    for name in ("REPORT_KEY", "PREVIOUS_REPORT_KEY", "MFA_KEY"):
+        value = app.config.get(name)
+        if not value:
+            continue
+        raw = base64.b64decode(value, altchars=b"-_", validate=True)
+        if raw in used or base64.urlsafe_b64encode(raw) in used:
+            raise ValueError(
+                "CCE_REPORT_KEY와 이전 키, MFA 키, 세션 키를 서로 다르게 지정하세요."
+            )
+        used.add(raw)
+        ciphers[name] = Fernet(value)
+    app.extensions["report_primary"] = ciphers["REPORT_KEY"]
+    app.extensions["mfa"] = ciphers.pop("MFA_KEY", None)
+    app.extensions["reports"] = MultiFernet(list(ciphers.values()))
 
 
 def redact(text):

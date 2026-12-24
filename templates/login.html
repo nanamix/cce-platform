@@ -115,6 +115,8 @@
       <label for="password">비밀번호</label>
       <input type="password" id="password" name="password" placeholder="비밀번호를 입력하세요" required autocomplete="current-password" />
 
+      <label for="otp">인증기 코드 (등록된 계정만 입력)</label>
+      <input type="text" id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6자리 코드">
       <button type="submit">로그인</button>
     </form>
   </div>

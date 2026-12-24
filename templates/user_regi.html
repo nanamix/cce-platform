@@ -16,11 +16,9 @@
     <label for="id">아이디:</label>
     <input type="text" id="id" name="id" required>
 
-    <label for="lv">레벨:</label>
+    <label for="lv">역할</label>
     <select id="lv" name="lv" required>
-      <option value="1" selected>일반</option>
-      <option value="3">부서장</option>
-      <option value="9">관리자</option>
+      {% for key,label in roles.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
     </select>
 
     <label for="passwd">비밀번호 (15~256자)</label>

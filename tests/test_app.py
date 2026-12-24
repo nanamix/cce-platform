@@ -420,10 +420,15 @@ def test_production_settings(monkeypatch, tmp_path):
         production_app()
     monkeypatch.setenv("CCE_SECRET_KEY", secrets.token_hex(32))
     monkeypatch.setenv("CCE_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("CCE_MFA_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="CCE_MFA_KEY"):
+        production_app()
+    monkeypatch.setenv("CCE_MFA_KEY", Fernet.generate_key().decode())
     monkeypatch.setenv("CCE_HOST", "localhost")
     monkeypatch.setenv("CCE_REPORT_KEY", Fernet.generate_key().decode())
     (tmp_path / "uploads.db").touch()
     app = production_app()
+    assert app.config["REQUIRE_MFA"]
     with app.app_context():
         upgrade_database()
     client = app.test_client()

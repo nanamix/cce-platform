@@ -1,6 +1,6 @@
 <section class="work">
   <div class="work-head">
-    <h2>{{ '조치 관리' if g.is_admin else '내 조치 항목' }} · {{ pagination.total }}건</h2>
+    <h2>{{ '조치 관리' if g.review_all else '내 조치 항목' }} · {{ pagination.total }}건</h2>
     <button data-url="{{ url_for('findings.dashboard') }}">대시보드</button>
   </div>
   <form class="filters" action="{{ url_for('findings.queue') }}" method="get">

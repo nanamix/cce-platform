@@ -18,16 +18,16 @@
         <td data-label="관리자(부)">{{ asset.manager_sub }}</td>
         <td data-label="메모">{{ asset.memo }}</td>
         <td data-label="수정">
-          <button data-url="{{ url_for('reports.records_content',asset_id=asset.id) }}">점검 이력</button>
+          {% if g.review_all %}<button data-url="{{ url_for('reports.records_content',asset_id=asset.id) }}">점검 이력</button>{% endif %}
           <button class="btn-asset-edit" data-url="{{ url_for('asset_edit', asset_id=asset.id) }}">
             수정
           </button>
         </td>
         <td data-label="삭제">
-          <form action="{{ url_for('asset_delete', asset_id=asset.id) }}" method="post" style="display:inline;" class="asset-delete">
+          {% if g.is_admin %}<form action="{{ url_for('asset_delete', asset_id=asset.id) }}" method="post" style="display:inline;" class="asset-delete">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit">삭제</button>
-          </form>
+          </form>{% endif %}
         </td>
       </tr>
     {% endfor %}

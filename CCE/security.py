@@ -78,6 +78,7 @@ def audit_response(response):
         and status < 400
         and action
         not in {
+            "manage_roles",
             "file_detail",
             "finding_detail",
             "evidence_file",

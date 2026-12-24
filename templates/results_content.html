@@ -12,10 +12,18 @@
   <h2>CCE 점검 결과</h2>
   <div class="action-btns">
     <button id="btn-back-prev" data-url="{{ url_for('reports.records_content') }}" type="button">← 이전 화면</button>
+    {% if not g.read_only %}
+    {% for kind,label in [('pdf','PDF 요약'), ('xlsx','Excel 상세')] %}
+    <form class="report-export" method="post" action="{{ url_for('reports.export_report',report_id=report.id,kind=kind) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button id="btn-download-{{ kind }}" type="submit">{{ label }}</button>
+    </form>
+    {% endfor %}
     <form class="csv-export" method="post" action="{{ url_for('reports.export_csv', report_id=report.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button id="btn-download-csv" type="submit">CSV 다운로드</button>
     </form>
+    {% endif %}
   </div>
 </div>
 <p>점검 기준 · {% if report.checklist %}{{ report.checklist.name }} {{ report.checklist.version }}{% else %}미지정{% endif %}</p>

@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from .auth import admin_required
+from .exports import XLSX, excel_report, pdf_report
 from .models import (
     AssetInfo,
     Checklist,
@@ -36,11 +37,13 @@ reports = Blueprint("reports", __name__)
 
 def visible_files():
     query = UploadFile.query
-    return query if g.is_admin else query.filter_by(reg_name=g.user.id)
+    return query if g.review_all else query.filter_by(reg_name=g.user.id)
 
 
 @reports.get("/xml_upload_content")
 def xml_upload_content():
+    if g.read_only:
+        abort(403)
     return render_template(
         "xml_upload_content.html", systems=FORMATS, checklists=checklist_options()
     )
@@ -89,7 +92,7 @@ def records_content():
     asset_id = request.args.get("asset_id", type=int)
     query = visible_files().options(selectinload(UploadFile.ip_addresses))
     if asset_id is not None:
-        if not g.is_admin or not 0 < asset_id < 2**63:
+        if not g.review_all or not 0 < asset_id < 2**63:
             abort(403)
         query = query.filter_by(asset_id=asset_id)
     if keyword:
@@ -191,6 +194,31 @@ def csv_cell(value):
     ) or text.startswith(("\r", "\n", "\t")):
         return "'" + text
     return text
+
+
+@reports.post("/reports/<int:report_id>/export/<kind>")
+def export_report(report_id, kind):
+    if kind not in ("xlsx", "pdf") or not 0 < report_id < 2**63:
+        abort(404)
+    g.audit_target = f"{report_id}:{kind}"
+    report = visible_files().filter_by(id=report_id).first_or_404()
+    records = (
+        UploadRecord.query.filter_by(upload_file_id=report_id)
+        .order_by(UploadRecord.item_id, UploadRecord.id)
+        .all()
+    )
+    content = (
+        excel_report(report, records) if kind == "xlsx" else pdf_report(report, records)
+    )
+    stage_audit(200, g.audit_target)
+    db.session.commit()
+    return Response(
+        content,
+        mimetype=XLSX if kind == "xlsx" else "application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="cce_{report.id}.{kind}"'
+        },
+    )
 
 
 @reports.post("/reports/<int:report_id>/csv")

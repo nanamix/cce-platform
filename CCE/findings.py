@@ -34,7 +34,7 @@ findings = Blueprint("findings", __name__)
 
 def visible():
     query = Finding.query
-    return query if g.is_admin else query.filter_by(assignee=g.user.id)
+    return query if g.review_all else query.filter_by(assignee=g.user.id)
 
 
 def effective_state(day):
@@ -69,7 +69,7 @@ def dashboard_data():
             risks[level] += n
             overdue += late
     coverage = None
-    if g.is_admin:
+    if g.review_all:
         coverage = (
             db.session.query(func.count(func.distinct(UploadFile.asset_id))).scalar(),
             AssetInfo.query.count(),
@@ -149,7 +149,7 @@ def finding_detail(finding_id):
         if finding.state == "exception" and finding.exception_until < day
         else finding.state
     )
-    actions = allowed_actions(state, g.is_admin)
+    actions = [] if g.read_only else allowed_actions(state, g.is_admin)
     if request.method == "POST":
         action = request.form.get("action")
         if request.form.get("version", type=int) != finding.version:
@@ -205,7 +205,7 @@ def finding_detail(finding_id):
         .all()
     )
     owners = (
-        db.session.query(Users.id).order_by(Users.id).all()
+        db.session.query(Users.id).filter(Users.lv != 7).order_by(Users.id).all()
         if "assign" in actions
         else []
     )

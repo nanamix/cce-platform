@@ -2,7 +2,7 @@
   <div class="work-head">
     <div>
       <small>{{ day }} · 한국 시간</small>
-      <h2>{{ '보안 대시보드' if g.is_admin else '내 조치 현황' }}</h2>
+      <h2>{{ '보안 대시보드' if g.review_all else '내 조치 현황' }}</h2>
     </div>
     <button data-url="{{ url_for('findings.queue') }}">전체 조치 목록 →</button>
   </div>
@@ -14,7 +14,7 @@
     {% endfor %}
   </div>
   {% if not counts.values()|sum %}
-    <p class="notice">{{ '자산과 기준 버전을 지정한 보고서에 Weak 결과가 있으면 조치 항목이 생성됩니다.' if g.is_admin else '배정된 조치가 없습니다. XML 업로드와 이력 검색은 메뉴에서 이용하세요.' }}</p>
+    <p class="notice">{{ '자산과 기준 버전을 지정한 보고서에 Weak 결과가 있으면 조치 항목이 생성됩니다.' if g.review_all else '배정된 조치가 없습니다. XML 업로드와 이력 검색은 메뉴에서 이용하세요.' }}</p>
   {% endif %}
   <div class="work-grid">
     <article>

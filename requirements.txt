@@ -8,3 +8,7 @@ click>=8.1,<9
 
 Alembic>=1.16,<2
 cryptography>=46,<51
+
+PyOTP>=2.9,<3
+reportlab>=4.4,<5
+XlsxWriter>=3.2,<4

@@ -11,7 +11,7 @@
   <header>
     <div>CCE 점검 시스템</div>
     <div>
-      로그인: {{ session.get('username') }}
+      {{ session.get('username') }} · {{ roles[g.user.lv] }}
       <form method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">로그아웃</button>
@@ -23,17 +23,22 @@
     <div id="left-menu">
       <h2>점검 관리</h2>
       <button data-url="{{ url_for('findings.dashboard') }}">대시보드</button>
-      <button data-url="{{ url_for('findings.queue') }}">{{ '조치 관리' if g.is_admin else '내 조치 항목' }}</button>
+      <button data-url="{{ url_for('findings.queue') }}">{{ '조치 관리' if g.review_all else '내 조치 항목' }}</button>
       <button id="btn-history" data-url="{{ url_for('reports.records_content') }}">이력 검색</button>
       <button id="btn-download-script" data-url="{{ url_for('download_content') }}">스크립트 다운로드</button>
       {% if g.is_admin %}
         <button data-url="{{ url_for('reports.checklists') }}">점검 기준 관리</button>
-        <button id="btn-asset-register" data-url="{{ url_for('asset_info') }}">자산 관리</button>
+        <button data-url="{{ url_for('roles.manage_roles') }}">역할 및 인증 관리</button>
         <button id="btn-user-register" data-url="{{ url_for('user_regi') }}">사용자 등록</button>
       {% endif %}
+      {% if g.asset_writer %}
+      <button id="btn-asset-register" data-url="{{ url_for('asset_info') }}">자산 관리</button>
+      {% endif %}
+      {% if not g.read_only %}
       <hr>
       <h3>XML 업로드</h3>
       <button id="btn-xml-upload" data-url="{{ url_for('reports.xml_upload_content') }}">XML 업로드</button>
+      {% endif %}
     </div>
 
     <div id="right-content">

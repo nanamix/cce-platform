@@ -28,7 +28,7 @@
         <th scope="col">업로드 일시</th>
         <th scope="col">호스트 / 파일</th>
 		    <th scope="col">IP주소</th>
-        {% if g.is_admin %}<th scope="col">자산 연결</th>{% endif %}
+        {% if g.review_all %}<th scope="col">자산 연결</th>{% endif %}
         <th scope="col">상세 보기</th>
       </tr>
     </thead>
@@ -51,7 +51,7 @@
             없음
           {% endif %}
         </td>
-        {% if g.is_admin %}<td>{% with report=f %}{% include 'match_status.html' %}{% endwith %}</td>{% endif %}
+        {% if g.review_all %}<td>{% with report=f %}{% include 'match_status.html' %}{% endwith %}</td>{% endif %}
         <td>
           <button
             class="btn-view-content"

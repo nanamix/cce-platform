@@ -176,9 +176,10 @@ def transition(finding, action, form, actor, note, evidence=None):
         owner = form.get("assignee", "").strip()
         due = date.fromisoformat(form.get("due", ""))
         severity = form.get("severity")
+        account = db.session.get(Users, owner)
         if (
-            not owner
-            or not db.session.get(Users, owner)
+            not account
+            or account.lv == 7
             or severity not in SEVERITIES
             or due < today()
         ):

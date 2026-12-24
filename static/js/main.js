@@ -49,7 +49,7 @@ document.getElementById('content').addEventListener('click', event => {
 
 panel.addEventListener('submit', async event => {
   const form = event.target;
-  if (form.matches('.csv-export')) return;
+  if (form.matches('.csv-export, .report-export')) return;
   event.preventDefault();
   if (form.matches('.asset-delete') && !window.confirm('정말 삭제하시겠습니까?')) return;
   const data = new FormData(form);

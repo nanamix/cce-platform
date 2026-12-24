@@ -52,7 +52,7 @@
             <button type="submit">{{ labels[action] }}</button>
           </form>
         </article>
-      {% else %}<p>{{ '조치가 완료되었습니다.' if state=='closed' else '관리자 검토를 기다리고 있습니다.' }}</p>{% endfor %}
+      {% else %}<p>{{ '조회 전용입니다.' if g.read_only else '조치가 완료되었습니다.' if state=='closed' else '관리자 검토를 기다리고 있습니다.' }}</p>{% endfor %}
     </div>
     <article>
       <h3>변경 이력 · KST</h3>
@@ -65,7 +65,7 @@
             <a href="{{ url_for('findings.evidence_file',event_id=event.id) }}">증적 다운로드 (.txt)</a>
           {% endif %}
           {% if event.checked_at %}<small>점검 {{ kst(event.checked_at) }}</small>{% endif %}
-          {% if event.report_id and g.is_admin %}
+          {% if event.report_id and g.review_all %}
             <button data-url="{{ url_for('reports.file_detail',file_id=event.report_id) }}">보고서 #{{ event.report_id }}</button>
           {% endif %}
         </div>

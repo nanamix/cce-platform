@@ -1,0 +1,32 @@
+<section class="work">
+  <div class="work-head"><h2>역할 및 인증 관리</h2>
+    <button data-url="{{ url_for('user_regi') }}">사용자 등록</button>
+  </div>
+  <p class="notice">변경하면 해당 계정의 기존 세션이 만료됩니다. 운영 환경의 자산 담당자, 검토자, 관리자는 로그인 전에 운영자가 인증기를 등록해야 합니다.</p>
+  <p>자산 담당자는 자산을 등록하고 수정합니다. 검토자는 모든 보고서와 조치 이력을 조회하며 변경과 내보내기는 할 수 없습니다.</p>
+  <div class="queue">
+    <table>
+      <thead><tr><th>계정</th><th>현재 역할</th><th>인증기</th><th>역할 변경</th></tr></thead>
+      <tbody>
+      {% for account in accounts %}
+        <tr>
+          <td>{{ account.id }}</td><td>{{ roles[account.lv] }}</td><td>{{ '등록됨' if account.enrolled else '미등록' }}</td>
+          <td>{% if account.id==g.user.id %}본인 계정{% else %}
+            <form method="post" class="filters" action="{{ url_for('roles.manage_roles') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="username" value="{{ account.id }}">
+              <input type="hidden" name="version" value="{{ account.access_version }}">
+              <label>{{ account.id }} 역할
+                <select name="lv">
+                {% for key,name in roles.items() %}<option value="{{ key }}" {% if key==account.lv %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                </select>
+              </label>
+              <button type="submit">적용</button>
+            </form>
+          {% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
