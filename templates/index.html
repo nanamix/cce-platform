@@ -12,6 +12,7 @@
     <div>CCE 점검 시스템</div>
     <div>
       {{ session.get('username') }} · {{ roles[g.user.lv] }}
+      {% if sso_labels %}<a class="sso-link" href="{{ url_for('sso.accounts') }}">내 SSO 연결</a>{% endif %}
       <form method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">로그아웃</button>

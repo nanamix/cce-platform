@@ -646,3 +646,12 @@ table.asset-info tbody tr:hover {
 .work .trend-bar.close span { background: #c2eddf; }
 .work .trend-bar b { position: relative; font-variant-numeric: tabular-nums; }
 .work .late { color: #a92335; }
+
+header .sso-link { color: white; font-size: .92rem; margin-left: 12px; }
+.sso-panel { max-width: 560px; margin: 5vh auto; padding: 20px; color: #173955; line-height: 1.5; }
+.sso-panel h1 { font-size: 1.55rem; }
+.sso-panel h2 { font-size: 1.04rem; margin: 0; }
+.sso-panel .work-head { margin: 0; }
+.sso-panel article { background: white; margin-bottom: 12px; }
+.sso-panel summary { cursor: pointer; margin: 12px 0; }
+.sso-panel button { padding: 9px 16px; }

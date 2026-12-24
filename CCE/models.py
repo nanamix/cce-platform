@@ -222,3 +222,22 @@ class Delivery(db.Model):
     state = db.Column(db.String(12), nullable=False)
     attempts = db.Column(db.Integer, nullable=False)
     updated = db.Column(db.DateTime, nullable=False)
+
+
+class SSOIdentity(db.Model):
+    __tablename__ = "sso_identity"
+    provider = db.Column(db.String(16), primary_key=True)
+    identity = db.Column(db.String(64), primary_key=True)
+    user_id = db.Column(
+        db.String, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False
+    )
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "provider", name="uq_sso_user_provider"),
+    )
+
+
+class SSOTicket(db.Model):
+    __tablename__ = "sso_ticket"
+    id = db.Column(db.String(64), primary_key=True)
+    expires = db.Column(db.DateTime, nullable=False, index=True)
+    payload = db.Column(db.LargeBinary, nullable=False)

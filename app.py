@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from ipaddress import ip_address
 from pathlib import Path
 
@@ -14,7 +13,7 @@ from flask import (
     url_for,
 )
 from flask_wtf.csrf import CSRFError, CSRFProtect, generate_csrf
-from sqlalchemy import delete, event
+from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from CCE.agents import agents, ingest, register_agent, revoke_agent
@@ -24,9 +23,9 @@ from CCE.auth import (
     admin_required,
     asset_required,
     authenticate,
+    complete_login,
     hash_password,
     require_user,
-    session_version,
 )
 from CCE.compliance import compliance
 from CCE.database import check_ready, write_lock
@@ -38,18 +37,19 @@ from CCE.models import (
     AgentSchedule,
     AssetInfo,
     Finding,
-    LoginAttempt,
     UploadFile,
     Users,
     db,
 )
 from CCE.notifications import notify
 from CCE.protection import protect_app
+from CCE.providers import configure
 from CCE.reports import reports
 from CCE.retention import retention
 from CCE.roles import roles
 from CCE.rotation import rotate_reports
 from CCE.security import audit_response, fingerprint, reserve_login, stage_audit
+from CCE.sso import sso, unlink_identity
 from CCE.upload_processors import FORMATS
 
 ASSET_PLATFORMS = (*FORMATS, "container", "was")
@@ -95,6 +95,7 @@ def create_app(config=None):
     if len(app.secret_key) < 32:
         raise ValueError("CCE_SECRET_KEY는 최소 32자가 필요합니다.")
     protect_app(app)
+    configure(app)
     upload_dir = Path(app.config["UPLOAD_FOLDER"])
     upload_dir.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     upload_dir.mkdir(mode=0o700, exist_ok=True)
@@ -107,6 +108,8 @@ def create_app(config=None):
                 connection.execute("PRAGMA foreign_keys=ON")
 
     app.jinja_env.globals["roles"] = ROLES
+    app.register_blueprint(sso)
+    app.cli.add_command(unlink_identity)
     app.register_blueprint(api)
     app.register_blueprint(agents)
     app.cli.add_command(register_agent)
@@ -122,7 +125,9 @@ def create_app(config=None):
 
     @app.before_request
     def enforce_https():
-        if app.config.get("REQUIRE_HTTPS") and not request.is_secure:
+        if (
+            app.config.get("REQUIRE_HTTPS") or app.extensions["sso"]
+        ) and not request.is_secure:
             abort(400)
 
     app.before_request(require_user)
@@ -151,7 +156,9 @@ def create_app(config=None):
         if request.endpoint != "static":
             response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Referrer-Policy"] = (
+            "no-referrer" if request.endpoint == "sso.callback" else "same-origin"
+        )
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; "
             "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
@@ -213,15 +220,7 @@ def create_app(config=None):
                 )
             user = authenticate(username, data.get("password"))
             if user and user.lv in ROLES and verify_login(user, data.get("otp", "")):
-                db.session.execute(
-                    delete(LoginAttempt).where(LoginAttempt.id == g.attempt_id)
-                )
-                stage_audit(200 if as_json else 302)
-                user.lastlogin = datetime.now(UTC)
-                db.session.commit()
-                session.clear()
-                session.permanent = True
-                session.update(username=user.id, version=session_version(user))
+                complete_login(user, 200 if as_json else 302)
                 if as_json:
                     g.pop("csrf_token", None)
                     return {

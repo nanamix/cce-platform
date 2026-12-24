@@ -93,6 +93,8 @@ def audit_response(response):
         and action
         not in {
             "manage_roles",
+            "accounts",
+            "callback",
             "manage_controls",
             "schedules",
             "file_detail",

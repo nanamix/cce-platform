@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CCE · 계정 연결</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/styles.css') }}">
+</head>
+<body>
+  <main class="work sso-panel">
+    <small>CCE 점검 시스템 · 계정 보안</small>
+    {% block content %}{% endblock %}
+    <a href="{{ url_for('index' if session.get('username') else 'login') }}">{{ '대시보드' if session.get('username') else '로그인' }}로 돌아가기</a>
+  </main>
+</body>
+</html>

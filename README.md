@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. PostgreSQL을 쓰거나 Docker로 실행하려면 [설치와 업그레이드](DEPLOYMENT.md)를 따르세요. 기존 설치의 스키마를 0007로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. PostgreSQL을 쓰거나 Docker로 실행하려면 [설치와 업그레이드](DEPLOYMENT.md)를 따르세요. 기존 설치의 스키마를 0008로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -24,6 +24,12 @@ op run --env-file "$HOME/.config/cce-platform/runtime.env" -- python run.py
 ```
 
 최초 실행 시 관리자 `admin` 비밀번호를 두 번 입력하고 [로컬 로그인](http://127.0.0.1:5000/login)으로 접속합니다. 초기화는 Alembic으로 스키마를 최신 버전까지 올립니다. 기존 CCE의 버전 정보 없는 DB는 자동으로 변환하지 않습니다.
+
+## 통합 로그인
+
+Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Connect를 지원합니다. [공급자 등록과 운영 가이드](SSO.md)를 따라 HTTPS 주소와 사용할 앱을 설정하세요. 기본값은 모두 비활성입니다.
+
+기존 계정으로 로그인한 뒤 **내 SSO 연결 → 연결하기**를 선택합니다. 외부 인증 후 CCE 비밀번호와 필요한 인증기 코드로 연결을 확정합니다. 다음 로그인부터 해당 공급자 버튼을 사용할 수 있습니다. CCE 권한과 추가 인증 정책은 유지됩니다.
 
 ## 접근 권한과 인증
 

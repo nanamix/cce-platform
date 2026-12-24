@@ -9,7 +9,7 @@
     /* 로그인 전용 추가 스타일 */
     .login-container {
       max-width: 400px;
-      margin: 80px auto;
+      margin: 4vh auto;
       background: white;
       padding: 30px 25px;
       border-radius: 12px;
@@ -77,6 +77,12 @@
       box-shadow: 0 3px 10px rgba(27, 79, 114, 0.8);
     }
 
+    .sso-login { border-top: 1px solid #d9e4ef; margin-top: 24px; }
+    .sso-login h2 { font-size: 1rem; margin: 18px 0 6px; }
+    .sso-login p { color: #446078; font-size: .88rem; line-height: 1.5; }
+    .login-container .sso-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 8px; }
+    .sso-grid button { height: auto; line-height: 1.35; box-shadow: none; font-size: .94rem; border: 1px solid #bfcfdd; color: #193d5b; background: white; border-radius: 7px; padding: 11px 4px; font-weight: 600; }
+    .sso-grid button:hover, .sso-grid button:focus-visible { background: #edf6ff; }
     /* 메시지 출력 스타일 */
     .flash-message {
       background-color: #fce4e4;
@@ -119,6 +125,18 @@
       <input type="text" id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6자리 코드">
       <button type="submit">로그인</button>
     </form>
+    {% if sso_labels %}
+    <section class="sso-login">
+      <h2>연결한 계정으로 로그인</h2>
+      <p>처음에는 위에서 CCE 계정으로 로그인한 뒤 ‘내 SSO 연결’에서 공급자를 연결하세요.</p>
+      <form method="post" class="sso-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for name,label in sso_labels.items() %}
+          <button formaction="{{ url_for('sso.start',name=name) }}">{{ label }}</button>
+        {% endfor %}
+      </form>
+    </section>
+    {% endif %}
   </div>
 
 </body>

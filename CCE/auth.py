@@ -1,11 +1,14 @@
 import hmac
+from datetime import UTC, datetime
 from functools import wraps
 
 from flask import abort, current_app, g, redirect, request, session, url_for
+from sqlalchemy import delete
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .mfa import mandatory
-from .models import Users, db
+from .models import LoginAttempt, Users, db
+from .security import stage_audit
 
 ROLES = {1: "일반", 3: "부서장", 5: "자산 담당자", 7: "검토자", 9: "관리자"}
 
@@ -38,6 +41,20 @@ def session_version(user):
     return hmac.digest(key, payload.encode(), "sha256").hex()
 
 
+def complete_login(user, status=302, target=None, *, provider=None):
+    g.audit_actor = user.id
+    if g.get("attempt_id"):
+        db.session.execute(delete(LoginAttempt).where(LoginAttempt.id == g.attempt_id))
+    stage_audit(status, target)
+    user.lastlogin = datetime.now(UTC)
+    db.session.commit()
+    session.clear()
+    session.permanent = True
+    session.update(username=user.id, version=session_version(user))
+    if provider:
+        session["sso_source"] = provider.source
+
+
 def require_user():
     if request.endpoint in (
         None,
@@ -46,12 +63,22 @@ def require_user():
         "health",
         "agents.schedule",
         "agents.ingest",
+        "sso.start",
+        "sso.callback",
+        "sso.confirm",
     ):
         return None
     username = session.get("username")
     g.user = db.session.get(Users, username) if username else None
     if (
         not g.user
+        or (
+            "sso_source" in session
+            and not any(
+                provider.source == session["sso_source"]
+                for provider in current_app.extensions["sso"].values()
+            )
+        )
         or g.user.lv not in ROLES
         or session.get("version") != session_version(g.user)
     ):
@@ -66,7 +93,7 @@ def require_user():
     if (
         g.read_only
         and request.method not in ("GET", "HEAD", "OPTIONS")
-        and request.endpoint != "logout"
+        and request.endpoint not in ("logout", "sso.connect", "sso.disconnect")
     ):
         abort(403)
     return None

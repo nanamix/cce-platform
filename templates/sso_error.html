@@ -1,0 +1,6 @@
+{% extends "sso_base.html" %}
+{% block content %}
+  <h1>SSO 인증을 완료하지 못했습니다</h1>
+  {% if unlinked %}<p>연결된 계정을 확인하세요. 처음 사용하는 경우 CCE 계정으로 로그인하고 ‘내 SSO 연결’에서 연결을 완료하세요.</p>
+  {% else %}<p>인증 요청, 계정 연결 상태와 CCE 인증 정보를 확인한 후 다시 시작하세요.</p>{% endif %}
+{% endblock %}
