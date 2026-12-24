@@ -4,9 +4,11 @@
 
 서버·컨테이너·DB 점검 XML을 등록하고 기준 버전별 결과와 자산 이력을 조회하고 취약 항목의 조치와 재점검을 관리하는 Flask 애플리케이션입니다. 수집 스크립트를 실행하거나 실제 시스템을 검사하는 기능은 포함하지 않습니다.
 
+[조직·부서별 운영, 통합 검색, 감사 로그와 Prometheus·Grafana](OPERATORS.md)의 설정 및 검증 방법을 확인하세요.
+
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0013으로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0014로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv

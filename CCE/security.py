@@ -84,7 +84,7 @@ def stage_audit(status, target=None):
 
 def audit_response(response):
     action = request_action()
-    if request.endpoint == "health":
+    if request.endpoint in ("health", "insights.metrics"):
         return response
     status = response.status_code
     if not action or action == "static" or status == g.get("audit_status"):
@@ -95,6 +95,8 @@ def audit_response(response):
         and not request.path.startswith("/api/")
         and action
         not in {
+            "audit_log",
+            "unified_search",
             "monthly_download",
             "candidates",
             "releases",

@@ -1,3 +1,4 @@
+import os
 from ipaddress import ip_address
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from CCE.agents import agents, ingest, register_agent, revoke_agent
 from CCE.api import api
+from CCE.audit import audit, verify_audit
 from CCE.aurora import check_aurora
 from CCE.auth import (
     ROLES,
@@ -38,6 +40,7 @@ from CCE.db_config import guard_writer
 from CCE.downloads import HELD, RELEASES, download
 from CCE.evidence import evidence
 from CCE.findings import dashboard_data, findings
+from CCE.insights import insights
 from CCE.inventory import normalize_host
 from CCE.issues import patch_issue
 from CCE.mfa import enroll_mfa, verify_login
@@ -60,8 +63,10 @@ from CCE.reports import reports
 from CCE.retention import retention
 from CCE.roles import roles
 from CCE.rotation import rotate_reports
+from CCE.schema import check_binding
 from CCE.security import audit_response, fingerprint, reserve_login, stage_audit
 from CCE.sso import sso, unlink_identity
+from CCE.tenants import configure_scope
 from CCE.transfer import copy_database
 from CCE.upload_processors import FORMATS
 
@@ -100,11 +105,12 @@ def asset_fields(form):
     return fields
 
 
-def create_app(config=None):
+def create_app(config=None, *, tenant_id=None, bootstrap=False):
     app = Flask(__name__)
     app.config.from_pyfile("config.py")
     if config:
         app.config.update(config)
+    configure_scope(app, tenant_id or os.environ.get("CCE_TENANT_ID"))
     if len(app.secret_key) < 32:
         raise ValueError("CCE_SECRET_KEY는 최소 32자가 필요합니다.")
     protect_app(app)
@@ -114,13 +120,33 @@ def create_app(config=None):
     upload_dir.mkdir(mode=0o700, exist_ok=True)
     db.init_app(app)
     with app.app_context():
-        guard_writer(db.engine)
+        guard_writer(db.engine, app.config.get("ENV_PREFIX", "CCE_"))
         if db.engine.dialect.name == "sqlite":
 
             @event.listens_for(db.engine, "connect")
             def enable_constraints(connection, _):
                 connection.execute("PRAGMA foreign_keys=ON")
 
+        if not bootstrap and (
+            app.config.get("TENANT_ID")
+            or app.config.get("CHECK_BINDING")
+            or (
+                config is None
+                and (
+                    db.engine.dialect.name != "sqlite"
+                    or Path(db.engine.url.database or "").is_file()
+                )
+            )
+        ):
+            try:
+                with db.engine.connect() as conn:
+                    check_binding(conn)
+            finally:
+                db.engine.dispose()
+
+    app.register_blueprint(audit)
+    app.register_blueprint(insights)
+    app.cli.add_command(verify_audit)
     app.jinja_env.globals["roles"] = ROLES
     app.register_blueprint(sso)
     app.cli.add_command(unlink_identity)

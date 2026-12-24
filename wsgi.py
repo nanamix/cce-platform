@@ -5,9 +5,14 @@ from pathlib import Path
 
 from app import create_app
 from CCE.db_config import external_db
+from CCE.tenants import TenantRouter, registry
 
 
 def production_app():
+    if hosts := registry():
+        return TenantRouter(
+            {host: create_app(tenant_id=scope) for scope, host in hosts.items()}
+        )
     if not os.environ.get("CCE_SECRET_KEY"):
         raise RuntimeError("운영 환경에는 CCE_SECRET_KEY가 필요합니다.")
     if not os.environ.get("CCE_MFA_KEY"):
@@ -31,6 +36,7 @@ def production_app():
     return create_app(
         {
             "DEBUG": False,
+            "CHECK_BINDING": True,
             "SESSION_COOKIE_SECURE": True,
             "REQUIRE_HTTPS": True,
             "REQUIRE_MFA": True,

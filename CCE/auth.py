@@ -62,6 +62,7 @@ def require_user():
         "login",
         "static",
         "health",
+        "insights.metrics",
         "agents.schedule",
         "agents.ingest",
         "sso.start",

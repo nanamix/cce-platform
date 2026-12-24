@@ -69,17 +69,18 @@ class Provider:
 
 
 def configure(app):
-    enabled = os.environ.get("CCE_SSO_PROVIDERS", "").strip()
+    base = app.config.get("ENV_PREFIX", "CCE_")
+    enabled = os.environ.get(base + "SSO_PROVIDERS", "").strip()
     providers = {}
     app.extensions["sso"] = providers
     app.jinja_env.globals["sso_labels"] = {}
     if not enabled:
         return
-    origin = os.environ.get("CCE_SSO_ORIGIN", "").rstrip("/")
+    origin = os.environ.get(base + "SSO_ORIGIN", "").rstrip("/")
     url = https_url(origin)
     if (
         url.path
-        or not os.environ.get("CCE_SECRET_KEY")
+        or not os.environ.get(base + "SECRET_KEY")
         or (
             app.config.get("TRUSTED_HOSTS")
             and url.hostname not in app.config["TRUSTED_HOSTS"]
@@ -89,7 +90,7 @@ def configure(app):
     app.config["SESSION_COOKIE_SECURE"] = True
     for part in enabled.split(","):
         name = part.strip()
-        prefix = f"CCE_SSO_{name.upper()}_"
+        prefix = f"{base}SSO_{name.upper()}_"
         client = os.environ.get(prefix + "CLIENT_ID", "")
         secret = os.environ.get(prefix + "CLIENT_SECRET", "")
         if (

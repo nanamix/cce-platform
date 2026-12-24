@@ -36,7 +36,14 @@ def backup_key():
         raise click.ClickException(
             "CCE_BACKUP_KEY에 별도의 32바이트 Base64 키가 필요합니다."
         )
-    for name in ("SECRET_KEY", "REPORT_KEY", "PREVIOUS_REPORT_KEY", "MFA_KEY"):
+    for name in (
+        "SECRET_KEY",
+        "REPORT_KEY",
+        "PREVIOUS_REPORT_KEY",
+        "MFA_KEY",
+        "AUDIT_KEY",
+        "METRICS_TOKEN",
+    ):
         other = current_app.config.get(name)
         if isinstance(other, str):
             other = other.encode()

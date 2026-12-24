@@ -1,6 +1,7 @@
 """Explicit read-only preflight for a configured Amazon Aurora writer."""
 
 import click
+from flask import current_app
 from flask.cli import with_appcontext
 from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
@@ -32,7 +33,7 @@ def probe(conn):
 )
 @with_appcontext
 def check_aurora(target):
-    prefix = "CCE_TARGET_" if target else "CCE_"
+    prefix = "CCE_TARGET_" if target else current_app.config.get("ENV_PREFIX", "CCE_")
     if not aurora_configured(prefix):
         raise click.ClickException("Aurora 설정이 필요합니다.")
     engine = None

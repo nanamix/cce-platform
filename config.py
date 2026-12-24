@@ -31,4 +31,6 @@ MFA_KEY = os.environ.get("CCE_MFA_KEY")
 REQUIRE_MFA = os.environ.get("CCE_REQUIRE_MFA") == "1"
 PREVIOUS_REPORT_KEY = os.environ.get("CCE_PREVIOUS_REPORT_KEY")
 REPORT_KEY = os.environ.get("CCE_REPORT_KEY")
+AUDIT_KEY = os.environ.get("CCE_AUDIT_KEY")
+METRICS_TOKEN = os.environ.get("CCE_METRICS_TOKEN")
 DOWNLOAD_DIR = str(Path(__file__).parent / "download")

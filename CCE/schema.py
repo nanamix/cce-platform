@@ -3,10 +3,11 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect, text
+from flask import current_app
+from sqlalchemy import inspect, select, text
 
 from .db_config import DatabaseConfigError
-from .models import db
+from .models import TenantBinding, db
 
 MIGRATIONS = str(Path(__file__).resolve().parents[1] / "migrations")
 
@@ -41,6 +42,17 @@ def migration_lock(connection):
         connection.execute(text("SELECT RELEASE_LOCK(:key)"), {"key": key})
 
 
+def check_binding(connection, tables=None):
+    scope = current_app.config.get("TENANT_ID")
+    if tables is None:
+        tables = inspect(connection).get_table_names()
+    bound = None
+    if "tenant_binding" in tables:
+        bound = connection.execute(select(TenantBinding.tenant)).scalar_one_or_none()
+    if bound != scope:
+        raise DatabaseConfigError("DB의 조직·부서 소속이 일치하지 않습니다.")
+
+
 def upgrade_database(engine=None):
     config = Config()
     config.set_main_option("script_location", MIGRATIONS)
@@ -50,5 +62,13 @@ def upgrade_database(engine=None):
             raise DatabaseConfigError(
                 "기존 CCE DB입니다. cce-platform 전용의 빈 데이터 경로를 사용하세요."
             )
+        if engine is None and tables:
+            check_binding(connection, tables)
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
+        if engine is None and not tables and current_app.config.get("TENANT_ID"):
+            connection.execute(
+                TenantBinding.__table__.insert().values(
+                    slot="scope", tenant=current_app.config["TENANT_ID"]
+                )
+            )

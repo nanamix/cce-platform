@@ -101,6 +101,7 @@
 
   <div class="login-container">
     <h1>CCE 점검 시스템 로그인</h1>
+    {% if config.TENANT_ID %}<p>조직·부서 {{ config.TENANT_ID }}</p>{% endif %}
 
     {% with messages = get_flashed_messages() %}
       {% if messages %}

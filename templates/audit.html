@@ -1,0 +1,35 @@
+<section class="work">
+  <div class="work-head">
+    <div><small>관리자 전용 · 한국 시간</small><h2>감사 로그 · {{ page.total }}건</h2></div>
+    <form class="csv-export" method="post" action="{{ url_for('audit.audit_export', action=action, status=status) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button {% if not page.total or page.total > limit %}disabled{% endif %}>CSV 내보내기</button>
+    </form>
+  </div>
+  <form class="filters" method="get" action="{{ url_for('audit.audit_log') }}">
+    <label>작업 코드<input name="action" value="{{ action }}" maxlength="48" placeholder="login"></label>
+    <label>상태 코드<input name="status" value="{{ status }}" type="number" min="100" max="599" placeholder="200"></label>
+    <button>조회</button>
+  </form>
+  <p class="notice">{% if not signing %}감사 키가 설정되지 않았습니다. {% endif %}각 행의 서명을 확인합니다. 삭제는 감지할 수 없습니다. CSV는 조회 결과가 {{ limit }}건 이하일 때 받을 수 있습니다.</p>
+  <div class="queue"><table>
+    <thead><tr><th>번호 · 시각</th><th>작업</th><th>상태</th><th>계정 · 출처 지문</th><th>대상</th><th>무결성</th></tr></thead>
+    <tbody>
+    {% for row in page.items %}
+      {% set result = verdict(row) %}
+      <tr>
+        <td>#{{ row.id }}<br>{{ kst(row.created) }}</td>
+        <td>{{ row.action }}</td><td>{{ row.status }}</td>
+        <td>{{ (row.actor or '—')[:12] }} · {{ (row.source or '—')[:12] }}</td>
+        <td>{{ row.target or '—' }}</td>
+        <td {% if result == 'invalid' %}class="late"{% endif %}>{{ labels[result] }}</td>
+      </tr>
+    {% else %}<tr><td colspan="6">일치하는 기록이 없습니다.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <div class="pagination">
+    {% if page.has_prev %}<a href="{{ url_for('audit.audit_log', action=action, status=status, page=page.prev_num) }}">이전</a>{% endif %}
+    {% if page.total %}{{ page.page }} / {{ page.pages }}{% endif %}
+    {% if page.has_next %}<a href="{{ url_for('audit.audit_log', action=action, status=status, page=page.next_num) }}">다음</a>{% endif %}
+  </div>
+</section>

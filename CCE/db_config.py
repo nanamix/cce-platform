@@ -125,9 +125,9 @@ def guard_writer(engine, prefix="CCE_"):
             raise DisconnectionError("Aurora Writer 연결이 필요합니다.")
 
 
-def external_db():
+def external_db(prefix="CCE_"):
     return bool(
-        os.environ.get("CCE_PG_HOST")
-        or os.environ.get("CCE_MYSQL_HOST")
-        or aurora_configured("CCE_")
+        os.environ.get(prefix + "PG_HOST")
+        or os.environ.get(prefix + "MYSQL_HOST")
+        or aurora_configured(prefix)
     )

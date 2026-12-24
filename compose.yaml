@@ -33,6 +33,8 @@ services:
       - CCE_SECRET_KEY
       - CCE_MFA_KEY
       - CCE_REPORT_KEY
+      - CCE_AUDIT_KEY
+      - CCE_METRICS_TOKEN
       - CCE_PREVIOUS_REPORT_KEY
       - CCE_SSO_PROVIDERS
       - CCE_SSO_ORIGIN

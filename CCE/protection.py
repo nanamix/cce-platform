@@ -22,6 +22,15 @@ def protect_app(app):
     used = {
         app.secret_key.encode() if isinstance(app.secret_key, str) else app.secret_key
     }
+    for name in ("AUDIT_KEY", "METRICS_TOKEN"):
+        value = app.config.get(name)
+        if value:
+            if (
+                not re.fullmatch(r"[A-Za-z0-9_-]{32,128}={0,2}", value)
+                or value.encode() in used
+            ):
+                raise ValueError("독립적인 감사 키와 지표 토큰을 지정하세요.")
+            used.add(value.encode())
     ciphers = {}
     for name in ("REPORT_KEY", "PREVIOUS_REPORT_KEY", "MFA_KEY"):
         value = app.config.get(name)

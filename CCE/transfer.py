@@ -24,7 +24,7 @@ from .db_config import DatabaseConfigError, guard_writer, settings
 from .models import db
 from .protection import EncryptedText
 from .retention import report_path
-from .schema import MYSQL_COLLATIONS, check_collation, upgrade_database
+from .schema import MYSQL_COLLATIONS, check_binding, check_collation, upgrade_database
 
 
 def raw_tables():
@@ -72,6 +72,7 @@ def validate_schema(conn, tables):
 def check_source(conn, tables, *, report_root=None, save_report=None):
     if not validate_schema(conn, tables):
         raise click.ClickException("원본 DB가 비어 있습니다.")
+    check_binding(conn)
     root = report_root or Path(current_app.config["UPLOAD_FOLDER"])
     if (
         root.is_symlink()

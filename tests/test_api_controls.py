@@ -101,7 +101,8 @@ def test_health_reports_schema_mismatch_without_logging(app, client):
     response = client.get("/healthz")
     assert response.status_code == 503 and response.json == {"status": "unavailable"}
     with app.app_context():
-        assert not AuditEvent.query.first()
+        # Revision 0005 predates the audit MAC. Only select a historical column.
+        assert db.session.query(AuditEvent.id).first() is None
         db.session.remove()
         upgrade_database()
         old = UploadFile.query.one()

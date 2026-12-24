@@ -101,7 +101,14 @@ class LoginAttempt(db.Model):
     timestamp = db.Column(db.Integer, nullable=False, index=True)
 
 
+class TenantBinding(db.Model):
+    __tablename__ = "tenant_binding"
+    slot = db.Column(db.String(8), primary_key=True)
+    tenant = db.Column(db.String(48), nullable=False)
+
+
 class AuditEvent(db.Model):
+    mac = db.Column(db.String(64))
     __tablename__ = "audit_event"
     id = db.Column(db.Integer, primary_key=True)
     created = db.Column(

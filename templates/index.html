@@ -9,7 +9,7 @@
 </head>
 <body>
   <header>
-    <div>CCE 점검 시스템</div>
+    <div>CCE 점검 시스템{% if config.TENANT_ID %} · {{ config.TENANT_ID }}{% endif %}</div>
     <div>
       {{ session.get('username') }} · {{ roles[g.user.lv] }}
       {% if sso_labels %}<a class="sso-link" href="{{ url_for('sso.accounts') }}">내 SSO 연결</a>{% endif %}
@@ -23,6 +23,7 @@
   <div id="content">
     <div id="left-menu">
       <h2>점검 관리</h2>
+      <button data-url="{{ url_for('insights.unified_search') }}">통합 검색</button>
       <button data-url="{{ url_for('findings.dashboard') }}">대시보드</button>
       <button data-url="{{ url_for('findings.queue') }}">{{ '조치 관리' if g.review_all else '내 조치 항목' }}</button>
       <button data-url="{{ url_for('catalog.list_cves') }}">CVE 정보</button>
@@ -33,6 +34,7 @@
         <button data-url="{{ url_for('findings.schedules') }}">정기 점검·알림</button>
       {% endif %}
       {% if g.is_admin %}
+        <button data-url="{{ url_for('audit.audit_log') }}">감사 로그</button>
         <button data-url="{{ url_for('reports.checklists') }}">점검 기준 관리</button>
         <button data-url="{{ url_for('roles.manage_roles') }}">역할 및 인증 관리</button>
         <button id="btn-user-register" data-url="{{ url_for('user_regi') }}">사용자 등록</button>

@@ -36,7 +36,9 @@ CREDENTIAL = re.compile(r"[a-zA-Z0-9_-]{43,128}")
 @with_appcontext
 def register_agent(asset_id, checklist_id, hours, days, replace):
     raw = os.environ.get("CCE_AGENT_TOKEN", "")
-    if not os.environ.get("CCE_SECRET_KEY") or not CREDENTIAL.fullmatch(raw):
+    if not os.environ.get(
+        current_app.config.get("ENV_PREFIX", "CCE_") + "SECRET_KEY"
+    ) or not CREDENTIAL.fullmatch(raw):
         raise click.ClickException(
             "고정 세션 키와 43~128자 URL-safe 임의 에이전트 키가 필요합니다."
         )

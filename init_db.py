@@ -38,7 +38,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reset-password", metavar="USER")
     args = parser.parse_args()
-    with create_app().app_context():
+    with create_app(bootstrap=True).app_context():
         try:
             initialize(args.reset_password)
         except ValueError as error:
