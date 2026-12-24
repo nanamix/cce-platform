@@ -1,0 +1,39 @@
+<form id="asset-form" method="post"
+      action="{{ url_for('asset_edit', asset_id=asset.id) if asset else url_for('asset_info') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-row">
+    <label for="hostname">호스트 이름</label>
+    <input name="hostname" id="hostname" maxlength="253" value="{{ (asset.hostname or '') if asset else '' }}">
+  </div>
+  <div class="form-row">
+    <label for="asset_type">자산종류</label>
+    <select name="asset_type" id="asset_type" required>
+      <option value="">선택</option>
+      {% for value, label in [('server', '서버'), ('cloud', '클라우드')] %}
+        <option value="{{ value }}" {% if asset and asset.asset_type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="ip_address">IP</label>
+    <input name="ip_address" id="ip_address" value="{{ asset.ip_address if asset else '' }}" maxlength="45" required>
+  </div>
+  <div class="form-row">
+    <label for="platform">플랫폼</label>
+    <select name="platform" id="platform" required>
+      <option value="">선택</option>
+      {% for value in platforms %}
+        <option value="{{ value }}" {% if asset and asset.platform == value %}selected{% endif %}>{{ value }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% for name, label, limit in [('purpose', '용도', 100), ('manager_main', '관리자(정)', 50),
+                                 ('manager_sub', '관리자(부)', 50), ('memo', '메모', 4096)] %}
+    <div class="form-row">
+      <label for="{{ name }}">{{ label }}</label>
+      <input name="{{ name }}" id="{{ name }}" maxlength="{{ limit }}" value="{{ (asset[name] or '') if asset else '' }}">
+    </div>
+  {% endfor %}
+  <button type="submit">{{ '수정 완료' if asset else '등록' }}</button>
+  {% if asset %}<a class="asset-cancel" href="{{ url_for('asset_info') }}">취소</a>{% endif %}
+</form>

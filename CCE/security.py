@@ -1,0 +1,98 @@
+"""Shared SQLite login budget and privacy-preserving audit events."""
+
+import hmac
+import time
+from uuid import uuid4
+
+from flask import current_app, g, has_request_context, request, session
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import SQLAlchemyError
+
+from .models import AuditEvent, LoginAttempt, db
+
+
+def fingerprint(scope, value):
+    if not value:
+        return None
+    key = current_app.secret_key
+    if isinstance(key, str):
+        key = key.encode()
+    return hmac.digest(key, f"{scope}:{value}".encode(), "sha256").hex()
+
+
+def reserve_login(username):
+    """Count requests before password verification across local WSGI workers."""
+    now = int(time.time())
+    config = current_app.config
+    window = config["LOGIN_WINDOW"]
+    source = fingerprint("ip", request.remote_addr or "unknown")
+    account = fingerprint("user", username or "unknown")
+    table = LoginAttempt.__table__
+    # The first write serializes the count and insert under SQLite.
+    with db.engine.begin() as conn:
+        conn.execute(delete(table).where(table.c.timestamp <= now - window))
+        retry = 0
+        for column, key, limit in (
+            (table.c.source, source, config["LOGIN_IP_LIMIT"]),
+            (table.c.account, account, config["LOGIN_ACCOUNT_LIMIT"]),
+        ):
+            count, oldest = conn.execute(
+                select(func.count(), func.min(table.c.timestamp)).where(column == key)
+            ).one()
+            if count >= limit:
+                retry = max(retry, oldest + window - now)
+        if not retry:
+            g.attempt_id = uuid4().hex
+            conn.execute(
+                table.insert().values(
+                    id=g.attempt_id, source=source, account=account, timestamp=now
+                )
+            )
+    return retry
+
+
+def audit_event(action, status, target=None):
+    event = AuditEvent(action=action, status=status, target=target)
+    if has_request_context():
+        event.actor = fingerprint(
+            "user", g.get("audit_actor") or session.get("username")
+        )
+        event.source = fingerprint("ip", request.remote_addr)
+    return event
+
+
+def stage_audit(status, target=None):
+    """Write changes and their audit evidence in the same transaction."""
+    if has_request_context():
+        db.session.add(audit_event(request.endpoint.split(".")[-1], status, target))
+        g.audit_status = status
+
+
+def audit_response(response):
+    action = (request.endpoint or "").split(".")[-1]
+    status = response.status_code
+    if not action or action == "static" or status == g.get("audit_status"):
+        return response
+    if (
+        request.method != "POST"
+        and status < 400
+        and action
+        not in {
+            "file_detail",
+            "download_static",
+            "records_content",
+            "asset_info",
+            "asset_edit",
+        }
+    ):
+        return response
+    try:
+        event = audit_event(action, status, g.get("audit_target"))
+        # Never commit pending application changes while logging a failed request.
+        db.session.rollback()
+        db.session.add(event)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.error("Audit unavailable: %s %s", action, status)
+    return response

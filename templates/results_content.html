@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CCE 점검 결과</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<div class="results-header">
+  <h2>CCE 점검 결과</h2>
+  <div class="action-btns">
+    <button id="btn-back-prev" data-url="{{ url_for('reports.records_content') }}" type="button">← 이전 화면</button>
+    <form class="csv-export" method="post" action="{{ url_for('reports.export_csv', report_id=report.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button id="btn-download-csv" type="submit">CSV 다운로드</button>
+    </form>
+  </div>
+</div>
+<p>점검 기준 · {% if report.checklist %}{{ report.checklist.name }} {{ report.checklist.version }}{% else %}미지정{% endif %}</p>
+<p>점검 형식 {{ report.profile or report.systems }} · 호스트 {{ report.hostname or '미기재' }}</p>
+{% if g.is_admin %}
+  <form method="post" action="{{ url_for('reports.link_asset',report_id=report.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>자산 연결 · {% include 'match_status.html' %}
+      <select name="asset_id">
+        <option value="0">연결 해제</option>
+        {% for asset in assets %}
+        <option value="{{ asset.id }}" {% if report.asset_id == asset.id %}selected{% endif %}>#{{ asset.id }} {{ asset.hostname or '' }} {{ asset.ip_address }} {{ asset.purpose or '' }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">연결 저장</button>
+  </form>
+{% endif %}
+{% if ip_addresses %}
+  <section class="ip-address-list" style="margin-bottom: 20px;">
+    <strong>추출된 IP 주소:</strong>
+    <ul>
+      {% for ip in ip_addresses %}
+        <li>{{ ip }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+  <table id="results-table" class="common-table" role="table" aria-label="CCE 점검 결과 목록">
+    <thead>
+      <tr>
+        <th scope="col">항목 ID</th>
+        <th scope="col">결과</th>
+        <th scope="col">설명</th>
+        <th scope="col">상세 데이터</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for res in results %}
+      <tr
+	  class="
+      {% if res.result|lower == 'good' %}result-good{% elif res.result|lower == 'weak' %}result-weak{% elif res.result|lower == 'info' %}result-info{% endif %}
+		"
+	  >
+        <td>{{ res.item_id }}</td>
+        <td>{{ res.result }}</td>
+        <td>{{ res.comment }}</td>
+        <td>
+          <button class="toggle-btn" type="button" aria-expanded="false"
+                  aria-label="상세 데이터" aria-controls="data-{{ loop.index }}">▼</button>
+          <div id="data-{{ loop.index }}" class="data-content" style="display:none;">{{ res.data }}</div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+
+</body>
+</html>

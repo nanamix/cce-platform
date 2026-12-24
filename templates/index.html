@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CCE 점검 시스템 - 메인</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</head>
+<body>
+  <header>
+    <div>CCE 점검 시스템</div>
+    <div>
+      로그인: {{ session.get('username') }}
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">로그아웃</button>
+      </form>
+    </div>
+  </header>
+
+  <div id="content">
+    <div id="left-menu">
+      <h2>메뉴</h2>
+      <button id="btn-history" data-url="{{ url_for('reports.records_content') }}">이력 검색</button>
+      <button id="btn-download-script" data-url="{{ url_for('download_content') }}">스크립트 다운로드</button>
+      {% if g.is_admin %}
+        <button data-url="{{ url_for('reports.checklists') }}">점검 기준 관리</button>
+        <button id="btn-asset-register" data-url="{{ url_for('asset_info') }}">자산 관리</button>
+        <button id="btn-user-register" data-url="{{ url_for('user_regi') }}">사용자 등록</button>
+      {% endif %}
+      <hr>
+      <h3>XML 업로드</h3>
+      <button id="btn-xml-upload" data-url="{{ url_for('reports.xml_upload_content') }}">XML 업로드</button>
+    </div>
+
+    <div id="right-content">
+      <h2>점검 보고서</h2>
+      <p>플랫폼과 기준 버전을 선택해 XML을 등록하거나 기존 점검 이력을 확인하세요.</p>
+      {% if g.is_admin %}<p>자산 연결이 보류된 보고서는 이력의 상세 화면에서 검토할 수 있습니다.</p>{% endif %}
+    </div>
+  </div>
+</body>
+</html>

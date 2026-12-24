@@ -1,0 +1,85 @@
+'use strict';
+
+const panel = document.getElementById('right-content');
+let latestRequest = 0;
+
+async function loadContent(url, formData) {
+  const requestId = ++latestRequest;
+  panel.inert = true;
+  try {
+    const response = await fetch(url, {
+      method: formData ? 'POST' : 'GET',
+      body: formData,
+      headers: {'X-Requested-With': 'XMLHttpRequest'},
+      mode: 'same-origin',
+    });
+    if (response.redirected && new URL(response.url).pathname === '/login') {
+      window.location.assign(response.url);
+      return;
+    }
+    const html = await response.text();
+    if (requestId !== latestRequest) return;
+    if (response.status >= 500) {
+      panel.textContent = '처리 중 오류가 발생했습니다. 잠시 후 다시 시도하세요.';
+      return;
+    }
+    panel.innerHTML = html;
+  } catch {
+    if (requestId === latestRequest) panel.textContent = '서버에 연결할 수 없습니다.';
+  } finally {
+    if (requestId === latestRequest) panel.inert = false;
+  }
+}
+
+// Delegate events so replacing a panel never duplicates handlers.
+document.getElementById('content').addEventListener('click', event => {
+  const button = event.target.closest('button, a');
+  if (!button) return;
+  if (button.dataset.url || button.matches('.pagination a, .asset-cancel')) {
+    event.preventDefault();
+    loadContent(button.dataset.url || button.href);
+  } else if (button.matches('.toggle-btn')) {
+    const expanded = button.getAttribute('aria-expanded') === 'true';
+    const detail = document.getElementById(button.getAttribute('aria-controls'));
+    detail.style.display = expanded ? 'none' : 'block';
+    button.setAttribute('aria-expanded', String(!expanded));
+    button.textContent = expanded ? '▼' : '▲';
+  }
+});
+
+panel.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.matches('.csv-export')) return;
+  event.preventDefault();
+  if (form.matches('.asset-delete') && !window.confirm('정말 삭제하시겠습니까?')) return;
+  const data = new FormData(form);
+  if (form.method === 'get') {
+    const url = new URL(form.action);
+    url.search = new URLSearchParams(data);
+    await loadContent(url);
+    return;
+  }
+  if (event.submitter) event.submitter.disabled = true;
+  try {
+    await loadContent(form.action, data);
+  } finally {
+    if (event.submitter) event.submitter.disabled = false;
+  }
+});
+
+panel.addEventListener('input', event => {
+  if (event.target.id !== 'search-input') return;
+  const filter = event.target.value.trim().toLowerCase();
+  for (const row of panel.querySelectorAll('table.asset-info tbody tr')) {
+    row.hidden = !row.textContent.toLowerCase().includes(filter);
+  }
+});
+
+panel.addEventListener('change', event => {
+  if (event.target.id !== 'system-select') return;
+  const checklist = panel.querySelector('#checklist');
+  checklist.value = '';
+  for (const option of checklist.querySelectorAll('[data-platform]')) {
+    option.disabled = option.hidden = option.dataset.platform !== event.target.value;
+  }
+});

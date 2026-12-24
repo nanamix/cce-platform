@@ -1,0 +1,26 @@
+"""Preserve the exact checklist version chosen by the operator."""
+
+import sqlalchemy as sa
+from alembic import op
+
+revision = "0003"
+down_revision = "0002"
+
+
+def upgrade():
+    op.create_table(
+        "checklist",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("platform", sa.String(20), nullable=False),
+        sa.Column("name", sa.String(80), nullable=False),
+        sa.Column("version", sa.String(32), nullable=False),
+        sa.UniqueConstraint("platform", "name", "version", name="uq_checklist_version"),
+    )
+    op.execute(
+        "ALTER TABLE upload_file ADD COLUMN checklist_id INTEGER REFERENCES checklist(id)"
+    )
+
+
+def downgrade():
+    op.drop_column("upload_file", "checklist_id")
+    op.drop_table("checklist")

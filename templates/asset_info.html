@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <title>자산정보 등록</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <div class="container">
+    <div class="main">
+      <h2>자산 등록</h2>
+      {% include 'partial_asset_edit_form.html' %}
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <ul>
+            {% for message in messages %}
+              <li>{{ message }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      <h3>자산 목록</h3>
+	  <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+	  <label for="search-input" style="margin-right:5px;">검색:</label>
+	  <input type="text" id="search-input" placeholder="IP, 플랫폼, 관리자 이름 검색" />
+	</div>
+
+      {% include 'partial_asset_list.html' %}
+    </div>
+  </div>
+</body>
+</html>

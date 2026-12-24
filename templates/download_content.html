@@ -1,0 +1,19 @@
+<h2>점검 스크립트</h2>
+<p>허가된 환경에서만 사용하세요. 실행 전 코드를 확인하고 결과와 임시 파일은 접근이 제한된 별도 폴더에 보관하세요.</p>
+<table class="common-table">
+  <thead><tr><th>플랫폼</th><th>다운로드</th><th>실행 전 확인</th></tr></thead>
+  <tbody>
+    {% for name, (label, digest, note) in releases.items() %}
+    <tr>
+      <td>{{ label }}</td>
+      <td><a href="{{ url_for('download_static', filename=name) }}" download>{{ name }}</a>
+        <details><summary>SHA-256</summary><code style="overflow-wrap:anywhere">{{ digest }}</code></details>
+      </td>
+      <td>{{ note }}</td>
+    </tr>
+    {% endfor %}
+    {% for name, note in held.items() %}
+    <tr><td>{{ name }}</td><td>배포 보류</td><td>{{ note }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

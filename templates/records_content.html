@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>업로드 이력</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <h2>업로드 이력 (파일 단위, 페이지당 20개)</h2>
+
+  <div class="table-wrapper">
+  <div class="search-container">
+    <form class="search-form" method="get" action="{{ url_for('reports.records_content') }}">
+      {% if asset_id %}<input type="hidden" name="asset_id" value="{{ asset_id }}">자산 #{{ asset_id }}{% endif %}
+      <input type="text" name="keyword" placeholder="등록인, 플랫폼, 호스트, IP주소 통합검색"
+             value="{{ request.args.get('keyword', '') }}" />
+      <button type="submit">검색</button>
+    </form>
+  </div>
+
+  <table id="records-table" role="table" aria-label="업로드 이력 목록">
+    <thead>
+      <tr>
+        <th scope="col">순번(최근순)</th>
+		    <th scope="col">등록인</th>
+		    <th scope="col">플랫폼</th>
+        <th scope="col">업로드 일시</th>
+        <th scope="col">호스트 / 파일</th>
+		    <th scope="col">IP주소</th>
+        {% if g.is_admin %}<th scope="col">자산 연결</th>{% endif %}
+        <th scope="col">상세 보기</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in files %}
+      <tr>
+        <td>{{ f.id }}</td>
+		    <td>{{ f.reg_name }}</td>
+		    <td>{{ f.systems }}</td>
+        <td>{{ f.upload_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td>{{ f.hostname or f.filename }}</td>
+		    <td>
+          {% if f.ip_addresses %}
+            <ul>
+              {% for ip in f.ip_addresses %}
+                <li>{{ ip.ip }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            없음
+          {% endif %}
+        </td>
+        {% if g.is_admin %}<td>{% with report=f %}{% include 'match_status.html' %}{% endwith %}</td>{% endif %}
+        <td>
+          <button
+            class="btn-view-content"
+            data-url="{{ url_for('reports.file_detail', file_id=f.id) }}">
+            내용보기
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="pagination" style="display:flex; justify-content:center; align-items:center; gap:10px;">
+    {% if pagination.has_prev %}
+        <a href="{{ url_for('reports.records_content', keyword=keyword, asset_id=asset_id, page=pagination.prev_num) }}">이전</a>
+    {% endif %}
+    <span>페이지 {{ pagination.page }} / {{ pagination.pages }}</span>
+    {% if pagination.has_next %}
+        <a href="{{ url_for('reports.records_content', keyword=keyword, asset_id=asset_id, page=pagination.next_num) }}">다음</a>
+    {% endif %}
+  </div>
+  </div>
+</body>
+</html>

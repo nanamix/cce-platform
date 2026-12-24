@@ -1,0 +1,28 @@
+import os
+import secrets
+from datetime import timedelta
+from pathlib import Path
+
+# A per-process fallback keeps local development independent of external secrets.
+SECRET_KEY = os.environ.get("CCE_SECRET_KEY") or secrets.token_hex(32)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = os.environ.get("CCE_HTTPS") == "1"
+PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
+
+data_dir = Path(
+    os.environ.get("CCE_DATA_DIR") or Path(__file__).parent / "instance"
+).resolve()
+UPLOAD_FOLDER = str(data_dir / "uploads")
+MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+MAX_FORM_PARTS = 24
+SQLALCHEMY_DATABASE_URI = f"sqlite:///{data_dir / 'uploads.db'}"
+SQLALCHEMY_TRACK_MODIFICATIONS = False
+SQLALCHEMY_ENGINE_OPTIONS = {"hide_parameters": True}
+
+LOGIN_WINDOW = 300
+LOGIN_ACCOUNT_LIMIT = 5
+LOGIN_IP_LIMIT = 30
+
+REPORT_KEY = os.environ.get("CCE_REPORT_KEY")
+DOWNLOAD_DIR = str(Path(__file__).parent / "download")

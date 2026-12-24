@@ -1,0 +1,16 @@
+<h2>점검 기준 버전</h2>
+<p>기준이 바뀌면 새 버전을 등록하세요. 기존 이력에는 업로드 시 지정한 버전이 유지됩니다.</p>
+<form method="post" action="{{ url_for('reports.checklists') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>플랫폼 <select name="platform">{% for system in systems %}<option>{{ system }}</option>{% endfor %}</select></label>
+  <label>기준명 <input name="name" required maxlength="80"></label>
+  <label>버전 <input name="version" required maxlength="32"></label>
+  <button type="submit">등록</button>
+</form>
+<table class="common-table">
+  <thead><tr><th>플랫폼</th><th>기준명</th><th>버전</th></tr></thead>
+  <tbody>{% for item in checklists %}
+    <tr><td>{{ item.platform }}</td><td>{{ item.name }}</td><td>{{ item.version }}</td></tr>
+    {% else %}<tr><td colspan="3">등록한 기준이 없습니다.</td></tr>
+  {% endfor %}</tbody>
+</table>
