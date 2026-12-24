@@ -1,11 +1,11 @@
-"""Shared SQLite login budget and privacy-preserving audit events."""
+"""Shared database login budget and privacy-preserving audit events."""
 
 import hmac
 import time
 from uuid import uuid4
 
 from flask import current_app, g, has_request_context, request, session
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .models import AuditEvent, LoginAttempt, db
@@ -30,6 +30,8 @@ def reserve_login(username):
     table = LoginAttempt.__table__
     # The first write serializes the count and insert under SQLite.
     with db.engine.begin() as conn:
+        if conn.dialect.name == "postgresql":
+            conn.execute(text("SELECT pg_advisory_xact_lock(442106,2)"))
         conn.execute(delete(table).where(table.c.timestamp <= now - window))
         retry = 0
         for column, key, limit in (
@@ -61,24 +63,37 @@ def audit_event(action, status, target=None):
     return event
 
 
+def request_action():
+    name = (request.endpoint or "").split(".")[-1]
+    if request.path.startswith("/api/") and name:
+        if name == "login" and request.method in {"GET", "HEAD"}:
+            return "api_csrf"
+        return "api_" + name
+    return name
+
+
 def stage_audit(status, target=None):
     """Write changes and their audit evidence in the same transaction."""
     if has_request_context():
-        db.session.add(audit_event(request.endpoint.split(".")[-1], status, target))
+        db.session.add(audit_event(request_action(), status, target))
         g.audit_status = status
 
 
 def audit_response(response):
-    action = (request.endpoint or "").split(".")[-1]
+    action = request_action()
+    if request.endpoint == "health":
+        return response
     status = response.status_code
     if not action or action == "static" or status == g.get("audit_status"):
         return response
     if (
         request.method != "POST"
         and status < 400
+        and not request.path.startswith("/api/")
         and action
         not in {
             "manage_roles",
+            "manage_controls",
             "file_detail",
             "finding_detail",
             "evidence_file",

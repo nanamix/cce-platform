@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!requirements.txt
+!requirements-prod.txt
+!app.py
+!config.py
+!gunicorn.conf.py
+!wsgi.py
+!init_db.py
+!docker/healthcheck.py
+!CCE/*.py
+!migrations/env.py
+!migrations/versions/*.py
+!static/css/*.css
+!static/js/*.js
+!templates/*.html

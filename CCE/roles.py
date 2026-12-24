@@ -1,9 +1,9 @@
 """Access is derived from the current account on every request."""
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
-from sqlalchemy import text
 
 from .auth import ROLES, admin_required
+from .database import write_lock
 from .models import Finding, Users, db
 from .security import fingerprint, stage_audit
 
@@ -20,7 +20,7 @@ def manage_roles():
             abort(400)
         if name == g.user.id:
             abort(403)
-        db.session.execute(text("BEGIN IMMEDIATE"))
+        write_lock()
         # A second administrator may have revoked this session while the lock waited.
         version = g.user.access_version
         db.session.refresh(g.user)

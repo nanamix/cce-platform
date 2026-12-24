@@ -8,9 +8,9 @@
   <button type="submit">등록</button>
 </form>
 <table class="common-table">
-  <thead><tr><th>플랫폼</th><th>기준명</th><th>버전</th></tr></thead>
+  <thead><tr><th>플랫폼</th><th>기준명</th><th>버전</th><th>컴플라이언스 통제</th></tr></thead>
   <tbody>{% for item in checklists %}
-    <tr><td>{{ item.platform }}</td><td>{{ item.name }}</td><td>{{ item.version }}</td></tr>
-    {% else %}<tr><td colspan="3">등록한 기준이 없습니다.</td></tr>
+    <tr><td>{{ item.platform }}</td><td>{{ item.name }}</td><td>{{ item.version }}</td><td><button data-url="{{ url_for('compliance.manage_controls',checklist_id=item.id) }}">{{ '확정본 보기' if item.published_at else '통제 연결' }}</button></td></tr>
+    {% else %}<tr><td colspan="4">등록한 기준이 없습니다.</td></tr>
   {% endfor %}</tbody>
 </table>

@@ -40,7 +40,7 @@ def test_enrollment_replay_and_replacement(app, client, monkeypatch):
     assert client.get("/").location == "/login"
     with app.app_context():
         sealed = db.session.execute(
-            text("SELECT otp_token FROM user WHERE id='admin'")
+            text("SELECT otp_token FROM \"user\" WHERE id='admin'")
         ).scalar_one()
         assert seed.encode() not in sealed
         assert app.extensions["mfa"].decrypt(sealed) == seed.encode()
@@ -155,7 +155,7 @@ def test_upgrade_keeps_legacy_accounts_and_reports(app, client):
         with db.engine.begin() as conn:
             cfg.attributes["connection"] = conn
             command.downgrade(cfg, "0004")
-            conn.execute(text("UPDATE user SET lv=3 WHERE id='alice'"))
+            conn.execute(text("UPDATE \"user\" SET lv=3 WHERE id='alice'"))
         upgrade_database()
         upgrade_database()
         user = db.session.get(Users, "alice")

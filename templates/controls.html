@@ -1,0 +1,43 @@
+<section class="work">
+  <div class="work-head">
+    <div><small>{{ checklist.platform }} · {{ checklist.name }} {{ checklist.version }}</small>
+      <h2>통제 항목 연결 · {{ '확정' if checklist.published_at else '초안' }}</h2>
+    </div>
+    <button data-url="{{ url_for('reports.checklists') }}">점검 기준 목록</button>
+  </div>
+  <p class="notice">직접 검토한 통제 항목과 XML 코드를 연결합니다. 확정 후 등록하는 보고서부터 적용하며, 기준 준수나 인증을 보증하지 않습니다.</p>
+  {% if not checklist.published_at %}
+    <form method="post" action="{{ request.path }}" class="filters">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="add">
+      <label>체계<select name="framework">{% for name in frameworks %}<option>{{ name }}</option>{% endfor %}</select></label>
+      <label>체계 버전<input name="edition" maxlength="32" required></label>
+      <label>통제 번호<input name="code" maxlength="48" required></label>
+      <label>통제명<input name="title" maxlength="120" required></label>
+      <label>XML 코드<input name="item_id" placeholder="{{ prefix }}-01{% if checklist.platform=='k8s' %} / KW-01{% endif %}" required maxlength="10"></label>
+      <button>연결 추가</button>
+    </form>
+  {% endif %}
+  <div class="queue"><table>
+    <thead><tr><th>체계</th><th>통제 번호</th><th>통제명</th><th>XML 코드</th>{% if not checklist.published_at %}<th>편집</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for row in rows %}<tr>
+      <td>{{ row.framework }} {{ row.edition }}</td><td>{{ row.code }}</td><td>{{ row.title }}</td><td>{{ row.item_id }}</td>
+      {% if not checklist.published_at %}<td><form method="post" action="{{ request.path }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="remove">
+        <input type="hidden" name="mapping_id" value="{{ row.id }}">
+        <button>연결 해제</button>
+      </form></td>{% endif %}
+    </tr>{% else %}<tr><td colspan="5">연결된 통제 항목이 없습니다.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if rows and not checklist.published_at %}
+    <form method="post" action="{{ request.path }}" class="publish-controls">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="publish">
+      <p>확정 후에는 새 기준 버전에서만 변경할 수 있습니다.</p>
+      <button>연결 확정</button>
+    </form>
+  {% endif %}
+</section>

@@ -1,0 +1,48 @@
+# 설치와 업그레이드
+
+기본 SQLite는 [로컬 시작하기](README.md#시작하기)와 [HTTPS 실행](SECURITY.md)을 참고하세요. PostgreSQL은 별도 DB에서 새로 시작할 수 있습니다. SQLite에서 PostgreSQL로 데이터를 자동 복사하는 기능은 없습니다. DB 종류를 바꿀 때는 기존 데이터 경로도 분리하세요.
+
+## 기존 설치와 복구
+
+1. 쓰기와 워커를 중지합니다. DB와 업로드 경로를 같은 시점에 백업하고 기존 코드, 보고서 키와 MFA 키를 복구할 수 있는지 확인합니다.
+2. 복사본에서 새 의존성을 설치하고 같은 환경 설정으로 `python init_db.py`를 실행합니다. 스키마 0006은 기존 보고서의 통제 적용 여부를 거짓으로 초기화하고 점검 기준에 확정 시각을 추가합니다. 기존 관리자 계정은 유지합니다.
+3. `/healthz`, MFA 로그인, 기존 보고서 조회, 새 XML 등록과 통제별 결과를 확인한 후 대상 환경에 같은 절차를 적용합니다.
+4. 실패 시 워커를 중지하고 이전 코드와 같은 시점의 DB·업로드 경로, 해당 키를 복원합니다. 스키마를 0005로 내리면 통제 연결과 적용 정보가 사라집니다.
+
+## 외부 PostgreSQL
+
+전용 DB와 로그인 역할을 준비합니다. 역할에는 연결 권한과 전용 스키마의 사용·테이블 생성 권한이 필요합니다. 마이그레이션과 앱은 같은 역할을 사용합니다. 여러 워커는 같은 DB와 파일 경로, 같은 키를 사용해야 합니다.
+
+| 변수 | 설정 |
+|---|---|
+| `CCE_PG_HOST` | 설정하면 PostgreSQL 사용. 미설정 시 SQLite 사용 |
+| `CCE_PG_PORT`, `CCE_PG_DATABASE`, `CCE_PG_USER` | 기본값은 각각 5432, cce, cce |
+| `CCE_PG_PASSWORD` | 앱 전용 DB 암호. 실행 시 주입 |
+| `CCE_PG_SSLMODE` | 기본값 verify-full. 서버 이름과 신뢰할 CA를 준비하고 필요하면 `PGSSLROOTCERT`로 CA 경로 지정 |
+
+[HTTPS 운영 설정](SECURITY.md)에 위 변수를 추가하고 같은 초기화와 인증기 등록 절차를 사용합니다. 보고서 파일은 계속 `CCE_DATA_DIR`에 보관합니다.
+
+## Docker Compose로 새로 시작하기
+
+단일 호스트에서 PostgreSQL 17과 HTTPS 웹을 실행합니다. DB는 호스트에 포트를 게시하지 않으며 Compose 내부망에서만 사용합니다. 이 내부 연결은 TLS를 사용하지 않습니다. 외부 DB의 기본 TLS 검증은 유지하세요. 웹은 UID 10001로 실행하며 호스트의 127.0.0.1에만 포트를 게시합니다.
+
+저장소 밖의 `$HOME/.config/cce-platform/compose.env`에 아래 설정을 준비하세요. 비밀값에는 1Password 참조만 넣습니다. Docker 관리 권한이 있으면 컨테이너 환경을 조회할 수 있으므로 접근을 제한하고 설정 검사는 `config --quiet`로 수행하세요.
+
+- `POSTGRES_PASSWORD`와 `CCE_PG_PASSWORD`에 각각 DB 초기 관리자와 앱 역할의 서로 다른 암호를 지정합니다. 첫 DB 볼륨 초기화 때 적용되며 이후 환경 변수 교체만으로 DB 암호가 바뀌지 않습니다.
+- `CCE_SECRET_KEY`, `CCE_REPORT_KEY`, `CCE_MFA_KEY`는 [보안 운영 안내](SECURITY.md)에 따라 서로 다른 키를 사용합니다.
+- `CCE_HOST`의 기본값은 localhost, `CCE_PORT`는 8443입니다. `CCE_TLS_DIR`에 인증서 체인 `tls.crt`와 개인 키 `tls.key`만 담은 전용 디렉터리의 절대 경로를 지정합니다. 인증서는 호스트 이름과 일치해야 합니다. UID 10001이 읽을 수 있게 하고 개인 키는 공개하지 마세요.
+- 별도 `enroll-admin.env`에는 관리자 인증기용 `CCE_MFA_ENROLL_SECRET` 참조만 둡니다. [등록 절차](SECURITY.md#인증기-등록과-계정-복구)에 따라 인증기를 미리 준비합니다.
+
+```sh
+runtime="$HOME/.config/cce-platform/compose.env"
+enrollment="$HOME/.config/cce-platform/enroll-admin.env"
+op run --env-file "$runtime" -- docker compose config --quiet
+op run --env-file "$runtime" -- docker compose build web
+op run --env-file "$runtime" -- docker compose up -d --wait db
+op run --env-file "$runtime" -- docker compose run --rm web python init_db.py
+op run --env-file "$runtime" --env-file "$enrollment" -- docker compose run --rm -e CCE_MFA_ENROLL_SECRET web python -m flask --app app:create_app enroll-mfa admin
+op run --env-file "$runtime" -- docker compose up -d --wait web
+op run --env-file "$runtime" -- docker compose ps
+```
+
+기본 접속 주소는 [https://localhost:8443/login](https://localhost:8443/login)입니다. 등록에 쓴 코드 다음 코드로 로그인하세요. `pgdata`와 `reports` 볼륨을 함께 백업하세요. 중지할 때는 같은 설정으로 `docker compose stop`을 사용합니다. 볼륨을 삭제하면 저장한 자료가 사라집니다.

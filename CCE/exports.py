@@ -10,6 +10,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfgen.canvas import Canvas
 
+from .compliance import VERDICTS, evaluate
 from .remediation import kst
 
 FONT = "HYSMyeongJo-Medium"
@@ -95,6 +96,26 @@ def excel_report(report, records):
                     sheet.write_string(row, col, field, wrap)
                 sheet.write_number(row, 4, part)
                 row += 1
+        controls = evaluate(report, records)
+        if controls:
+            view = book.add_worksheet("통제별 결과")
+            view.freeze_panes(1, 0)
+            for col, heading in enumerate(
+                ("체계", "버전", "통제 번호", "통제명", "점검 코드", "참고 결과")
+            ):
+                view.set_column(col, col, 36 if col in (3, 4) else 16)
+                view.write_string(0, col, heading, title)
+            for pos, control in enumerate(controls, 1):
+                fields = (
+                    control["framework"],
+                    control["edition"],
+                    control["code"],
+                    control["title"],
+                    ", ".join(control["items"]),
+                    VERDICTS[control["verdict"]],
+                )
+                for col, value in enumerate(fields):
+                    view.write_string(pos, col, value, wrap)
         if row > 1:
             sheet.autofilter(0, 0, row - 1, 4)
     return out.getvalue()

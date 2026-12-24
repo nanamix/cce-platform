@@ -20,3 +20,6 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: node --check static/js/main.js
       - run: python -m pytest -q -W error
+      - run: python -m pytest -q -W error --postgres
+      - run: CCE_TLS_DIR=/tmp docker compose config --quiet
+      - run: docker build -t cce-platform:ci .

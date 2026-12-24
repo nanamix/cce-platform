@@ -39,7 +39,7 @@ def session_version(user):
 
 
 def require_user():
-    if request.endpoint in (None, "login", "static"):
+    if request.endpoint in (None, "login", "static", "health"):
         return None
     username = session.get("username")
     g.user = db.session.get(Users, username) if username else None
@@ -49,6 +49,8 @@ def require_user():
         or session.get("version") != session_version(g.user)
     ):
         session.clear()
+        if request.path.startswith("/api/"):
+            abort(401)
         return redirect(url_for("login"))
     g.is_admin = g.user.lv == 9
     g.read_only = g.user.lv == 7

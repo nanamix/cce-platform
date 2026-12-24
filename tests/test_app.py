@@ -438,6 +438,7 @@ def test_production_settings(monkeypatch, tmp_path):
     assert client.get("/login", base_url="https://other.invalid").status_code == 400
     response = client.get("/login", base_url="https://localhost")
     assert response.status_code == 200
+    assert response.headers["Referrer-Policy"] == "same-origin"
     assert "Secure" in response.headers["Set-Cookie"]
     assert "max-age=" in response.headers["Strict-Transport-Security"]
     with app.app_context():
@@ -624,7 +625,8 @@ def test_migrations_match_models(app):
     from alembic.migration import MigrationContext
 
     with app.app_context(), db.engine.connect() as conn:
-        assert conn.execute(text("PRAGMA foreign_keys")).scalar() == 1
+        if conn.dialect.name == "sqlite":
+            assert conn.execute(text("PRAGMA foreign_keys")).scalar() == 1
         assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
 
 

@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-Python 3.11 이상과 SQLite가 필요합니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. PostgreSQL을 쓰거나 Docker로 실행하려면 [설치와 업그레이드](DEPLOYMENT.md)를 따르세요. 기존 설치의 스키마를 0006으로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -54,6 +54,24 @@ op run --env-file "$HOME/.config/cce-platform/runtime.env" -- python run.py
 
 지원 형식은 Linux, Windows, Nginx, Apache, MariaDB, Docker, Kubernetes 마스터·워커입니다. 원본 XML은 암호화하고 설명·상세 데이터는 민감정보 패턴을 가린 후 암호화합니다. IP, 호스트 이름, 점검 결과 등의 검색·분류 정보는 DB에서 평문으로 사용합니다.
 
+## 컴플라이언스 기준 관리
+
+관리자가 **점검 기준 관리 → 통제 연결**에서 KISA, ISMS-P, CIS 또는 CUSTOM을 선택하고, 직접 검토한 체계 버전·통제 번호·통제명과 XML 코드를 연결합니다. 같은 통제에 여러 코드를 연결할 수 있습니다. 공식 매핑이나 인증 판정은 제공하지 않습니다.
+
+1. 초안에서 연결을 추가하거나 해제합니다. 예를 들어 CUSTOM 2026의 A.1에 Linux 코드 U-01과 U-02를 연결합니다.
+2. **연결 확정**을 누르면 이 버전의 연결은 고정됩니다. 수정하려면 새 점검 기준 버전을 만드세요. 확정 전 등록한 보고서는 그대로 유지됩니다.
+3. 확정한 기준 버전을 선택해 새 XML을 올리면 상세 화면과 Excel의 **통제별 결과** 시트에서 참고 결과를 확인할 수 있습니다.
+
+| 연결된 코드의 결과 | 참고 결과 |
+|---|---|
+| 한 건 이상 Weak | 취약 |
+| 모든 코드가 정확히 한 번씩 Good | 양호 |
+| 그 외 누락·중복·정보성 결과 등 | 확인 필요 |
+
+## REST API
+
+[API v1 사용법](API.md)에 세션 로그인, XML 제출, 보고서·조치·기준·자산 조회와 권한을 정리했습니다. 웹과 같은 인증 및 접근 정책을 사용합니다. DB와 스키마 상태는 `GET /healthz`로 확인합니다.
+
 ## 조치 관리와 재점검
 
 기존 설치는 [업그레이드 주의사항](SECURITY.md)을 확인하고 백업 복사본에서 먼저 같은 환경으로 `python init_db.py`를 실행하세요. 스키마 0004는 이전 보고서의 실제 점검 일시를 빈 값으로 유지합니다. 기존 보고서를 일괄 처리하지 않습니다. 관리자가 보고서 상세에서 자산 연결을 확인하고 저장하면 해당 보고서의 취약 항목을 등록할 수 있습니다.
@@ -66,7 +84,7 @@ op run --env-file "$HOME/.config/cce-platform/runtime.env" -- python run.py
 
 ## 대시보드
 
-관리자는 전체, 그 외 사용자는 자신에게 배정된 조치만 봅니다. 상태와 위험도를 선택하면 해당 목록이 열립니다.
+관리자와 검토자는 전체, 그 외 사용자는 자신에게 배정된 조치만 봅니다. 상태와 위험도를 선택하면 해당 목록이 열립니다.
 
 - 미완료는 완료와 유효한 예외를 제외합니다. 조치 기한이 오늘보다 이르면 기한 초과로 집계합니다.
 - 누적 재발은 발생 횟수입니다. 연결된 목록은 한 번 이상 재발한 항목 수를 보여 줍니다.
@@ -78,6 +96,8 @@ op run --env-file "$HOME/.config/cce-platform/runtime.env" -- python run.py
 python -m pip install -r requirements-dev.txt -r requirements-prod.txt
 python -m pip check
 python -m pytest -q -W error
+# Docker를 사용할 수 있을 때 격리된 PostgreSQL 17에서도 검증
+python -m pytest -q -W error --postgres
 ruff check .
 ruff format --check .
 node --check static/js/main.js
@@ -85,7 +105,7 @@ python scripts/check_git_data.py
 python scripts/check_git_data.py --history
 ```
 
-운영용 Gunicorn은 Unix 계열 환경을 사용합니다. 테스트는 임시 DB, 임시 키와 합성 데이터를 사용합니다. GitHub Actions는 테스트와 정적 검사를 실행하며 서비스를 배포하지 않습니다.
+운영용 Gunicorn은 Unix 계열 환경을 사용합니다. 테스트는 임시 DB, 임시 키와 합성 데이터를 사용합니다. GitHub Actions는 두 DB의 테스트, 정적 검사, Compose 구성 확인과 이미지 빌드를 실행합니다. 이미지 게시와 서비스 배포는 수행하지 않습니다.
 
 ## 출처와 운영
 

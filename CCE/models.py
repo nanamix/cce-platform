@@ -31,6 +31,9 @@ class Depts(db.Model):
 
 class UploadFile(db.Model):
     __tablename__ = "upload_file"
+    controls_applied = db.Column(
+        db.Boolean, nullable=False, server_default=db.false(), default=False
+    )
     checklist_id = db.Column(db.Integer, db.ForeignKey("checklist.id"))
     checklist = db.relationship("Checklist")
     id = db.Column(db.Integer, primary_key=True)
@@ -119,6 +122,7 @@ class Checklist(db.Model):
     platform = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(80), nullable=False)
     version = db.Column(db.String(32), nullable=False)
+    published_at = db.Column(db.DateTime)
 
 
 class Finding(db.Model):
@@ -164,3 +168,24 @@ class FindingEvent(db.Model):
         db.Integer, db.ForeignKey("upload_file.id", ondelete="SET NULL"), index=True
     )
     checked_at = db.Column(db.DateTime)
+
+
+class ControlMapping(db.Model):
+    __tablename__ = "control_mapping"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "checklist_id",
+            "framework",
+            "edition",
+            "code",
+            "item_id",
+            name="uq_control_item",
+        ),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    checklist_id = db.Column(db.Integer, db.ForeignKey("checklist.id"), nullable=False)
+    framework = db.Column(db.String(32), nullable=False)
+    edition = db.Column(db.String(32), nullable=False)
+    code = db.Column(db.String(48), nullable=False)
+    title = db.Column(db.String(120), nullable=False)
+    item_id = db.Column(db.String(10), nullable=False)

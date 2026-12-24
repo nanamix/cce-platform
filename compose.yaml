@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    environment:
+      - POSTGRES_DB=cce
+      - POSTGRES_PASSWORD
+      - CCE_PG_PASSWORD
+    networks: [data]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/10-cce.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "cce", "-d", "cce"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CCE_PORT:-8443}:8443"
+    networks: [default, data]
+    environment:
+      - CCE_HOST=${CCE_HOST:-localhost}
+      - CCE_TLS_CERT=/run/tls/tls.crt
+      - CCE_TLS_KEY=/run/tls/tls.key
+      - CCE_PG_HOST=db
+      - CCE_PG_SSLMODE=disable
+      - CCE_PG_PASSWORD
+      - CCE_SECRET_KEY
+      - CCE_MFA_KEY
+      - CCE_REPORT_KEY
+      - CCE_PREVIOUS_REPORT_KEY
+    volumes:
+      - reports:/var/lib/cce
+      - ${CCE_TLS_DIR:?set CCE_TLS_DIR}:/run/tls:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  data:
+    internal: true
+volumes:
+  pgdata:
+  reports:

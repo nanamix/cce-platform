@@ -12,11 +12,13 @@ from flask import (
     request,
     url_for,
 )
-from sqlalchemy import or_, text
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from .auth import admin_required
+from .compliance import VERDICTS, evaluate
+from .database import write_lock
 from .exports import XLSX, excel_report, pdf_report
 from .models import (
     AssetInfo,
@@ -51,10 +53,14 @@ def xml_upload_content():
 
 @reports.post("/upload_ajax")
 def upload_ajax():
+    return upload_response()
+
+
+def upload_response(*, as_json=False):
     checklist_id = None
     if request.form.get("checklist_id"):
         checklist_id = request.form.get("checklist_id", type=int)
-        if not checklist_id or not 0 < checklist_id < 2**63:
+        if not checklist_id or not 0 < checklist_id < 2**31:
             abort(400)
         checklist = db.get_or_404(Checklist, checklist_id)
         if checklist.platform != request.form.get("system"):
@@ -74,12 +80,19 @@ def upload_ajax():
             current_app.config["UPLOAD_FOLDER"],
             checklist_id,
             measured,
+            response_status=201 if as_json else 200,
         )
     except InvalidReportError as error:
         return str(error), 400
     except OSError as error:
         current_app.logger.error("Upload storage failure: %s", type(error).__name__)
         return "파일을 저장할 수 없습니다.", 500
+    if as_json:
+        return (
+            {"id": report.id, "controls_applied": report.controls_applied},
+            201,
+            {"Location": url_for("api.report_detail", report_id=report.id)},
+        )
     return render_results(report, records, addresses)
 
 
@@ -155,6 +168,8 @@ def render_results(report, records, addresses):
         ip_addresses=addresses,
         assets=assets,
         related=related,
+        controls=evaluate(report, records),
+        verdicts=VERDICTS,
         kst=kst,
     )
 
@@ -164,7 +179,7 @@ def render_results(report, records, addresses):
 def link_asset(report_id):
     if not 0 < report_id < 2**63:
         abort(404)
-    db.session.execute(text("BEGIN IMMEDIATE"))
+    write_lock()
     report = db.get_or_404(UploadFile, report_id)
     asset_id = request.form.get("asset_id", type=int)
     if asset_id is None or not 0 <= asset_id < 2**63:

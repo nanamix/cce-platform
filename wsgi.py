@@ -19,7 +19,11 @@ def production_app():
     ):
         raise RuntimeError("CCE_HOST에 포트가 없는 단일 호스트 이름을 지정하세요.")
     data = Path(os.environ.get("CCE_DATA_DIR", ""))
-    if not data.is_absolute() or not (data / "uploads.db").is_file():
+    if (
+        not data.is_absolute()
+        or not data.is_dir()
+        or (not os.environ.get("CCE_PG_HOST") and not (data / "uploads.db").is_file())
+    ):
         raise RuntimeError("CCE_DATA_DIR 절대 경로와 초기화된 DB가 필요합니다.")
     if data.stat().st_mode & 0o077:
         raise RuntimeError("CCE_DATA_DIR는 소유자만 접근할 수 있어야 합니다.")

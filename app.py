@@ -13,10 +13,11 @@ from flask import (
     session,
     url_for,
 )
-from flask_wtf.csrf import CSRFError, CSRFProtect
+from flask_wtf.csrf import CSRFError, CSRFProtect, generate_csrf
 from sqlalchemy import delete, event
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from CCE.api import api
 from CCE.auth import (
     ROLES,
     admin_required,
@@ -26,6 +27,8 @@ from CCE.auth import (
     require_user,
     session_version,
 )
+from CCE.compliance import compliance
+from CCE.database import check_ready, write_lock
 from CCE.downloads import HELD, RELEASES, download
 from CCE.findings import dashboard_data, findings
 from CCE.inventory import normalize_host
@@ -101,6 +104,8 @@ def create_app(config=None):
                 connection.execute("PRAGMA foreign_keys=ON")
 
     app.jinja_env.globals["roles"] = ROLES
+    app.register_blueprint(api)
+    app.register_blueprint(compliance)
     app.register_blueprint(roles)
     app.cli.add_command(enroll_mfa)
     app.register_blueprint(reports)
@@ -119,12 +124,26 @@ def create_app(config=None):
 
     @app.after_request
     def security_headers(response):
+        if (
+            request.path.startswith("/api/")
+            and response.status_code >= 400
+            and not response.is_json
+        ):
+            response.set_data(
+                app.json.dumps(
+                    {
+                        "error": response.status_code,
+                        "message": response.status.split(" ", 1)[-1],
+                    }
+                )
+            )
+            response.mimetype = "application/json"
         if app.config.get("REQUIRE_HTTPS") and request.is_secure:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         if request.endpoint != "static":
             response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Referrer-Policy"] = "same-origin"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; "
             "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
@@ -159,42 +178,72 @@ def create_app(config=None):
         app.logger.error("Database failure: %s", type(error).__name__)
         return "데이터를 처리할 수 없습니다.", 500
 
+    @app.route("/api/v1/session", methods=["GET", "POST"])
     @app.route("/login", methods=["GET", "POST"])
     def login():
+        as_json = request.path == "/api/v1/session"
+        if as_json and request.method == "GET":
+            return {"csrf_token": generate_csrf()}
         if request.method == "POST":
-            username = request.form.get("username", "").strip()
+            data = request.get_json() if as_json else request.form
+            if not isinstance(data, dict) or any(
+                not isinstance(data.get(field, ""), str)
+                or "\x00" in data.get(field, "")
+                for field in ("username", "password", "otp")
+            ):
+                abort(400)
+            username = data.get("username", "").strip()
             g.audit_actor = username
             retry = reserve_login(username)
             if retry:
+                if as_json:
+                    return {"error": "rate_limited"}, 429, {"Retry-After": str(retry)}
                 return (
                     render_template("login.html", retry=retry),
                     429,
                     {"Retry-After": str(retry)},
                 )
-            user = authenticate(username, request.form.get("password"))
-            if (
-                user
-                and user.lv in ROLES
-                and verify_login(user, request.form.get("otp", ""))
-            ):
+            user = authenticate(username, data.get("password"))
+            if user and user.lv in ROLES and verify_login(user, data.get("otp", "")):
                 db.session.execute(
                     delete(LoginAttempt).where(LoginAttempt.id == g.attempt_id)
                 )
-                stage_audit(302)
+                stage_audit(200 if as_json else 302)
                 user.lastlogin = datetime.now(UTC)
                 db.session.commit()
                 session.clear()
                 session.permanent = True
                 session.update(username=user.id, version=session_version(user))
+                if as_json:
+                    g.pop("csrf_token", None)
+                    return {
+                        "username": user.id,
+                        "role": ROLES[user.lv],
+                        "csrf_token": generate_csrf(),
+                    }
                 return redirect(url_for("index"))
+            if as_json:
+                abort(401)
             flash("아이디, 비밀번호 또는 인증 코드를 확인하세요.")
         return render_template("login.html")
 
+    @app.delete("/api/v1/session")
     @app.post("/logout")
     def logout():
         g.audit_actor = g.user.id
         session.clear()
+        if request.method == "DELETE":
+            return "", 204
         return redirect(url_for("login"))
+
+    @app.get("/healthz")
+    def health():
+        try:
+            if check_ready():
+                return {"status": "ok"}
+        except SQLAlchemyError:
+            db.session.rollback()
+        return {"status": "unavailable"}, 503
 
     @app.get("/")
     def index():
@@ -218,6 +267,7 @@ def create_app(config=None):
     @asset_required
     def asset_info():
         if request.method == "POST":
+            write_lock()
             asset = AssetInfo(**asset_fields(request.form))
             db.session.add(asset)
             db.session.flush()
@@ -235,6 +285,7 @@ def create_app(config=None):
     def asset_delete(asset_id):
         if asset_id >= 2**63:
             abort(404)
+        write_lock()
         if Finding.query.filter_by(asset_id=asset_id).first():
             return "조치 이력이 있는 자산은 삭제할 수 없습니다.", 409
         if UploadFile.query.filter_by(asset_id=asset_id).first():
@@ -251,6 +302,8 @@ def create_app(config=None):
         if asset_id >= 2**63:
             abort(404)
         g.audit_target = str(asset_id)
+        if request.method == "POST":
+            write_lock()
         asset = db.get_or_404(AssetInfo, asset_id)
         if request.method == "POST":
             fields = asset_fields(request.form)

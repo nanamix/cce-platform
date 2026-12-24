@@ -7,8 +7,9 @@ from tempfile import mkdtemp
 import click
 from flask import current_app
 from flask.cli import with_appcontext
-from sqlalchemy import delete, text
+from sqlalchemy import delete
 
+from .database import write_lock
 from .models import AuditEvent, IPAddress, LoginAttempt, UploadFile, UploadRecord, db
 from .security import audit_event
 
@@ -42,7 +43,7 @@ def retention(report_days, audit_days, apply):
     if root.is_symlink() or any(root.glob(".retention-*")):
         raise click.ClickException("저장 경로나 미완료 정리 디렉터리를 확인하세요.")
     if apply:
-        db.session.execute(text("BEGIN IMMEDIATE"))
+        write_lock()
     reports = UploadFile.query.filter(
         UploadFile.upload_time < now - timedelta(days=report_days)
     )

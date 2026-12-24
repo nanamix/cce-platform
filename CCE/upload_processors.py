@@ -10,8 +10,9 @@ from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 from flask import current_app
 
+from .database import write_lock
 from .inventory import match_asset, normalize_host
-from .models import IPAddress, UploadFile, UploadRecord, db
+from .models import Checklist, IPAddress, UploadFile, UploadRecord, db
 from .protection import redact
 from .remediation import detect
 from .security import stage_audit
@@ -126,12 +127,26 @@ def parse_report(stream, system):
 
 
 def save_report(
-    upload, system, username, directory, checklist_id=None, checked_at=None
+    upload,
+    system,
+    username,
+    directory,
+    checklist_id=None,
+    checked_at=None,
+    *,
+    response_status=200,
 ):
     if not upload or not upload.filename.lower().endswith(".xml"):
         raise InvalidReportError("XML 파일을 선택하세요.")
     addresses, records, host, profile = parse_report(upload.stream, system)
     upload.stream.seek(0)
+    write_lock()
+    applied = False
+    if checklist_id:
+        applied = (
+            db.session.query(Checklist.published_at).filter_by(id=checklist_id).scalar()
+            is not None
+        )
     asset_id, match_status = match_asset(system, addresses, hostname=host)
     encrypted = current_app.extensions["reports"].encrypt(upload.stream.read())
     path = None
@@ -146,6 +161,7 @@ def save_report(
             hostname=host,
             profile=profile,
             checklist_id=checklist_id,
+            controls_applied=applied,
             checked_at=checked_at,
             asset_id=asset_id,
             match_status=match_status,
@@ -160,7 +176,7 @@ def save_report(
             record.reg_name = username
         db.session.add_all(records)
         detect(report, username)
-        stage_audit(200, str(report.id))
+        stage_audit(response_status, str(report.id))
         db.session.commit()
     except Exception:
         db.session.rollback()

@@ -55,6 +55,15 @@
   </section>
 {% endif %}
 
+  {% if controls %}
+  <section class="work"><h3>통제별 점검 결과</h3>
+    <small>확정한 매핑에 따른 참고 결과입니다. 공식 준수 판정은 별도 검토가 필요합니다.</small>
+    <div class="queue"><table><thead><tr><th>체계</th><th>통제</th><th>점검 코드</th><th>결과</th></tr></thead>
+    <tbody>{% for row in controls %}<tr><td>{{ row.framework }} {{ row.edition }}</td>
+      <td>{{ row.code }} · {{ row.title }}</td><td>{{ row['items']|join(', ') }}</td>
+      <td>{{ verdicts[row.verdict] }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  {% endif %}
   <table id="results-table" class="common-table" role="table" aria-label="CCE 점검 결과 목록">
     <thead>
       <tr>

@@ -10,11 +10,12 @@ from flask import (
     request,
     url_for,
 )
-from sqlalchemy import case, func, text
+from sqlalchemy import case, func
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import StaleDataError
 
 from .auth import admin_required
+from .database import write_lock
 from .models import AssetInfo, Finding, FindingEvent, UploadFile, Users, db
 from .protection import redact
 from .remediation import (
@@ -140,8 +141,8 @@ def finding_detail(finding_id):
         abort(404)
     g.audit_target = str(finding_id)
     if request.method == "POST":
-        # Serialize evidence selection and approval with uploads and retention on SQLite.
-        db.session.execute(text("BEGIN IMMEDIATE"))
+        # Serialize evidence selection and approval with uploads and retention.
+        write_lock()
     finding = visible().filter_by(id=finding_id).first_or_404()
     day = today()
     state = (

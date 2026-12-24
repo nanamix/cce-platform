@@ -8,9 +8,10 @@ import click
 from cryptography.fernet import InvalidToken
 from flask import current_app
 from flask.cli import with_appcontext
-from sqlalchemy import String, cast, select, text, update
+from sqlalchemy import String, cast, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
+from .database import write_lock
 from .models import FindingEvent, UploadFile, UploadRecord, db
 from .retention import report_path
 from .security import audit_event
@@ -114,7 +115,7 @@ def rotate_reports(apply):
         raise click.ClickException("교체에는 CCE_PREVIOUS_REPORT_KEY가 필요합니다.")
     try:
         if apply:
-            db.session.execute(text("BEGIN IMMEDIATE"))
+            write_lock()
         files = rotate_files(False)
         fields = rotate_fields(False)
         summary = f"files={files} fields={fields}"

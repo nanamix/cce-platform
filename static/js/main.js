@@ -52,6 +52,7 @@ panel.addEventListener('submit', async event => {
   if (form.matches('.csv-export, .report-export')) return;
   event.preventDefault();
   if (form.matches('.asset-delete') && !window.confirm('정말 삭제하시겠습니까?')) return;
+  if (form.matches('.publish-controls') && !window.confirm('확정 후에는 수정할 수 없습니다. 통제 연결을 확정할까요?')) return;
   const data = new FormData(form);
   // A named control can shadow the form's action property.
   const target = new URL(form.getAttribute('action'), document.baseURI);
