@@ -292,9 +292,22 @@ class PatchRequest(db.Model):
     # NULL releases the unique slot without removing closed requests.
     active = db.Column(db.Boolean)
     reviewed_revision = db.Column(TIMESTAMP, nullable=False)
+    first_approver = db.Column(STRING)
+    deferred_until = db.Column(db.Date)
     updated = db.Column(TIMESTAMP, nullable=False)
     version = db.Column(db.Integer, nullable=False)
     __mapper_args__ = {"version_id_col": version}
+
+    @classmethod
+    def awaiting(cls, day):
+        return (cls.state == "pending") & (
+            cls.deferred_until.is_(None) | (cls.deferred_until < day)
+        )
+
+    def display_state(self, day):
+        if self.deferred_until:
+            return "expired" if self.deferred_until < day else "deferred"
+        return self.state
 
 
 class PatchEvent(db.Model):

@@ -1,5 +1,7 @@
 """Track human decisions and evidence. These endpoints never execute a patch."""
 
+from datetime import date, timedelta
+
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
@@ -11,12 +13,14 @@ from .issues import STATES as ISSUE_STATES
 from .issues import issue_url
 from .models import CVE, AssetInfo, PatchEvent, PatchIssue, PatchRequest, db
 from .protection import redact
-from .remediation import kst, now_utc
+from .remediation import kst, now_utc, today
 from .security import stage_audit
 
 patches = Blueprint("patches", __name__)
 STATES = {
     "pending": "승인 대기",
+    "deferred": "기한부 예외",
+    "expired": "예외 만료",
     "approved": "승인",
     "returned": "반려",
     "applied": "검증 대기",
@@ -26,12 +30,18 @@ STATES = {
 ACTIONS = {
     "request": ("승인 요청", "pending"),
     "resubmit": ("다시 요청", "pending"),
+    "preapprove": ("1차 승인", "pending"),
     "approve": ("승인", "approved"),
+    "defer": ("기한부 예외 승인", "pending"),
+    "resume": ("예외 해제", "pending"),
     "return": ("반려", "returned"),
     "apply": ("적용 결과 등록", "applied"),
     "verify": ("검증 완료", "verified"),
     "cancel": ("요청 취소", "cancelled"),
 }
+
+
+DEFERRAL_DAYS = {"P2": 7, "P3": 30, "P4": 90}
 
 
 def authorize():
@@ -54,7 +64,7 @@ def visible():
     return query if g.review_all else query.filter_by(requester=g.user.id)
 
 
-def allowed(row):
+def allowed(row, day):
     if g.read_only or not row.active:
         return []
     owner = row.requester == g.user.id
@@ -68,7 +78,17 @@ def allowed(row):
         actions.append("apply")
     if not owner and g.is_admin:
         if row.state == "pending" and current:
-            actions.append("approve")
+            if row.deferred_until and row.deferred_until >= day:
+                actions.append("resume")
+            elif row.cve.priority == "P1":
+                if not row.first_approver:
+                    actions.append("preapprove")
+                elif row.first_approver != g.user.id:
+                    actions.append("approve")
+            else:
+                actions.append("approve")
+                if not row.deferred_until and row.cve.priority in DEFERRAL_DAYS:
+                    actions.append("defer")
         if row.state == "applied" and current:
             actions.append("verify")
         if row.state in ("pending", "approved", "applied"):
@@ -85,8 +105,23 @@ def field(name):
     return value
 
 
-def record(row, action):
+def record(row, action, day):
     note = field("note")
+    if action == "defer":
+        try:
+            until = date.fromisoformat(request.form.get("until", ""))
+        except ValueError:
+            abort(400)
+        if not day <= until < day + timedelta(days=DEFERRAL_DAYS[row.cve.priority]):
+            abort(400)
+        row.deferred_until = until
+        note = f"{until} KST까지 · {note}"
+    elif action == "preapprove":
+        row.first_approver = g.user.id
+    else:
+        row.deferred_until = None
+        if action in ("resubmit", "return", "cancel"):
+            row.first_approver = None
     if action in ("request", "resubmit"):
         if request.form.get("revision") != row.cve.modified.isoformat():
             return "CVE 정보가 변경되었습니다. 다시 확인하세요.", 409
@@ -119,6 +154,7 @@ def record(row, action):
 @patches.route("/patches", methods=["GET", "POST"])
 def patch_queue():
     authorize()
+    day = today()
     values = request.form if request.method == "POST" else request.args
     identifier = values.get("cve_id", "")
     if identifier and not IDENTIFIER.fullmatch(identifier):
@@ -136,7 +172,7 @@ def patch_queue():
         ).first():
             return "같은 자산과 CVE의 요청이 진행 중입니다.", 409
         return record(
-            PatchRequest(cve=cve, asset=asset, requester=g.user.id), "request"
+            PatchRequest(cve=cve, asset=asset, requester=g.user.id), "request", day
         )
     state = values.get("state", "")
     if state and state not in STATES:
@@ -144,7 +180,13 @@ def patch_queue():
     query = visible()
     if cve:
         query = query.filter_by(cve_id=cve.id)
-    if state:
+    if state == "pending":
+        query = query.filter(PatchRequest.awaiting(day))
+    elif state == "deferred":
+        query = query.filter(PatchRequest.deferred_until >= day)
+    elif state == "expired":
+        query = query.filter(PatchRequest.deferred_until < day)
+    elif state:
         query = query.filter_by(state=state)
     assets = (
         AssetInfo.query.order_by(AssetInfo.id).all()
@@ -170,6 +212,7 @@ def patch_queue():
         page=page,
         states=STATES,
         state=state,
+        day=day,
         kst=kst,
     )
 
@@ -180,14 +223,15 @@ def patch_detail(request_id):
     if not 0 < request_id < 2**31:
         abort(404)
     row = visible().filter_by(id=request_id).first_or_404()
-    actions = allowed(row)
+    day = today()
+    actions = allowed(row, day)
     if request.method == "POST":
         if request.form.get("version", type=int) != row.version:
             return "요청 상태가 변경되었습니다. 다시 조회하세요.", 409
         action = request.form.get("action")
         if action not in actions:
             abort(403)
-        return record(row, action)
+        return record(row, action, day)
     events = (
         PatchEvent.query.filter_by(request_id=row.id)
         .order_by(PatchEvent.id.desc())
@@ -196,6 +240,10 @@ def patch_detail(request_id):
     return render_template(
         "patch_detail.html",
         row=row,
+        day=day,
+        latest=day + timedelta(days=DEFERRAL_DAYS[row.cve.priority] - 1)
+        if "defer" in actions
+        else None,
         cve=row.cve,
         events=events,
         issue_states=ISSUE_STATES,

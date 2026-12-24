@@ -22,7 +22,7 @@
             <label>목표 버전과 작업 계획<textarea required name="note" rows="3" maxlength="1000"></textarea></label>
             <label>복구 계획<textarea required name="rollback" rows="3" maxlength="1000"></textarea></label>
           </div>
-          <small>비밀값을 입력하지 마세요. 요청자와 다른 관리자가 승인합니다.</small>
+          <small>비밀값을 입력하지 마세요. 요청자를 제외한 관리자 {{ '2명' if cve.priority=='P1' else '1명' }}이 승인합니다.</small>
           <button>승인 요청</button>
         </form>
       {% elif g.asset_writer %}<p>먼저 자산 관리에서 자산을 등록하세요.</p>{% endif %}
@@ -46,7 +46,9 @@
       <tr>
         <td><button data-url="{{ url_for('patches.patch_detail', request_id=row.id) }}">{{ row.cve.priority or '철회' }} · #{{ row.id }} · {{ row.cve_id }}</button></td>
         <td>#{{ row.asset_id }} · {{ row.asset.hostname or row.asset.ip_address }}</td>
-        <td><span class="pill {{ row.state }}">{{ states[row.state] }}</span>
+        <td><span class="pill {{ row.display_state(day) }}">{{ states[row.display_state(day)] }}</span>
+          {% if row.deferred_until %}<small>{{ row.deferred_until }}까지</small>{% endif %}
+          {% if row.first_approver and row.state=='pending' %}<small>2차 승인 대기</small>{% endif %}
           {% if row.active and row.reviewed_revision != row.cve.modified %}<small class="late">CVE 변경</small>{% endif %}</td>
         <td>{{ row.requester }}</td><td>{{ kst(row.updated) }}</td>
       </tr>

@@ -2,7 +2,7 @@
   <div class="work-head">
     <div>
       <small>요청 #{{ row.id }} · 요청자 {{ row.requester }}</small>
-      <h2>{{ cve.id }} · {{ cve.priority or '철회' }} <span class="pill {{ row.state }}">{{ states[row.state] }}</span></h2>
+      <h2>{{ cve.id }} · {{ cve.priority or '철회' }} <span class="pill {{ row.display_state(day) }}">{{ states[row.display_state(day)] }}</span></h2>
       자산 #{{ row.asset_id }} · {{ row.asset.platform }} · {{ row.asset.hostname or row.asset.ip_address }}
     </div>
     <button data-url="{{ url_for('patches.patch_queue') }}">패치 목록</button>
@@ -10,6 +10,13 @@
   <p class="notice"><a rel="noopener noreferrer" target="_blank" href="https://nvd.nist.gov/vuln/detail/{{ cve.id }}">NVD 원문</a> · {{ cve.status }} · 수정 {{ kst(cve.modified) }} KST</p>
   {% if row.active and (row.reviewed_revision != cve.modified or cve.severity == 'rejected') %}
     <p class="late">CVE 정보가 변경되거나 철회됐습니다. 승인, 적용 결과 등록 및 완료가 차단됩니다. 변경 내용을 검토하고 반려 또는 취소하세요.</p>
+  {% endif %}
+  {% if row.state=='pending' and cve.priority=='P1' %}
+    <p>요청자를 제외한 관리자 두 명의 승인이 필요합니다.
+      {% if row.first_approver %}1차 승인자 {{ row.first_approver }} · 다른 관리자의 최종 승인 대기{% endif %}</p>
+  {% endif %}
+  {% if row.deferred_until %}
+    <p class="notice">예외 기한 {{ row.deferred_until }} KST · {{ '만료되어 승인 대기로 복귀했습니다.' if row.deferred_until < day else '예외 기간에는 패치를 적용할 수 없습니다.' }}</p>
   {% endif %}
   <div class="work-grid">
     <article>
@@ -45,6 +52,12 @@
           </label>
           {% if 'resubmit' in actions %}
             <label>복구 계획<textarea name="rollback" maxlength="1000" rows="2"></textarea></label>
+          {% endif %}
+          {% if latest %}
+            <label>예외 만료일 (예외 승인 시에만 입력)
+              <input type="date" name="until" min="{{ day }}" max="{{ latest }}">
+            </label>
+            <small>최대 {{ latest }}까지 · 사유와 보완 조치를 기록하세요.</small>
           {% endif %}
           {% for action in actions %}
             <button type="submit" name="action" value="{{ action }}" class="patch-{{ action }}">{{ labels[action][0] }}</button>

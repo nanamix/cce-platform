@@ -188,3 +188,139 @@ def test_patch_note_key_rotation(app, people):
     protect_app(app)
     with app.app_context():
         assert "원복 계획" in PatchEvent.query.one().note
+
+
+def test_p1_two_reviewers_and_resubmission(app, people):
+    session, send = people
+    with app.app_context():
+        db.session.get(CVE, NAME).kev = now_utc().date()
+        db.session.commit()
+    assert send("owner").status_code == 302
+    assert send("admin", "approve").status_code == 403
+    assert send("admin", "defer").status_code == 403
+    assert send("owner", "preapprove").status_code == 403
+    assert send("admin", "preapprove").status_code == 302
+    assert send("admin", "approve", 2).status_code == 403
+    assert send("owner", "apply", 2).status_code == 403
+    assert "2차 승인 대기" in session("second")[0].get("/patches?state=pending").text
+    preview = app.test_cli_runner().invoke(
+        args=[
+            "patch-issue",
+            "--request-id",
+            "1",
+            "--provider",
+            "github",
+            "--destination",
+            "example/queue",
+        ]
+    )
+    assert preview.exit_code == 1
+    assert send("second", "return", 2).status_code == 302
+    assert send("owner", "resubmit", 3).status_code == 302
+    assert send("second", "approve", 4).status_code == 403
+    assert send("second", "preapprove", 4).status_code == 302
+    assert send("admin", "approve", 4).status_code == 409
+    assert send("admin", "approve", 5).status_code == 302
+    assert send("owner", "apply", 6).status_code == 302
+    with app.app_context():
+        assert PatchRequest.query.one().first_approver == "second"
+        assert PatchEvent.query.filter_by(action="approve").one().actor == "admin"
+        assert PatchEvent.query.filter_by(action="preapprove").count() == 2
+
+
+@pytest.mark.parametrize("level,days", [("high", 7), ("medium", 30), ("low", 90)])
+def test_bounded_patch_exception(app, people, level, days):
+    from CCE.notifications import digest
+    from CCE.remediation import today
+
+    session, send = people
+    with app.app_context():
+        db.session.get(CVE, NAME).severity = level
+        db.session.commit()
+    day = today()
+    last = day + timedelta(days=days - 1)
+    assert send("owner").status_code == 302
+    assert send("owner", "defer", until=str(day)).status_code == 403
+    for bad in ("", "bad", str(day - timedelta(days=1)), str(last + timedelta(days=1))):
+        assert send("admin", "defer", until=bad).status_code == 400
+    assert send("admin", "defer", until=str(last)).status_code == 302
+    browser = session("admin")[0]
+    assert NAME in browser.get("/patches?state=deferred").text
+    assert NAME not in browser.get("/patches?state=pending").text
+    assert "패치 승인 대기<b>0건" in browser.get("/dashboard").text
+    assert send("admin", "approve", 2).status_code == 403
+    assert send("owner", "apply", 2).status_code == 403
+    with app.app_context():
+        assert digest(last) is None
+        assert "패치 예외 만료 1건" in digest(last + timedelta(days=1))
+    with patch("CCE.patches.today", return_value=last + timedelta(days=1)):
+        assert NAME in browser.get("/patches?state=pending").text
+        assert NAME in browser.get("/patches?state=expired").text
+        assert send("admin", "defer", 2, until=str(last)).status_code == 403
+        assert send("admin", "approve", 2).status_code == 302
+    with app.app_context():
+        assert PatchRequest.query.one().deferred_until is None
+        assert str(last) in PatchEvent.query.filter_by(action="defer").one().note
+
+
+def test_resume_exception(people):
+    from CCE.remediation import today
+
+    _, send = people
+    assert send("owner").status_code == 302
+    assert send("admin", "defer", until=str(today())).status_code == 302
+    assert send("admin", "resume", 2).status_code == 302
+    assert send("admin", "approve", 3).status_code == 302
+
+
+def test_revised_notice_ends_deferral(app, people):
+    from CCE.cve import apply_batch
+    from CCE.remediation import today
+
+    session, send = people
+    assert send("owner").status_code == 302
+    assert send("admin", "defer", until=str(today())).status_code == 302
+    with app.app_context():
+        item = db.session.get(CVE, NAME)
+        apply_batch(
+            {
+                NAME: {
+                    "modified": item.modified + timedelta(seconds=1),
+                    "severity": "critical",
+                }
+            },
+            None,
+        )
+        db.session.commit()
+        row = PatchRequest.query.one()
+        assert row.deferred_until is None and row.version == 3
+        assert PatchEvent.query.filter_by(action="defer").count() == 1
+    assert NAME in session("admin")[0].get("/patches?state=pending").text
+    assert send("admin", "preapprove", 3).status_code == 403
+
+
+def test_upgrade_keeps_existing_approvals(app, people):
+    from alembic import command
+    from alembic.config import Config
+
+    from CCE.schema import MIGRATIONS, upgrade_database
+
+    _, send = people
+    assert send("owner").status_code == 302
+    assert send("admin", "approve").status_code == 302
+    with app.app_context():
+        cfg = Config()
+        cfg.set_main_option("script_location", str(MIGRATIONS))
+        with db.engine.begin() as conn:
+            cfg.attributes["connection"] = conn
+            command.downgrade(cfg, "0012")
+            conn.execute(text("UPDATE cve SET severity='critical'"))
+        upgrade_database()
+        row = PatchRequest.query.one()
+        assert (
+            row.state == "approved"
+            and not row.first_approver
+            and not row.deferred_until
+        )
+        assert PatchEvent.query.count() == 2
+    assert send("owner", "apply", 2).status_code == 302

@@ -14,7 +14,7 @@ from .security import stage_audit
 from .upload_processors import FORMATS
 
 compliance = Blueprint("compliance", __name__)
-FRAMEWORKS = ("KISA", "ISMS-P", "CIS", "CUSTOM")
+FRAMEWORKS = ("KISA", "ISMS-P", "ISO 27001", "CIS", "CUSTOM")
 VERDICTS = {"weak": "취약", "good": "양호", "review": "확인 필요"}
 
 

@@ -19,6 +19,12 @@
       <button id="btn-download-{{ kind }}" type="submit">{{ label }}</button>
     </form>
     {% endfor %}
+    {% if g.is_admin and (controls|selectattr('framework','in',['ISMS-P','ISO 27001'])|list) %}
+    <form class="report-export" method="post" action="{{ url_for('evidence.evidence_package',report_id=report.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">통제별 증적 ZIP</button>
+    </form>
+    {% endif %}
     <form class="csv-export" method="post" action="{{ url_for('reports.export_csv', report_id=report.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button id="btn-download-csv" type="submit">CSV 다운로드</button>

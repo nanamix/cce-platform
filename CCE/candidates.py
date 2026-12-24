@@ -1,7 +1,5 @@
 """Compare operator-entered releases with reviewed vendor notices locally."""
 
-import re
-
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 from sqlalchemy import and_
 
@@ -9,25 +7,17 @@ from .cve import IDENTIFIER, LEVELS
 from .models import CVE, AdvisoryRelease, AssetInfo, InstalledRelease, PatchRequest, db
 from .patches import authorize
 from .remediation import kst
+from .sbom import MAX_BYTES, MAX_COMPONENTS, normalize_product, preview
 from .security import stage_audit
 
 reviews = Blueprint("reviews", __name__)
-PRODUCT = re.compile(
-    r"([A-Za-z0-9][A-Za-z0-9_.-]{0,59}/[A-Za-z0-9][A-Za-z0-9_.-]{0,79})@([A-Za-z0-9][A-Za-z0-9_.+-]{0,57})"
-)
 
 
-def releases_from(text):
+def releases_from(text, limit=100):
     lines = text.strip().splitlines()
-    if not 1 <= len(lines) <= 100:
+    if not 1 <= len(lines) <= limit:
         raise ValueError
-    products = set()
-    for line in lines:
-        match = PRODUCT.fullmatch(line.strip())
-        if not match:
-            raise ValueError
-        products.add(match[1].lower() + "@" + match[2])
-    return products
+    return {normalize_product(line.strip()) for line in lines}
 
 
 @reviews.route("/releases", methods=["GET", "POST"])
@@ -60,21 +50,55 @@ def releases():
         if cve and not g.is_admin:
             abort(403)
         action = request.form.get("action")
-        if action not in ("add", "remove"):
+        if asset and action == "preview":
+            upload = request.files.get("sbom")
+            if not upload:
+                abort(400)
+            try:
+                label, products, skipped, duplicates = preview(
+                    upload.read(MAX_BYTES + 1)
+                )
+            except (ValueError, RecursionError):
+                return (
+                    "지원하는 SBOM JSON인지 확인하세요. 최대 2 MiB, 구성 요소 1,000개까지 허용합니다.",
+                    400,
+                )
+            existing = set(
+                db.session.scalars(
+                    db.select(InstalledRelease.product).filter_by(asset_id=asset.id)
+                )
+            )
+            additions = [p for p in products if p not in existing]
+            stage_audit(200, f"{asset.id}:preview:{label}:{len(additions)}")
+            db.session.commit()
+            return render_template(
+                "sbom_preview.html",
+                asset=asset,
+                label=label,
+                products=additions,
+                skipped=skipped,
+                duplicates=duplicates,
+                existing=len(products) - len(additions),
+            )
+        if action not in ("add", "remove") and not (asset and action == "merge"):
             abort(400)
         if cve and (
             request.form.get("revision") != cve.modified.isoformat()
             or (action == "add" and cve.severity == "rejected")
         ):
             return "CVE가 변경되었거나 철회되었습니다. 다시 조회하세요.", 409
+        limit = MAX_COMPONENTS if action == "merge" else 100
         try:
-            products = releases_from(request.form.get("products", ""))
+            products = releases_from(request.form.get("products", ""), limit)
         except ValueError:
             return (
-                "공급사/제품@버전 형식으로 한 줄에 하나씩 최대 100개를 입력하세요.",
+                f"공급사/제품@버전 형식으로 한 줄에 하나씩 최대 {limit}개를 입력하세요.",
                 400,
             )
-        existing = {r.product: r for r in query.filter(model.product.in_(products))}
+        if action == "merge":
+            existing = {r.product: r for r in query}
+        else:
+            existing = {r.product: r for r in query.filter(model.product.in_(products))}
         for product in products:
             row = existing.get(product)
             if action == "remove":
@@ -86,7 +110,8 @@ def releases():
                     db.session.add(row)
                 if cve:
                     row.revision = cve.modified
-        stage_audit(302, f"{cve_id or asset.id}:{action}:{len(products)}")
+        count = len(products - existing.keys()) if action == "merge" else len(products)
+        stage_audit(302, f"{cve_id or asset.id}:{action}:{count}")
         db.session.commit()
         return redirect(url_for("reviews.releases", **key))
     return render_template(

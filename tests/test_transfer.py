@@ -136,6 +136,7 @@ def original(tmp_path):
                     requester="Case",
                     active=True,
                     state="pending",
+                    deferred_until=now.date(),
                     reviewed_revision=now,
                     updated=now,
                 ),

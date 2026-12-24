@@ -182,11 +182,13 @@ def overview(day):
     return {
         "through": kst(sync.through) if sync else None,
         "critical": CVE.query.filter_by(severity="critical").count(),
-        "patches": dict(
-            db.session.query(PatchRequest.state, func.count())
-            .group_by(PatchRequest.state)
-            .all()
-        ),
+        "patches": {
+            "pending": PatchRequest.query.filter(PatchRequest.awaiting(day)).count(),
+            "applied": PatchRequest.query.filter_by(state="applied").count(),
+            "expired": PatchRequest.query.filter(
+                PatchRequest.deferred_until < day
+            ).count(),
+        },
         "failed": CVEAlert.query.filter_by(state="failed").count(),
         "last_month": previous_month(day),
         "reports": [

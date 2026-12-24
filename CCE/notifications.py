@@ -15,7 +15,7 @@ from flask.cli import with_appcontext
 from sqlalchemy import case, func
 
 from .database import write_lock
-from .models import AgentSchedule, Delivery, Finding, FindingEvent, db
+from .models import AgentSchedule, Delivery, Finding, FindingEvent, PatchRequest, db
 from .remediation import KST, now_utc, today
 from .security import audit_event
 
@@ -44,11 +44,15 @@ def digest(day):
     for row in AgentSchedule.query.yield_per(200):
         overdue += int(row.due <= now)
         expired += int(row.expires <= now)
-    if not any((due, late, sla_today, sla_late, repeated, overdue, expired)):
+    patch_expired = PatchRequest.query.filter(PatchRequest.deferred_until < day).count()
+    if not any(
+        (due, late, sla_today, sla_late, repeated, overdue, expired, patch_expired)
+    ):
         return None
     return (
         f"CCE · {day} KST\n오늘 기한 {due}건 · 기한 초과 {late}건 · 전일 재발 {repeated}건\n"
         f"SLA 오늘 마감 {sla_today}건 · SLA 초과 {sla_late}건\n"
+        f"패치 예외 만료 {patch_expired}건\n"
         f"점검 지연 {overdue}건 · 에이전트 키 만료 {expired}건"
     )
 

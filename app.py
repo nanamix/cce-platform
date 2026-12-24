@@ -36,6 +36,7 @@ from CCE.cve_alerts import notify_critical
 from CCE.database import check_ready, write_lock
 from CCE.db_config import guard_writer
 from CCE.downloads import HELD, RELEASES, download
+from CCE.evidence import evidence
 from CCE.findings import dashboard_data, findings
 from CCE.inventory import normalize_host
 from CCE.issues import patch_issue
@@ -129,6 +130,7 @@ def create_app(config=None):
     app.cli.add_command(notify)
     app.cli.add_command(revoke_agent)
     app.register_blueprint(compliance)
+    app.register_blueprint(evidence)
     app.register_blueprint(roles)
     app.cli.add_command(enroll_mfa)
     app.register_blueprint(reports)

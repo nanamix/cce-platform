@@ -13,12 +13,12 @@ from urllib.parse import urlencode
 import click
 from flask import Blueprint, abort, render_template, request
 from flask.cli import with_appcontext
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 
 from .cve_alerts import queue_changes
 from .database import check_ready, write_lock
-from .models import CVE, CVESync, db
+from .models import CVE, CVESync, PatchRequest, db
 from .remediation import kst, now_utc
 from .security import audit_event
 
@@ -162,7 +162,7 @@ def checkpoint():
 
 
 def apply_batch(rows, before):
-    raised, lowered = [], []
+    raised, lowered, revised = [], [], []
     current = {
         item.id: item
         for item in db.session.scalars(select(CVE).where(CVE.id.in_(list(rows))))
@@ -186,10 +186,28 @@ def apply_batch(rows, before):
             db.session.add(CVE(**values))
             added += 1
         elif any(getattr(previous, k) != v for k, v in values.items()):
+            revised.append(name)
             for key, value in values.items():
                 setattr(previous, key, value)
             updated += 1
     db.session.flush()
+    if revised:
+        # Do not carry exceptions or a partial decision across risk changes.
+        db.session.execute(
+            update(PatchRequest)
+            .where(
+                PatchRequest.cve_id.in_(revised),
+                PatchRequest.state == "pending",
+                PatchRequest.first_approver.is_not(None)
+                | PatchRequest.deferred_until.is_not(None),
+            )
+            .values(
+                first_approver=None,
+                deferred_until=None,
+                version=PatchRequest.version + 1,
+                updated=now_utc(),
+            )
+        )
     queue_changes(raised, lowered)
     return added, updated
 

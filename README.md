@@ -6,7 +6,7 @@
 
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0012로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0013으로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -64,7 +64,11 @@ Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Conne
 
 ## 컴플라이언스 기준 관리
 
-관리자가 **점검 기준 관리 → 통제 연결**에서 KISA, ISMS-P, CIS 또는 CUSTOM을 선택하고, 직접 검토한 체계 버전·통제 번호·통제명과 XML 코드를 연결합니다. 같은 통제에 여러 코드를 연결할 수 있습니다. 공식 매핑이나 인증 판정은 제공하지 않습니다.
+관리자가 **점검 기준 관리 → 통제 연결**에서 KISA, ISMS-P, ISO 27001, CIS 또는 CUSTOM을 선택하고, 직접 검토한 체계 버전·통제 번호·통제명과 XML 코드를 연결합니다. 같은 통제에 여러 코드를 연결할 수 있습니다. 공식 매핑이나 인증 판정은 제공하지 않습니다.
+
+ISMS-P 또는 ISO 27001 연결을 확정한 뒤 등록한 보고서는 관리자가 **통제별 증적 ZIP**을 내려받을 수 있습니다. 체계와 버전, 통제 번호 및 판정은 `index.xlsx`에서, 항목별 결과 건수와 누락 여부는 `controls/` 아래 JSON에서 확인하세요. 통제별 파일명은 순번으로 생성합니다. 보고서별 최대 1,000개 통제를 지원합니다.
+
+`manifest.json`에는 보고서·자산·기준 ID, 기준 버전, 매핑 확정 시각, 점검·업로드·생성 시각(KST), 판정 규칙과 각 파일의 SHA-256이 있습니다. 실제 점검 시각을 기록하지 않은 경우 `null`입니다. 해시는 압축 해제 후 파일을 대조하는 용도입니다. 발급 주체를 증명하는 전자서명은 포함하지 않습니다.
 
 1. 초안에서 연결을 추가하거나 해제합니다. 예를 들어 CUSTOM 2026의 A.1에 Linux 코드 U-01과 U-02를 연결합니다.
 2. **연결 확정**을 누르면 이 버전의 연결은 고정됩니다. 수정하려면 새 점검 기준 버전을 만드세요. 확정 전 등록한 보고서는 그대로 유지됩니다.
@@ -80,9 +84,9 @@ Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Conne
 
 [CVE 정보와 증분 갱신](CVE.md)에서 NVD 변경분 수집, CVSS 심각도 및 KEV 등재 여부 조회와 반복 실행을 설정할 수 있습니다.
 
-[자산별 패치 후보와 외부 이슈](PRIORITY.md)에서 설치 제품과 공급사 공지의 영향 버전을 대조하고 KEV·심각도 기준의 우선순위를 확인합니다. 승인된 요청은 운영자가 Jira Cloud와 GitHub Issues로 보낼 수 있습니다.
+**자산 관리 → 설치 제품**에서 [CycloneDX·SPDX JSON](PRIORITY.md)을 검토한 뒤 제품을 일괄 등록할 수 있습니다. [자산별 패치 후보와 외부 이슈](PRIORITY.md)에서 설치 제품과 공급사 공지의 영향 버전을 대조하고 KEV·심각도 기준의 우선순위를 확인합니다. 승인된 요청은 운영자가 Jira Cloud와 GitHub Issues로 보낼 수 있습니다.
 
-[CVE 조치 이력과 패치 승인](PATCHES.md)에서 자산별 요청, 독립 승인, 적용 결과와 최종 검증을 관리합니다. 신규 긴급 CVE 알림은 채널을 선택해 별도로 실행합니다.
+[CVE 조치 이력과 패치 승인](PATCHES.md)에서 자산별 요청, P1 이중 승인, P2~P4 예외 만료, 적용 결과와 최종 검증을 관리합니다. 신규 긴급 CVE 알림은 채널을 선택해 별도로 실행합니다.
 
 [백업과 복원](BACKUP.md)에서 DB와 XML의 암호화 백업, 주기 실행, 무결성 검증 및 복구 절차를 확인하세요.
 

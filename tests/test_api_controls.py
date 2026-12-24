@@ -200,3 +200,81 @@ def test_api_roles_and_pagination(app, client, admin):
     own = send(alice, csrf, ("U-02", "Good"))
     assert "asset_id" not in alice.get(own.location).json
     assert alice.get(REPORTS).json["total"] == 1
+
+
+def test_control_evidence_zip(app, client, admin):
+    import json
+    from hashlib import sha256
+    from zipfile import ZipFile
+
+    old = send(client, admin, ("U-01", "Good")).json["id"]
+    assert (
+        client.post(f"/reports/{old}/evidence", data={"csrf_token": admin}).status_code
+        == 409
+    )
+    for framework, item in (
+        ("ISMS-P", "U-01"),
+        ("ISMS-P", "U-02"),
+        ("ISO 27001", "U-03"),
+        ("CUSTOM", "U-04"),
+    ):
+        assert (
+            client.post(
+                CONTROLS,
+                data={
+                    "csrf_token": admin,
+                    **MAPPING,
+                    "framework": framework,
+                    "item_id": item,
+                },
+            ).status_code
+            == 302
+        )
+    assert (
+        client.post(
+            CONTROLS, data={"csrf_token": admin, "action": "publish"}
+        ).status_code
+        == 302
+    )
+    rid = send(client, admin, ("U-01", "Good"), ("U-03", "Weak")).json["id"]
+    path = f"/reports/{rid}/evidence"
+    assert "통제별 증적 ZIP" in client.get(f"/file_detail?file_id={rid}").text
+    assert client.post(path).status_code == 400
+    for name in ("alice", "reviewer"):
+        other = app.test_client()
+        csrf = login(other, name)
+        assert other.post(path, data={"csrf_token": csrf}).status_code == 403
+    response = client.post(path, data={"csrf_token": admin})
+    assert response.status_code == 200 and response.mimetype == "application/zip"
+    assert response.headers["Cache-Control"] == "no-store"
+    with ZipFile(BytesIO(response.data)) as z:
+        manifest = json.loads(z.read("manifest.json"))
+        assert manifest["control_count"] == 2 and manifest["report_id"] == rid
+        assert set(z.namelist()) == {
+            "manifest.json",
+            "index.xlsx",
+            "controls/0001.json",
+            "controls/0002.json",
+        }
+        for key, digest in manifest["sha256"].items():
+            assert sha256(z.read(key)).hexdigest() == digest
+        raw = b"".join(z.read(name) for name in z.namelist() if name.endswith(".json"))
+        assert all(
+            s not in raw for s in (b"private-", b"192.0.2.1", b"CUSTOM", b"admin")
+        )
+        rows = [json.loads(z.read(f"controls/{i:04d}.json")) for i in (1, 2)]
+        assert {r["framework"]: r["verdict"] for r in rows} == {
+            "ISMS-P": "review",
+            "ISO 27001": "weak",
+        }
+        assert any(item["missing"] for r in rows for item in r["items"])
+        book = load_workbook(BytesIO(z.read("index.xlsx")))
+        assert book.active["D2"].data_type == "s" and book.active["D2"].value == "=1+2"
+        book.close()
+    with app.app_context():
+        assert (
+            AuditEvent.query.filter_by(action="evidence_package", status=200)
+            .one()
+            .target
+            == f"{rid}:2"
+        )

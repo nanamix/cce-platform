@@ -17,6 +17,19 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if cve %}<input type="hidden" name="revision" value="{{ cve.modified.isoformat() }}">{% endif %}
   {% endmacro %}
+  {% if asset and editable %}
+    <article>
+      <h3>SBOM에서 설치 제품 가져오기</h3>
+      <form action="{{ target }}" method="post" enctype="multipart/form-data">
+        {{ fields() }}
+        <label>CycloneDX 1.4–1.7 또는 SPDX 2.2–2.3 JSON
+          <input type="file" name="sbom" accept=".json,application/json" required>
+        </label>
+        <small>최대 2 MiB · 구성 요소 1,000개 · 파일 원문을 보관하지 않습니다.</small>
+        <button name="action" value="preview">변경 내용 미리보기</button>
+      </form>
+    </article>
+  {% endif %}
   {% if editable and (not cve or cve.severity!='rejected') %}
     <article>
       <form action="{{ target }}" method="post">
