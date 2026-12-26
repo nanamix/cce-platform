@@ -6,6 +6,7 @@
 
 ### 추가
 
+- [사용자 가이드](docs/USER_GUIDE.md)에 Linux 점검 결과 등록부터 재점검 승인까지의 실습을, [개발자 가이드](docs/DEVELOPER_GUIDE.md)에 로컬 실행과 변경 범위별 검증 절차를 추가했습니다.
 - [보고서 저장소](infra/README.md#보고서-저장소)에 S3를 추가했습니다. ECS와 EKS 모두 EFS가 기본입니다. S3 선택 시 업로드, 백업 검증, 키 교체와 보존 기간 정리에 같은 버킷을 사용합니다.
 - [Savings Plans](FINOPS.md#savings-plans)의 이용률·충당률, 목표 대비 전환 비율과 Compute 구매 권고를 Rust 보고서에 표시합니다.
 

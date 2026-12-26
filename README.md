@@ -6,6 +6,11 @@
 
 CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector[^collector]에서 수행합니다.
 
+| 하려는 작업 | 시작할 문서 |
+|---|---|
+| 첫 XML 등록, 담당자 배정, 재점검 승인, 운영·비용 보고서 확인 | [사용자 가이드](docs/USER_GUIDE.md) |
+| 로컬 환경 구성, 코드 탐색, 기능 변경과 테스트 | [개발자 가이드](docs/DEVELOPER_GUIDE.md) |
+
 [운영 가이드](OPERATORS.md)는 조직·부서별 접근 제어, 통합 검색, 감사 로그와 Prometheus·Grafana 연동을 설명합니다.
 
 [AWS 배포 구성](infra/README.md)은 ECS Fargate[^ecs]와 EKS[^eks]를 지원합니다. EKS는 관리형 노드 그룹을 기본으로 사용하며 `eks.mode = "auto"`를 지정하면 Auto Mode를 사용합니다.
