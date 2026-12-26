@@ -2,13 +2,13 @@
 
 [![CCE checks](https://github.com/nanamix/cce-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/nanamix/cce-platform/actions/workflows/ci.yml)
 
-[애플리케이션 화면](#애플리케이션-화면) · [아키텍처](#아키텍처) · [시작하기](#시작하기) · [변경 이력](CHANGELOG.md) · [보안 운영](SECURITY.md) · [배포](DEPLOYMENT.md) · [CCE Ops](CCE-OPS.md) · [FinOps](FINOPS.md)
+[애플리케이션 화면](#애플리케이션-화면) · [아키텍처](#아키텍처) · [시작하기](#시작하기) · [용어 각주](#용어-각주) · [변경 이력](CHANGELOG.md) · [보안 운영](SECURITY.md) · [배포](DEPLOYMENT.md) · [CCE Ops](CCE-OPS.md) · [FinOps](FINOPS.md)
 
-CCE Platform은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector에서 수행합니다.
+CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector[^collector]에서 수행합니다.
 
 [운영 가이드](OPERATORS.md)는 조직·부서별 접근 제어, 통합 검색, 감사 로그와 Prometheus·Grafana 연동을 설명합니다.
 
-[AWS 배포 구성](infra/README.md)은 ECS Fargate와 EKS를 지원합니다. EKS는 관리형 노드 그룹을 기본으로 사용하며 `eks.mode = "auto"`를 지정하면 Auto Mode를 사용합니다.
+[AWS 배포 구성](infra/README.md)은 ECS Fargate[^ecs]와 EKS[^eks]를 지원합니다. EKS는 관리형 노드 그룹을 기본으로 사용하며 `eks.mode = "auto"`를 지정하면 Auto Mode를 사용합니다.
 
 ## 애플리케이션 화면
 
@@ -16,7 +16,7 @@ CCE Platform은 서버·컨테이너·데이터베이스의 보안 점검 결과
 
 ### 보안 대시보드
 
-담당자가 정한 조치 예정일과 위험도별 SLA 기한을 구분합니다. 예시에서 예정일을 넘긴 조치는 4건이고 SLA를 위반한 조치는 1건입니다. 각 항목을 선택하면 해당 조치 목록이 열립니다.
+담당자가 정한 조치 예정일과 위험도별 SLA[^sla] 기한을 구분합니다. 예시에서 예정일을 넘긴 조치는 4건이고 SLA를 위반한 조치는 1건입니다. 각 항목을 선택하면 해당 조치 목록이 열립니다.
 
 ![웹 대시보드의 미완료 조치, 기한 초과, 재점검 대기, 위험도별 현황과 패치 승인 대기 건수](docs/screenshots/dashboard.png)
 
@@ -31,7 +31,7 @@ CCE Platform은 서버·컨테이너·데이터베이스의 보안 점검 결과
 
 ### 보안 운영과 AWS 배포
 
-내부 ALB에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. RDS PostgreSQL은 점검·조치 이력을 저장하고 EFS는 암호화된 보고서를 보관합니다. Rust 앱은 내보낸 지표 파일을 읽습니다.
+내부 ALB[^alb]에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. RDS PostgreSQL[^rds]은 점검·조치 이력을 저장하고 EFS[^efs]는 암호화된 보고서를 보관합니다. Rust 앱은 내보낸 지표 파일을 읽습니다.
 
 ![CCE의 AWS 사설망 웹 서비스와 운영 지표 처리 경로](docs/architecture/platform.png)
 
@@ -39,7 +39,7 @@ CCE Platform은 서버·컨테이너·데이터베이스의 보안 점검 결과
 
 ### 멀티클라우드 FinOps
 
-AWS와 GCP의 Collector가 각 환경의 권한으로 사용률과 선택한 청구 데이터를 조회합니다. Rust 앱은 집계된 JSON을 읽고, 비용 귀속 범위와 지표가 관측된 시간을 함께 표시합니다.
+AWS와 GCP의 Collector가 각 환경의 권한으로 사용률과 선택한 청구 데이터를 조회합니다. Rust 앱은 집계된 JSON을 읽고, 비용 귀속 범위[^scope]와 지표가 관측된 시간을 함께 표시합니다.
 
 ![Amazon ECS와 Google Cloud Run·GKE에서 Collector를 거쳐 Rust 로컬 보고서로 이어지는 흐름](docs/architecture/finops.png)
 
@@ -51,7 +51,7 @@ AWS와 GCP의 Collector가 각 환경의 권한으로 사용률과 선택한 청
 
 [AWS Security Hub 연동](CCE-OPS.md#aws-security-hub-연동)을 활성화하면 지정 계정·리전의 심각도별 집계 4개를 추가합니다. AWS 조회는 서버 CLI에서만 실행합니다.
 
-[FinOps 분석](FINOPS.md)은 AWS ECS, Cloud Run, GKE의 주간 비용 변동과 CPU·메모리 사용률을 평가합니다. Collector가 생성한 집계 파일만 Rust 앱에 전달합니다.
+[FinOps 분석](FINOPS.md)[^finops]은 Amazon ECS, Cloud Run, GKE[^gke]의 주간 비용 변동과 CPU·메모리 사용률의 P95[^p95]를 평가합니다. Collector가 생성한 집계 파일만 Rust 앱에 전달합니다.
 
 ```sh
 # 서버와 자격증명 없이 합성 데이터로 시작
@@ -84,13 +84,13 @@ op run --env-file "$HOME/.config/cce-platform/runtime.env" -- python run.py
 
 ## 통합 로그인
 
-Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Connect를 지원합니다. [공급자 등록과 운영 가이드](SSO.md)를 따라 HTTPS 주소와 사용할 앱을 설정하세요. 기본값은 모두 비활성입니다.
+Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Connect[^oidc]를 지원합니다. [공급자 등록과 운영 가이드](SSO.md)를 따라 HTTPS 주소와 사용할 앱을 설정하세요. 기본값은 모두 비활성입니다.
 
-기존 계정으로 로그인한 뒤 **내 SSO 연결 → 연결하기**를 선택합니다. 외부 인증 후 CCE 비밀번호와 필요한 인증기 코드로 연결을 확정합니다. 이후 해당 공급자로 로그인할 수 있습니다. CCE 권한과 추가 인증 정책은 유지됩니다.
+기존 계정으로 로그인한 뒤 **내 SSO 연결 → 연결하기**[^sso]를 선택합니다. 외부 인증 후 CCE 비밀번호와 필요한 인증기 코드로 연결을 확정합니다. 이후 해당 공급자로 로그인할 수 있습니다. CCE 권한과 추가 인증 정책은 유지됩니다.
 
 ## 접근 권한과 인증
 
-운영용 `wsgi:production_app()`에는 독립적인 `CCE_MFA_KEY`가 필요합니다. 업그레이드 시 **관리자 인증기를 먼저 등록한 후 서비스를 시작하세요.** [운영 절차](SECURITY.md)에 등록과 복구, 보고서 키 교체 방법이 있습니다. 로컬에서도 `CCE_REQUIRE_MFA=1`로 같은 정책을 적용할 수 있습니다. 이미 인증기를 등록한 계정은 로컬에서도 코드를 입력해야 합니다.
+운영용 `wsgi:production_app()`에는 다중 인증(MFA)[^mfa]을 위한 독립적인 `CCE_MFA_KEY`가 필요합니다. 업그레이드 시 **관리자 인증기를 먼저 등록한 후 서비스를 시작하세요.** [운영 절차](SECURITY.md)에 등록과 복구, 보고서 키 교체 방법이 있습니다. 로컬에서도 `CCE_REQUIRE_MFA=1`로 같은 정책을 적용할 수 있습니다. 이미 인증기를 등록한 계정은 로컬에서도 코드를 입력해야 합니다.
 
 | 역할 | 보고서 조회·내보내기 | 조치 및 관리 | 운영 MFA |
 |---|---|---|---|
@@ -139,11 +139,11 @@ ISMS-P 또는 ISO 27001 연결을 확정한 뒤 등록한 보고서는 관리자
 
 ## 정기 점검과 일일 알림
 
-[CVE 정보와 증분 갱신](CVE.md)에서 NVD 변경분 수집, CVSS 심각도 및 KEV 등재 여부 조회와 반복 실행을 설정할 수 있습니다.
+[CVE 정보와 증분 갱신](CVE.md)[^cve]에서 NVD[^nvd] 변경분을 주기적으로 가져오도록 설정할 수 있습니다. CVSS[^cvss] 심각도와 KEV[^kev] 등재 여부를 함께 확인합니다.
 
-**자산 관리 → 설치 제품**에서 [CycloneDX·SPDX JSON](PRIORITY.md)을 검토한 뒤 제품을 일괄 등록할 수 있습니다. [자산별 패치 후보와 외부 이슈](PRIORITY.md)에서 설치 제품과 공급사 공지의 영향 버전을 대조하고 KEV·심각도 기준의 우선순위를 확인합니다. 승인된 요청은 운영자가 Jira Cloud와 GitHub Issues로 보낼 수 있습니다.
+**자산 관리 → 설치 제품**에서 [CycloneDX·SPDX 형식의 SBOM](PRIORITY.md)[^sbom]을 검토한 뒤 제품을 일괄 등록할 수 있습니다. [자산별 패치 후보와 외부 이슈](PRIORITY.md)에서 설치 제품과 공급사 공지의 영향 버전을 대조하고 KEV·심각도 기준의 우선순위를 확인합니다. 승인된 요청은 운영자가 Jira Cloud와 GitHub Issues로 보낼 수 있습니다.
 
-[CVE 조치 이력과 패치 승인](PATCHES.md)에서 자산별 요청, P1 이중 승인, P2~P4 예외 만료, 적용 결과와 최종 검증을 관리합니다. 신규 긴급 CVE 알림은 채널을 선택해 별도로 실행합니다.
+[CVE 조치 이력과 패치 승인](PATCHES.md)에서 자산별 요청, P1 이중 승인, P2~P4 예외 만료[^priority], 적용 결과와 최종 검증을 관리합니다. 신규 긴급 CVE 알림은 채널을 선택해 별도로 실행합니다.
 
 [백업과 복원](BACKUP.md)에서 DB와 XML의 암호화 백업, 주기 실행, 무결성 검증 및 복구 절차를 확인하세요.
 
@@ -202,3 +202,29 @@ TEST_CCE_OPS=1 python -m pytest -q -W error tests/test_ops.py
 [기존 CCE 프로젝트](https://github.com/leeyj/CCE)와 [nanamix/CCE의 보안 개선 버전](https://github.com/nanamix/CCE/commit/42bba70bcd52bfca42ed6f73460d66025fd27f15)을 기반으로 독립적인 Git 이력에서 개발합니다. 기존 점검 자료, DB, 점검 스크립트 ZIP과 과거 커밋은 포함하지 않습니다.
 
 운영 설정과 복구 절차는 [보안 운영 안내](SECURITY.md)를 참고하세요.
+
+## 용어 각주
+
+아래 설명은 CCE에서 각 용어를 사용하는 범위를 기준으로 합니다.
+
+[^cce]: **CCE Platform**은 점검 결과와 조치 이력을 관리하는 웹 서비스입니다. **CCE Ops**는 내보낸 집계 파일을 분석하는 Rust 앱입니다.
+[^collector]: **Collector**는 지정한 환경에서 점검 결과나 지표를 가져오는 프로그램입니다. FinOps Collector는 클라우드별 권한으로 사용률과 비용을 조회합니다.
+[^ecs]: **Amazon Elastic Container Service**는 컨테이너를 태스크 단위로 실행합니다. 이 프로젝트는 Fargate를 사용해 실행 호스트를 AWS에 맡깁니다.
+[^eks]: **Amazon Elastic Kubernetes Service**는 AWS의 관리형 Kubernetes 서비스입니다. [노드 운영 방식](infra/README.md#실행-환경-선택)은 관리형 노드 그룹과 Auto Mode 중에서 선택합니다.
+[^sla]: **Service Level Agreement**는 서비스 수준 협약입니다. CCE에서는 [위험도별 조치 기한](MONTHLY.md)을 계산하는 기준입니다. 담당자가 지정한 예정일과 따로 추적합니다.
+[^alb]: **Application Load Balancer**는 승인된 네트워크에서 들어오는 웹 요청을 애플리케이션으로 전달합니다.
+[^rds]: **Amazon Relational Database Service**는 관리형 관계형 데이터베이스 서비스입니다. AWS 배포 구성에서는 PostgreSQL을 사용합니다.
+[^efs]: **Amazon Elastic File System**은 여러 태스크나 Pod에서 같은 보고서 파일을 읽을 수 있도록 연결하는 공유 파일 시스템입니다.
+[^scope]: **비용 귀속 범위**는 집계에 포함한 청구 항목의 범위입니다. 여러 서비스가 하나의 태그를 공유하면 해당 태그의 합계에는 다른 서비스의 비용도 포함됩니다.
+[^finops]: **FinOps**는 운영·개발·재무 담당자가 사용량과 비용을 함께 살펴 리소스 변경을 결정하는 방식입니다. CCE Ops는 주간 비용과 사용률을 함께 표시합니다.
+[^gke]: **Google Kubernetes Engine**은 Google Cloud의 관리형 Kubernetes 서비스입니다. CCE Ops는 GKE 네임스페이스 또는 Cloud Run 서비스 단위로 분석합니다.
+[^p95]: **95번째 백분위수**입니다. 관측값을 낮은 순서로 정렬했을 때 약 95%가 이 값 이하입니다. 관측 시간이 부족하면 해당 기간의 부하를 대표하는지 확인해야 합니다.
+[^oidc]: **OpenID Connect**는 외부 인증 공급자가 확인한 사용자 신원을 애플리케이션에 전달하는 인증 표준입니다.
+[^sso]: **Single Sign-On**은 하나의 인증 계정으로 여러 서비스에 로그인하는 방식입니다. CCE 내부 권한은 연결한 계정의 역할을 따릅니다.
+[^mfa]: **Multi-Factor Authentication**은 두 가지 이상의 인증 요소를 요구합니다. CCE는 계정 비밀번호와 인증기 코드를 사용합니다.
+[^cve]: **Common Vulnerabilities and Exposures**는 공개된 취약점을 공통 식별자로 구분합니다. 같은 취약점도 설치 버전에 따라 자산별 영향이 다를 수 있습니다.
+[^nvd]: **National Vulnerability Database**는 미국 NIST가 운영하는 취약점 데이터베이스입니다. CCE는 변경된 항목을 가져와 저장된 정보를 갱신합니다.
+[^cvss]: **Common Vulnerability Scoring System**은 취약점의 기술적 심각도를 점수로 표현합니다.
+[^kev]: **Known Exploited Vulnerabilities**는 실제 악용 사례가 확인된 취약점을 미국 CISA가 정리한 목록입니다.
+[^sbom]: **Software Bill of Materials**는 제품에 포함된 소프트웨어 구성요소와 버전을 기록한 명세서입니다. CCE는 CycloneDX와 SPDX의 JSON 형식을 지원합니다.
+[^priority]: **P1~P4**는 [패치 검토 우선순위](PRIORITY.md)입니다. KEV 등재 또는 긴급 항목은 P1, 높음 또는 미평가는 P2, 중간은 P3, 낮음 또는 없음은 P4입니다.

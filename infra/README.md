@@ -18,6 +18,8 @@
 
 저장소 루트에서 Terraform, Helm, Python 3, Docker로 실행한다. 최초 초기화에는 잠금 파일에 기록된 AWS provider 다운로드가 필요하다.
 
+AWS provider 버전을 변경한 뒤에는 `terraform -chdir=infra/aws providers lock -platform=linux_amd64 -platform=darwin_arm64`를 실행한다. GitHub Actions의 Linux AMD64와 개발 장비의 macOS ARM64 패키지가 모두 HashiCorp 서명으로 검증됐는지 확인하고 `.terraform.lock.hcl` 변경을 함께 커밋한다. CI는 잠금 파일을 읽기 전용으로 사용한다.
+
 ```bash
 set -o pipefail
 terraform -chdir=infra/aws fmt -check -recursive
