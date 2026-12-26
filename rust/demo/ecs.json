@@ -1,0 +1,9 @@
+{
+  "schema":"cce-finops/1","platform":"ecs","end_exclusive":"2026-12-20",
+  "ecs":{"launch":"FARGATE","desired":4,"running":4,"spot_configured":true},
+  "scope":"tag",
+  "cost":{"currency":"USD","estimated":true,"daily_micro":[29000000,30000000,32000000,29000000,30000000,30000000,30000000,30000000,32000000,31000000,33000000,36000000,42000000,41000000]},
+  "cpu":{"hours":168,"p95_bp":2210,"peak_bp":5200},
+  "memory":{"hours":168,"p95_bp":4370,"peak_bp":6125},
+  "optimizer":{"finding":"Overprovisioned","current_cpu_units":1024,"current_memory_mib":2048,"cpu_units":512,"memory_mib":2048,"monthly_savings_cents":4835,"refreshed":"2026-12-19"}
+}

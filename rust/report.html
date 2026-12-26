@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>CCE 운영 점검 · {period}</title>
+<style>{css}</style>
+</head>
+<body>
+<header><div><b>CCE</b> <span>운영 점검</span></div><small>{period}</small></header>
+<main>
+<section>
+<div class="summary">
+<h1>우선순위별 지표</h1>
+<div class="counts"><div>즉시 확인<strong>{blocked}</strong></div><div>검토<strong>{review}</strong></div></div>
+<p>등록 자산 {assets}대 · 미완료 조치 {active}건</p>
+</div>
+<div class="sla">
+<h2>미완료 조치의 SLA 기한 <small>단위 · 건</small></h2>
+{bars}
+</div>
+</section>
+<article>
+<input type="checkbox" id="focus"><label for="focus">참고 지표 숨기기</label>
+<h2>운영 지표와 확인 순서</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="운영 지표 상세">
+<table>
+<thead><tr><th>우선순위</th><th>지표</th><th>집계값</th><th>증감</th><th>확인 방법</th></tr></thead>
+<tbody>{body}</tbody>
+</table>
+<p class="empty">즉시 확인하거나 검토할 지표가 없습니다.</p>
+</div>
+</article>
+<footer>한 조치가 여러 지표에 포함될 수 있습니다. 증감은 두 시점의 순변화이며 완료 건수와 다릅니다. 비교값이 없거나 시각인 경우 — 로 표시합니다.</footer>
+</main>
+</body>
+</html>

@@ -10,7 +10,7 @@
     <p class="cve-range"><span>수정일 기준 <time>{{ kst(state.since) }}</time> ~ <time>{{ kst(state.through) }}</time></span><span>마지막 성공 <time>{{ kst(state.completed) }}</time></span>
     {% if stale %}<strong class="late">24시간 이상 갱신되지 않았습니다.</strong>{% endif %}</p>
   {% else %}
-    <p>아직 동기화한 CVE 정보가 없습니다. 운영자가 <code>cve-sync</code>를 실행하면 표시됩니다.</p>
+    <p>아직 동기화된 CVE 데이터가 없습니다. 운영 환경에서 <code>cve-sync</code>를 실행한 후 최종 동기화 시각을 확인하세요.</p>
   {% endif %}
   <form class="filters" action="{{ url_for('catalog.list_cves') }}" method="get">
     <label>CVE 번호<input name="id" value="{{ name }}" placeholder="CVE-YYYY-NNNN" maxlength="36"></label>

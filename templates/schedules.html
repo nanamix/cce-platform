@@ -3,6 +3,7 @@
     <div><small>{{ kst(now) }} · 한국 시간</small><h2>정기 점검·알림</h2></div>
     <button data-url="{{ url_for('findings.dashboard') }}">대시보드 →</button>
   </div>
+  {% if not alert %}
   <article>
     <h3>에이전트 점검 일정</h3>
     <p>최초 등록 또는 마지막 점검 시각부터 다음 기한을 계산합니다. 수동 업로드는 일정에 반영하지 않습니다.</p>
@@ -30,16 +31,31 @@
       {% else %}<tr><td colspan="5">발송 이력이 없습니다.</td></tr>{% endfor %}</tbody>
     </table></div>
   </article>
+  {% endif %}
   <article>
-    <h3>긴급 CVE 알림 · 최근 20건</h3>
+    <div class="work-head">
+      <h3>긴급 CVE 알림{{ ' 전송 실패' if alert }} · {{ critical_alerts.total }}건</h3>
+      {% if alert %}
+        <button data-url="{{ url_for('findings.schedules') }}">전체 알림 보기</button>
+      {% else %}
+        <button data-url="{{ url_for('findings.schedules', alert='failed') }}">전송 실패만 보기</button>
+      {% endif %}
+    </div>
     <div class="queue"><table>
       <thead><tr><th>CVE 번호</th><th>채널</th><th>전송 상태</th><th>시도</th><th>최근 갱신</th></tr></thead>
-      <tbody>{% for item in critical_alerts %}
+      <tbody>{% for item in critical_alerts.items %}
         <tr><td><button data-url="{{ url_for('catalog.list_cves', id=item.cve_id) }}">{{ item.cve_id }}</button></td>
           <td>{{ item.channel }}</td>
           <td>{{ {'pending':'대기','sending':'전송 중','sent':'전송 접수','failed':'실패','withdrawn':'철회'}[item.state] }}</td>
           <td>{{ item.attempts }}회</td><td>{{ kst(item.updated) }}</td></tr>
-      {% else %}<tr><td colspan="5">긴급 CVE 알림이 없습니다.</td></tr>{% endfor %}</tbody>
+      {% else %}<tr><td colspan="5">표시할 긴급 CVE 알림이 없습니다.</td></tr>{% endfor %}</tbody>
     </table></div>
+    {% if critical_alerts.pages > 1 or critical_alerts.has_prev %}
+      <div class="pagination">
+        {% if critical_alerts.has_prev %}<a href="{{ url_for('findings.schedules', alert=alert, page=critical_alerts.prev_num) }}">이전</a>{% endif %}
+        {{ critical_alerts.page }} / {{ critical_alerts.pages }}
+        {% if critical_alerts.has_next %}<a href="{{ url_for('findings.schedules', alert=alert, page=critical_alerts.next_num) }}">다음</a>{% endif %}
+      </div>
+    {% endif %}
   </article>
 </section>

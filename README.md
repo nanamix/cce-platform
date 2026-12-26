@@ -2,13 +2,68 @@
 
 [![CCE checks](https://github.com/nanamix/cce-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/nanamix/cce-platform/actions/workflows/ci.yml)
 
-서버·컨테이너·DB 점검 XML을 등록하고 기준 버전별 결과와 자산 이력을 조회하고 취약 항목의 조치와 재점검을 관리하는 Flask 애플리케이션입니다. 수집 스크립트를 실행하거나 실제 시스템을 검사하는 기능은 포함하지 않습니다.
+[애플리케이션 화면](#애플리케이션-화면) · [아키텍처](#아키텍처) · [시작하기](#시작하기) · [변경 이력](CHANGELOG.md) · [보안 운영](SECURITY.md) · [배포](DEPLOYMENT.md) · [CCE Ops](CCE-OPS.md) · [FinOps](FINOPS.md)
 
-[조직·부서별 운영, 통합 검색, 감사 로그와 Prometheus·Grafana](OPERATORS.md)의 설정 및 검증 방법을 확인하세요.
+CCE Platform은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector에서 수행합니다.
+
+[운영 가이드](OPERATORS.md)는 조직·부서별 접근 제어, 통합 검색, 감사 로그와 Prometheus·Grafana 연동을 설명합니다.
+
+[AWS 배포 구성](infra/README.md)은 ECS Fargate와 EKS를 지원합니다. EKS는 관리형 노드 그룹을 기본으로 사용하며 `eks.mode = "auto"`를 지정하면 Auto Mode를 사용합니다.
+
+## 애플리케이션 화면
+
+웹 대시보드에서 기한을 넘긴 조치를 찾고, Rust 앱에서 이전 점검과 비교하거나 클라우드 비용을 분석합니다. 아래 화면은 각 기능을 별도의 합성 데이터로 실행해 캡처했습니다.
+
+### 보안 대시보드
+
+담당자가 정한 조치 예정일과 위험도별 SLA 기한을 구분합니다. 예시에서 예정일을 넘긴 조치는 4건이고 SLA를 위반한 조치는 1건입니다. 각 항목을 선택하면 해당 조치 목록이 열립니다.
+
+![웹 대시보드의 미완료 조치, 기한 초과, 재점검 대기, 위험도별 현황과 패치 승인 대기 건수](docs/screenshots/dashboard.png)
+
+### Rust 운영 보고서
+
+| [운영 점검 보고서 확대](docs/screenshots/operations.png) | [ECS FinOps 보고서 확대](docs/screenshots/finops.png) |
+|---|---|
+| [![SLA 초과와 긴급 미완료를 먼저 표시하는 CCE Ops 보고서](docs/screenshots/operations.png)](docs/screenshots/operations.png) | [![ECS 비용 할당 태그별 주간 비용과 서비스 CPU·메모리 사용률을 보여 주는 보고서](docs/screenshots/finops.png)](docs/screenshots/finops.png) |
+| 두 시점의 증감과 우선순위를 비교합니다. 화면에서는 참고 지표를 숨겼습니다. | 최근 7일과 직전 7일의 비용을 비교합니다. 예상 절감액은 Compute Optimizer의 권고값입니다. |
+
+## 아키텍처
+
+### 보안 운영과 AWS 배포
+
+내부 ALB에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. RDS PostgreSQL은 점검·조치 이력을 저장하고 EFS는 암호화된 보고서를 보관합니다. Rust 앱은 내보낸 지표 파일을 읽습니다.
+
+![CCE의 AWS 사설망 웹 서비스와 운영 지표 처리 경로](docs/architecture/platform.png)
+
+[보안 운영 Draw.io 원본](docs/architecture/platform.drawio) · [구성요소별 책임과 신뢰 경계](docs/architecture/README.md)
+
+### 멀티클라우드 FinOps
+
+AWS와 GCP의 Collector가 각 환경의 권한으로 사용률과 선택한 청구 데이터를 조회합니다. Rust 앱은 집계된 JSON을 읽고, 비용 귀속 범위와 지표가 관측된 시간을 함께 표시합니다.
+
+![Amazon ECS와 Google Cloud Run·GKE에서 Collector를 거쳐 Rust 로컬 보고서로 이어지는 흐름](docs/architecture/finops.png)
+
+[FinOps Draw.io 원본](docs/architecture/finops.drawio) · [비용 귀속 기준과 실행 방법](FINOPS.md)
+
+## Rust 운영 앱 · CCE Ops
+
+[CCE Ops](CCE-OPS.md)는 운영 지표 15개를 로컬에서 분석합니다. SLA 기한과 담당자 조치 예정일을 구분하고, 긴급 미조치 항목과 알림 전송 실패를 우선 표시합니다. 승인과 증적 관리는 웹 애플리케이션에서 수행합니다.
+
+[AWS Security Hub 연동](CCE-OPS.md#aws-security-hub-연동)을 활성화하면 지정 계정·리전의 심각도별 집계 4개를 추가합니다. AWS 조회는 서버 CLI에서만 실행합니다.
+
+[FinOps 분석](FINOPS.md)은 AWS ECS, Cloud Run, GKE의 주간 비용 변동과 CPU·메모리 사용률을 평가합니다. Collector가 생성한 집계 파일만 Rust 앱에 전달합니다.
+
+```sh
+# 서버와 자격증명 없이 합성 데이터로 시작
+cargo run --locked -- --demo
+cargo run --locked -- --finops --demo
+# macOS에서는 Finder용 앱과 HTML 예시를 함께 생성
+sh scripts/build_macos_app.sh
+```
 
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0014로 올리기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0014로 업그레이드하기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -31,7 +86,7 @@ op run --env-file "$HOME/.config/cce-platform/runtime.env" -- python run.py
 
 Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Connect를 지원합니다. [공급자 등록과 운영 가이드](SSO.md)를 따라 HTTPS 주소와 사용할 앱을 설정하세요. 기본값은 모두 비활성입니다.
 
-기존 계정으로 로그인한 뒤 **내 SSO 연결 → 연결하기**를 선택합니다. 외부 인증 후 CCE 비밀번호와 필요한 인증기 코드로 연결을 확정합니다. 다음 로그인부터 해당 공급자 버튼을 사용할 수 있습니다. CCE 권한과 추가 인증 정책은 유지됩니다.
+기존 계정으로 로그인한 뒤 **내 SSO 연결 → 연결하기**를 선택합니다. 외부 인증 후 CCE 비밀번호와 필요한 인증기 코드로 연결을 확정합니다. 이후 해당 공급자로 로그인할 수 있습니다. CCE 권한과 추가 인증 정책은 유지됩니다.
 
 ## 접근 권한과 인증
 
@@ -113,8 +168,8 @@ ISMS-P 또는 ISO 27001 연결을 확정한 뒤 등록한 보고서는 관리자
 관리자와 검토자는 전체, 그 외 사용자는 자신에게 배정된 조치만 봅니다. 상태와 위험도를 선택하면 해당 목록이 열립니다.
 
 - 미완료는 완료와 유효한 예외를 제외합니다. 조치 기한이 오늘보다 이르면 기한 초과로 집계합니다.
-- 최근 6개월 표는 한국 시간 기준으로 신규 발견·완료 승인·재발과 긴급 또는 높음으로 배정된 횟수를 보여 줍니다. 재배정을 포함합니다. 스키마 0007 이전에 배정 당시 위험도를 남기지 않은 건은 별도로 표시합니다.
-- 누적 재발은 발생 횟수입니다. 연결된 목록은 한 번 이상 재발한 항목 수를 보여 줍니다.
+- 최근 6개월 표는 한국 시간 기준으로 신규 발견·완료 승인·재발과 긴급 또는 높음으로 배정된 횟수를 집계합니다. 재배정을 포함합니다. 스키마 0007 이전에 배정 당시 위험도를 남기지 않은 건은 별도로 표시합니다.
+- 누적 재발 건수는 전체 재발 횟수입니다. 상세 목록은 재발한 항목별로 한 번씩 표시합니다.
 - 관리자 점검률은 현재 보관 중인 보고서에 연결된 고유 자산 수를 전체 자산 수로 나눕니다. 보고서 보존 기간과 연결 변경에 따라 달라집니다.
 
 ## 검증
@@ -132,6 +187,12 @@ ruff format --check .
 node --check static/js/main.js
 python scripts/check_git_data.py
 python scripts/check_git_data.py --history
+# Rust 앱과 Flask 연동 검사
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo build --locked --release
+TEST_CCE_OPS=1 python -m pytest -q -W error tests/test_ops.py
 ```
 
 운영용 Gunicorn은 Unix 계열 환경을 사용합니다. 테스트는 임시 DB, 임시 키와 합성 데이터를 사용합니다. GitHub Actions는 네 DB의 테스트, 정적 검사, Compose 구성 확인과 이미지 빌드를 실행합니다. 이미지 게시와 서비스 배포는 수행하지 않습니다.

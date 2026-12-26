@@ -1,0 +1,5 @@
+apiVersion: v2
+name: cce-platform
+description: Private CCE web service on Amazon EKS
+type: application
+version: 0.1.0

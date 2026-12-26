@@ -1,0 +1,3 @@
+# Supply the remaining non-secret values from Terraform output helm_values.
+mode: managed
+replicas: 2

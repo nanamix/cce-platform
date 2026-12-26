@@ -567,6 +567,7 @@ table.asset-info tbody tr:hover {
   gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
 }
 .work .filters { align-items: end; justify-content: start; }
+.work-head .report-export { display: inline-block; margin: 0; }
 .work .metrics, .work-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .work-grid { align-items: start; }
 .work .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px; }

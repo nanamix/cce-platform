@@ -8,6 +8,7 @@
 !wsgi.py
 !init_db.py
 !docker/healthcheck.py
+!docker/start_aws.py
 !CCE/*.py
 !migrations/env.py
 !migrations/versions/*.py

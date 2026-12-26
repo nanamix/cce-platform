@@ -441,6 +441,21 @@ def test_production_settings(monkeypatch, tmp_path):
     assert response.headers["Referrer-Policy"] == "same-origin"
     assert "Secure" in response.headers["Set-Cookie"]
     assert "max-age=" in response.headers["Strict-Transport-Security"]
+    probe = "https://192.0.2.10:8443"
+    assert client.get("/healthz", base_url=probe).status_code == 400
+    monkeypatch.setenv("CCE_ALB_HEALTH", "1")
+    behind_alb = production_app()
+    proxy = behind_alb.test_client()
+    assert proxy.get("/healthz", base_url=probe).status_code == 200
+    for url, path in [
+        (probe, "/login"),
+        ("https://other.invalid:8443", "/healthz"),
+        ("https://192.0.2.10:443", "/healthz"),
+        ("http://192.0.2.10:8443", "/healthz"),
+    ]:
+        assert proxy.get(path, base_url=url).status_code == 400
+    with behind_alb.app_context():
+        db.engine.dispose()
     with app.app_context():
         db.engine.dispose()
 

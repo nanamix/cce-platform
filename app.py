@@ -40,7 +40,7 @@ from CCE.db_config import guard_writer
 from CCE.downloads import HELD, RELEASES, download
 from CCE.evidence import evidence
 from CCE.findings import dashboard_data, findings
-from CCE.insights import insights
+from CCE.insights import insights, ops_snapshot
 from CCE.inventory import normalize_host
 from CCE.issues import patch_issue
 from CCE.mfa import enroll_mfa, verify_login
@@ -146,6 +146,7 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
 
     app.register_blueprint(audit)
     app.register_blueprint(insights)
+    app.cli.add_command(ops_snapshot)
     app.cli.add_command(verify_audit)
     app.jinja_env.globals["roles"] = ROLES
     app.register_blueprint(sso)

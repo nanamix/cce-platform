@@ -5,7 +5,7 @@
     <button data-url="{{ url_for('catalog.list_cves') }}">CVE 정보</button>
     <button data-url="{{ url_for('patches.patch_queue') }}">보안 패치</button>
   </div>
-  <p class="notice">자산 관리에서 설치 제품을 등록하고 CVE 정보에서 영향 버전을 확인하세요. 실제 적용 여부를 검토한 뒤 패치를 요청하세요.</p>
+  <p class="notice">자산 관리에서 설치 제품을 등록하고 CVE 정보에서 영향 버전을 확인하세요. 공급사 보안 공지와 설치 버전을 대조한 후 패치를 요청하세요.</p>
   <form class="filters" action="{{ url_for('reviews.candidates') }}" method="get">
     <label>공지 상태<select name="state">
       <option value="current">현재 버전 확인</option>

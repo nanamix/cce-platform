@@ -6,7 +6,7 @@
 
 1. 애플리케이션에서 접근할 수 있는 네트워크에 전용 DB와 앱 계정을 준비합니다. DB 접근은 필요한 출발지와 포트로 제한합니다. 스키마 생성 및 변경에 필요한 권한과 일상적인 읽기·쓰기 권한을 구분합니다. Aurora MySQL은 [MySQL 초기화 절차](DATABASE.md)에 따라 `utf8mb4_0900_bin`으로 생성합니다.
 2. AWS에서 해당 리전에 맞는 [RDS CA 번들](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/UsingWithRDS.SSL.html)을 준비합니다. 서버 인증서와 호스트 이름을 모두 검증합니다. [PostgreSQL TLS](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Security.html)와 [MySQL TLS](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Security.html) 문서도 확인하세요.
-3. [운영 설정](SECURITY.md)에 아래 변수를 추가합니다. `CCE_PG_HOST`와 `CCE_MYSQL_HOST`는 제거합니다. 비밀값은 저장소 밖의 1Password 참조로만 관리합니다.
+3. [운영 설정](SECURITY.md)에 아래 변수를 추가합니다. `CCE_PG_HOST`와 `CCE_MYSQL_HOST`는 제거합니다. 인증 정보는 저장소 밖의 1Password 참조로만 관리합니다.
 
 | 변수 | 설정 |
 |---|---|

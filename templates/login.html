@@ -113,7 +113,7 @@
       {% endif %}
     {% endwith %}
 
-    {% if retry %}<p role="alert">로그인 시도가 많습니다. {{ retry }}초 후 다시 시도하세요.</p>{% endif %}
+    {% if retry %}<p role="alert">로그인 시도 한도를 초과했습니다. {{ retry }}초 후 다시 시도하세요.</p>{% endif %}
     <form method="POST" action="{{ url_for('login') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="username">아이디</label>
@@ -129,7 +129,7 @@
     {% if sso_labels %}
     <section class="sso-login">
       <h2>연결한 계정으로 로그인</h2>
-      <p>처음에는 위에서 CCE 계정으로 로그인한 뒤 ‘내 SSO 연결’에서 공급자를 연결하세요.</p>
+      <p>최초 연동 시 CCE 계정으로 로그인한 후 ‘내 SSO 연결’에서 공급자를 연결하세요.</p>
       <form method="post" class="sso-grid">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% for name,label in sso_labels.items() %}

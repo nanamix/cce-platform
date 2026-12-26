@@ -6,15 +6,15 @@
     <button data-url="{{ target }}">설치 제품으로 돌아가기</button>
   </div>
   <p class="notice">추가 예정 {{ products|length }}건 · 기존 {{ existing }}건 · 중복 {{ duplicates }}건 · 변환 불가 {{ skipped }}건</p>
-  {% if skipped %}<p class="late">공급사·제품명·버전이 없거나 형식이 맞지 않는 항목은 제외했습니다. 원본과 대조하고 필요한 제품은 직접 등록하세요.</p>{% endif %}
+  {% if skipped %}<p class="late">필수 필드 누락 또는 형식 오류로 일부 제품을 제외했습니다. 원본 SBOM과 대조한 후 누락된 제품을 등록하세요.</p>{% endif %}
   {% if products %}
     <article>
       <form action="{{ target }}" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label>추가할 설치 제품 · 제외하려면 해당 줄을 지우세요.
+        <label>등록 대상 제품 · 제외할 항목은 해당 행을 삭제하세요.
           <textarea name="products" rows="10" maxlength="202000" required>{{ products|join('\n') }}</textarea>
         </label>
-        <p>기존 버전은 유지합니다. 업데이트로 사라진 버전은 설치 제품에서 직접 해제하세요.</p>
+        <p>기존 버전은 자동 삭제되지 않습니다. 설치가 해제된 버전은 설치 제품 목록에서 제거하세요.</p>
         <button name="action" value="merge">검토한 제품 추가</button>
       </form>
     </article>

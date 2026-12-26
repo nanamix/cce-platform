@@ -1,0 +1,30 @@
+{{- $pv := printf "%s-%s-reports" .Release.Namespace .Release.Name -}}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ $pv }}
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions: [tls]
+  claimRef:
+    namespace: {{ .Release.Namespace }}
+    name: {{ .Release.Name }}-reports
+  csi:
+    driver: efs.csi.aws.com
+    volumeHandle: {{ required "volumeHandle is required" .Values.volumeHandle | quote }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-reports
+spec:
+  storageClassName: ""
+  volumeName: {{ $pv }}
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 5Gi

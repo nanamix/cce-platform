@@ -1,0 +1,17 @@
+name            = "cce-dev"
+runtime         = "eks"
+region          = "ap-northeast-2"
+account_id      = "123456789012"
+vpc_id          = "vpc-0123456789abcdef0"
+private_subnets = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1"]
+client_cidr     = "10.42.1.0/24"
+host            = "cce.example.org"
+certificate_arn = "arn:aws:acm:ap-northeast-2:123456789012:certificate/01234567-1234-1234-1234-123456789012"
+image           = "123456789012.dkr.ecr.ap-northeast-2.amazonaws.com/cce@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+eks = {
+  version        = "1.35"
+  operator_sg    = "sg-0123456789abcdef0"
+  admin_role_arn = "arn:aws:iam::123456789012:role/cce-admin"
+  kms_key_arn    = "arn:aws:kms:ap-northeast-2:123456789012:key/01234567-1234-1234-1234-123456789012"
+  # mode = "auto"
+}

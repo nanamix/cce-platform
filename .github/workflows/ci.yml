@@ -19,12 +19,38 @@ jobs:
       - run: python -m pip check
       - run: ruff check . && ruff format --check .
       - run: node --check static/js/main.js
-      - run: python -m pytest -q -W error
+      - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked && cargo build --release --locked
+      - run: TEST_CCE_OPS=1 python -m pytest -q -W error
       - run: python -m pytest -q -W error --postgres
       - run: CCE_TLS_DIR=/tmp docker compose config --quiet
       - run: CCE_TLS_DIR=/tmp CCE_MYSQL_HOST=db.invalid CCE_MYSQL_PASSWORD=placeholder docker compose -f compose.yaml -f compose.mysql.yaml config --quiet
       - run: CCE_TLS_DIR=/tmp CCE_AURORA_ENGINE=postgresql CCE_AURORA_HOST=db.invalid CCE_AURORA_PASSWORD=placeholder docker compose -f compose.yaml -f compose.aurora.yaml config --quiet
       - run: docker build -t cce-platform:ci .
+      - name: Test non-root TLS startup and ALB health checks
+        run: |
+          docker run --rm -i --network none --read-only --cap-drop ALL \
+            --tmpfs /var/lib/cce:uid=10001,gid=10001,mode=0700 \
+            cce-platform:ci python - < infra/tests/container_smoke.py
+  infrastructure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: '1.15.9'
+          terraform_wrapper: false
+      - name: Check AWS mock plans and render both EKS configurations
+        shell: bash
+        run: |
+          helm version --short
+          terraform -chdir=infra/aws fmt -check -recursive
+          terraform -chdir=infra/aws init -backend=false -lockfile=readonly
+          terraform -chdir=infra/aws validate
+          terraform -chdir=infra/aws test -json -verbose | python3 infra/tests/check_chart.py
   mysql:
     runs-on: ubuntu-latest
     timeout-minutes: 10

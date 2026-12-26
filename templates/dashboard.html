@@ -4,7 +4,15 @@
       <small>{{ day }} · 한국 시간</small>
       <h2>{{ '보안 대시보드' if g.review_all else '내 조치 현황' }}</h2>
     </div>
-    <button data-url="{{ url_for('findings.queue') }}">전체 조치 목록 →</button>
+    <div>
+      {% if g.is_admin %}
+        <form class="report-export" method="post" action="{{ url_for('insights.ops_export') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">운영 지표 다운로드 (.prom)</button>
+        </form>
+      {% endif %}
+      <button data-url="{{ url_for('findings.queue') }}">전체 조치 목록 →</button>
+    </div>
   </div>
   <div class="metrics">
     {% for key, label, value in [('active','미완료',active), ('overdue','기한 초과',overdue), ('review','재점검 대기',counts.review), ('closed','조치 완료',counts.closed)] %}
@@ -14,7 +22,7 @@
     {% endfor %}
   </div>
   {% if not counts.values()|sum %}
-    <p class="notice">{{ '자산과 기준 버전을 지정한 보고서에 Weak 결과가 있으면 조치 항목이 생성됩니다.' if g.review_all else '배정된 조치가 없습니다. XML 업로드와 이력 검색은 메뉴에서 이용하세요.' }}</p>
+    <p class="notice">{{ '자산과 점검 기준 버전을 연결한 보고서에서 Weak로 판정된 항목은 조치 대상으로 등록됩니다.' if g.review_all else '현재 계정에 배정된 조치 항목이 없습니다.' }}</p>
   {% endif %}
   <div class="work-grid security-overview">
     <article>
@@ -48,7 +56,7 @@
         {% for key, label in [('pending','패치 승인 대기'),('expired','패치 예외 만료'),('applied','패치 검증 대기')] %}
           <button class="breakdown" data-url="{{ url_for('patches.patch_queue',state=key) }}">{{ label }}<b>{{ overview.patches.get(key,0) }}건</b></button>
         {% endfor %}
-        <button class="breakdown" data-url="{{ url_for('findings.schedules') }}">긴급 알림 전송 실패<b>{{ overview.failed }}건</b></button>
+        <button class="breakdown" data-url="{{ url_for('findings.schedules',alert='failed') }}">긴급 알림 전송 실패<b>{{ overview.failed }}건</b></button>
         <small>NVD 갱신 기준 · {{ overview.through ~ ' KST' if overview.through else '동기화 전' }}<br>자산별 영향은 패치 요청에서 확인하세요.</small>
       </article>
     {% endif %}

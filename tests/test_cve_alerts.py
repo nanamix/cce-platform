@@ -83,6 +83,46 @@ def test_explicit_delivery_and_duplicate_suppression(app, queued, client):
     assert NAME in client.get("/schedules").text
 
 
+def test_failed_alerts_beyond_recent_page(app, client):
+    names = [f"CVE-2026-{i:05}" for i in range(1, 42)]
+    assert run_sync(app, page(*(critical(name) for name in names)))[0].exit_code == 0
+    with app.app_context():
+        for index, name in enumerate(reversed(names)):
+            sent = index < 20
+            db.session.add(
+                CVEAlert(
+                    cve_id=name,
+                    channel="slack",
+                    revision=NOW,
+                    state="sent" if sent else "failed",
+                    attempts=1,
+                    updated=NOW if sent else NOW - timedelta(hours=1),
+                )
+            )
+        db.session.commit()
+    login(client, "admin")
+    recent = client.get("/schedules").text
+    assert names[0] not in recent and names[21] in recent
+    assert "/schedules?alert=failed" in recent and "/schedules?page=2" in recent
+    first = client.get("/schedules?alert=failed").text
+    assert "긴급 CVE 알림 전송 실패 · 21건" in first
+    assert names[0] in first and names[19] in first
+    assert names[20] not in first and names[21] not in first
+    assert "/schedules?alert=failed&amp;page=2" in first
+    last = client.get("/schedules?alert=failed&page=2").text
+    assert names[20] in last and names[19] not in last and names[21] not in last
+    assert "/schedules?alert=failed&amp;page=1" in last
+    assert 'data-url="/schedules"' in last
+    for query in ("alert=invalid", "page=0", "page=oops"):
+        assert client.get("/schedules?" + query).status_code == 400
+    assert "/schedules?alert=failed" in client.get("/dashboard").text
+
+
+def test_failed_alerts_require_review_access(client):
+    login(client)
+    assert client.get("/schedules?alert=failed").status_code == 403
+
+
 def test_partial_failure_retry_and_max_attempts(app, queued):
     args = ("--send", "--channel", "slack", "--channel", "email")
     with (

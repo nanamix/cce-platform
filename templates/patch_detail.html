@@ -9,7 +9,7 @@
   </div>
   <p class="notice"><a rel="noopener noreferrer" target="_blank" href="https://nvd.nist.gov/vuln/detail/{{ cve.id }}">NVD 원문</a> · {{ cve.status }} · 수정 {{ kst(cve.modified) }} KST</p>
   {% if row.active and (row.reviewed_revision != cve.modified or cve.severity == 'rejected') %}
-    <p class="late">CVE 정보가 변경되거나 철회됐습니다. 승인, 적용 결과 등록 및 완료가 차단됩니다. 변경 내용을 검토하고 반려 또는 취소하세요.</p>
+    <p class="late">CVE 정보가 변경되거나 철회되었습니다. 승인, 적용 결과 등록 및 완료가 차단됩니다. 변경 내용을 검토하고 반려 또는 취소하세요.</p>
   {% endif %}
   {% if row.state=='pending' and cve.priority=='P1' %}
     <p>요청자를 제외한 관리자 두 명의 승인이 필요합니다.

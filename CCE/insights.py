@@ -1,8 +1,9 @@
 """Role-scoped lookups and aggregate-only monitoring."""
 
 import hmac
-from datetime import UTC
+from datetime import UTC, datetime
 
+import click
 from flask import (
     Blueprint,
     Response,
@@ -13,12 +14,16 @@ from flask import (
     request,
     url_for,
 )
+from flask.cli import with_appcontext
 from sqlalchemy import or_, select
 
-from . import findings, patches
+from . import findings, patches, securityhub
+from .auth import admin_required, lock_admin
+from .database import check_ready
 from .models import (
     CVE,
     AssetInfo,
+    CVEAlert,
     CVESync,
     Finding,
     FindingEvent,
@@ -28,8 +33,9 @@ from .models import (
     UploadFile,
     db,
 )
-from .remediation import today
+from .remediation import KST, today
 from .reports import visible_files
+from .security import fingerprint, stage_audit
 
 insights = Blueprint("insights", __name__)
 LIMIT = 10
@@ -133,26 +139,42 @@ def unified_search():
     )
 
 
-def gauges():
-    day = today()
-    active = Finding.query.filter(
-        findings.effective_state(day).notin_(("closed", "exception"))
-    )
+def gauges(day):
+    summary = findings.finding_summary(Finding.query, day)
+    sla = summary["sla"]
+    patch = findings.patch_counts(day)
     yield "assets", "Registered assets", AssetInfo.query.count()
     yield (
         "findings_active",
         "Open findings including expired exceptions",
-        active.count(),
+        summary["active"],
     )
     yield (
         "findings_overdue",
-        "Open findings past their due date",
-        active.filter(Finding.due < day).count(),
+        "Open findings past their planned date",
+        summary["overdue"],
     )
+    yield "findings_critical", "Open critical findings", summary["risks"]["critical"]
+    yield "findings_expired", "Expired finding exceptions", summary["counts"]["expired"]
+    yield "findings_sla_overdue", "Open findings past SLA", sla["sla_late"]
+    yield "findings_sla_today", "Open findings with SLA due today", sla["sla_today"]
+    yield (
+        "findings_sla_week",
+        "Open findings with SLA due in one to seven days",
+        sla["sla_week"],
+    )
+    yield "findings_sla_unset", "Open findings without SLA", sla["sla_unset"]
     yield (
         "patches_pending",
-        "Patch requests awaiting approval",
-        PatchRequest.query.filter(PatchRequest.awaiting(day)).count(),
+        "Patch requests awaiting approval including expired deferrals",
+        patch["pending"],
+    )
+    yield "patches_expired", "Expired patch deferrals", patch["expired"]
+    yield "patches_applied", "Applied patches awaiting verification", patch["applied"]
+    yield (
+        "alerts_failed",
+        "Failed critical CVE deliveries",
+        CVEAlert.query.filter_by(state="failed").count(),
     )
     yield (
         "cves_critical",
@@ -164,6 +186,56 @@ def gauges():
         "nvd_through_timestamp_seconds",
         "End of the last NVD sync window or zero before first sync",
         int(sync.through.replace(tzinfo=UTC).timestamp()) if sync else 0,
+    )
+
+
+def snapshot(*, include_security_hub=False):
+    scope_id = current_app.config.get("TENANT_ID") or "default"
+    version = 1
+    extra = []
+    if include_security_hub:
+        aws_scope, extra = securityhub.collect(
+            current_app.config.get("ENV_PREFIX", "CCE_")
+        )
+        scope_id = f"{scope_id}:securityhub:{aws_scope}"
+        version = 2
+    captured = datetime.now(KST)
+    scope = fingerprint("ops-scope", scope_id)[:32]
+    return f"# CCE-OPS/{version} {int(captured.timestamp())} {scope}\n" + "".join(
+        f"# HELP cce_{name} {help_text}\n# TYPE cce_{name} gauge\ncce_{name} {value}\n"
+        for name, help_text, value in (*gauges(captured.date()), *extra)
+    )
+
+
+@click.command("ops-snapshot")
+@click.option(
+    "--security-hub",
+    is_flag=True,
+    help="지정한 AWS 계정과 리전의 Security Hub 심각도별 집계를 포함합니다.",
+)
+@with_appcontext
+def ops_snapshot(security_hub):
+    """현재 부서의 운영 집계를 Prometheus 형식으로 출력합니다."""
+    if not check_ready():
+        raise click.ClickException(
+            "운영 지표를 생성하려면 DB 스키마를 최신 버전으로 업그레이드하세요."
+        )
+    click.echo(snapshot(include_security_hub=security_hub), nl=False)
+
+
+@insights.post("/dashboard/ops.prom")
+@admin_required
+def ops_export():
+    lock_admin()
+    if not check_ready():
+        abort(503)
+    body = snapshot()
+    stage_audit(200, "cce-ops-v1")
+    db.session.commit()
+    return Response(
+        body,
+        mimetype="text/plain",
+        headers={"Content-Disposition": "attachment; filename=cce-ops.prom"},
     )
 
 
@@ -179,8 +251,6 @@ def metrics():
         supplied.encode(), credential.encode()
     ):
         return Response(status=401, headers={"WWW-Authenticate": "Bearer"})
-    body = "".join(
-        f"# HELP cce_{name} {help_text}\n# TYPE cce_{name} gauge\ncce_{name} {value}\n"
-        for name, help_text, value in gauges()
-    )
-    return Response(body, content_type="text/plain; version=0.0.4; charset=utf-8")
+    if not check_ready():
+        abort(503)
+    return Response(snapshot(), content_type="text/plain; version=0.0.4; charset=utf-8")

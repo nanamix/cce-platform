@@ -124,7 +124,10 @@ def record(row, action, day):
             row.first_approver = None
     if action in ("request", "resubmit"):
         if request.form.get("revision") != row.cve.modified.isoformat():
-            return "CVE 정보가 변경되었습니다. 다시 확인하세요.", 409
+            return (
+                "CVE 정보가 변경되었습니다. 최신 영향 범위를 검토한 후 다시 요청하세요.",
+                409,
+            )
         note += "\n복구 계획 · " + field("rollback")
         row.reviewed_revision = row.cve.modified
     row.state = ACTIONS[action][1]

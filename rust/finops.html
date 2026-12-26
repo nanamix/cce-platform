@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>{title} · CCE Ops</title>
+<style>{css}
+dl {{display:grid;grid-template-columns:minmax(160px,23%) 1fr;margin:0}}
+dt,dd {{padding:16px 12px;border-bottom:1px solid #dbe4ea;margin:0;overflow-wrap:anywhere}}
+dt {{font-weight:700;color:#486075}}dd {{font-size:16px}}
+dt:first-child,dt:first-child+dd {{background:#e5f5f1;color:#0d604d;font-weight:bold}}
+@media(max-width:650px){{dl{{display:block}}dt{{padding-bottom:4px;border:0}}dd{{padding-top:4px}}}}
+</style></head>
+<body><header><div><b>CCE</b> {title}</div><small>{period}</small></header>
+<main><article><h1>비용과 리소스 사용률</h1><dl>{body}</dl></article>
+<footer>단일 환경의 분석 결과입니다. 비용 범위와 사용률 기준을 확인한 후 변경 전후의 지연 시간 및 오류율을 비교하세요.</footer>
+</main></body></html>

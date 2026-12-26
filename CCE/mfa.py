@@ -89,7 +89,9 @@ def enroll_mfa(username, replace):
         )
     )
     if result.rowcount != 1:
-        raise click.ClickException("계정 정보가 변경되었습니다. 다시 확인하세요.")
+        raise click.ClickException(
+            "등록 중 계정 정보가 변경되었습니다. 계정 상태를 확인한 후 MFA 등록을 다시 실행하세요."
+        )
     db.session.add(
         audit_event(
             "mfa_replace" if replace else "mfa_enroll",

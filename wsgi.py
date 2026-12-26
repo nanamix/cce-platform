@@ -1,11 +1,34 @@
 """Production factory. Start with the supplied Gunicorn configuration."""
 
 import os
+from ipaddress import IPv4Address
 from pathlib import Path
 
 from app import create_app
 from CCE.db_config import external_db
 from CCE.tenants import TenantRouter, registry
+
+
+def alb_health(app, host):
+    """ALB sends the target IPv4:port as Host only for its health probe."""
+
+    def wrapped(environ, start_response):
+        address, _, port = environ.get("HTTP_HOST", "").partition(":")
+        if (
+            environ.get("PATH_INFO") == "/healthz"
+            and environ.get("REQUEST_METHOD") == "GET"
+            and environ.get("wsgi.url_scheme") == "https"
+            and port == "8443"
+        ):
+            try:
+                IPv4Address(address)
+            except ValueError:
+                pass
+            else:
+                environ = {**environ, "HTTP_HOST": host}
+        return app(environ, start_response)
+
+    return wrapped
 
 
 def production_app():
@@ -33,7 +56,7 @@ def production_app():
         raise RuntimeError("CCE_DATA_DIR 절대 경로와 초기화된 DB가 필요합니다.")
     if data.stat().st_mode & 0o077:
         raise RuntimeError("CCE_DATA_DIR는 소유자만 접근할 수 있어야 합니다.")
-    return create_app(
+    app = create_app(
         {
             "DEBUG": False,
             "CHECK_BINDING": True,
@@ -43,3 +66,6 @@ def production_app():
             "TRUSTED_HOSTS": [host],
         }
     )
+    if os.getenv("CCE_ALB_HEALTH") == "1":
+        app.wsgi_app = alb_health(app.wsgi_app, host)
+    return app

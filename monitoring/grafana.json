@@ -11,7 +11,7 @@
   "title": "CCE · 점검 및 패치",
   "uid": "cce-operations",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "1m",
   "timezone": "Asia/Seoul",
   "time": {
@@ -20,8 +20,8 @@
   },
   "panels": [
     {
-      "id": 1,
-      "title": "자산",
+      "id": 7,
+      "title": "SLA 기한 초과",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -40,7 +40,199 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "refId": "A",
-          "expr": "cce_assets",
+          "expr": "cce_findings_sla_overdue",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "value"
+      },
+      "description": "한국 시간 기준 SLA 기한이 지난 미완료 조치입니다. 담당자가 정한 예정일과 다를 수 있습니다."
+    },
+    {
+      "id": 8,
+      "title": "긴급 등급 미완료 조치",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_findings_critical",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "value"
+      },
+      "description": "긴급으로 분류된 미완료 조치입니다. SLA 기한 초과 건과 중복될 수 있습니다."
+    },
+    {
+      "id": 9,
+      "title": "긴급 CVE 알림 전송 실패",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_alerts_failed",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "value"
+      },
+      "description": "채널과 CVE 개정별 전송 실패 건수입니다. 정기 점검·알림에서 실패 목록을 확인하세요."
+    },
+    {
+      "id": 10,
+      "title": "SLA 오늘 마감",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_findings_sla_today",
           "legendFormat": "{{job}} · {{instance}}",
           "instant": true,
           "range": false
@@ -62,12 +254,14 @@
           ],
           "values": false,
           "fields": ""
-        }
-      }
+        },
+        "colorMode": "none"
+      },
+      "description": "한국 시간 기준 오늘까지 처리해야 하는 미완료 조치입니다."
     },
     {
-      "id": 2,
-      "title": "진행 중인 조치",
+      "id": 11,
+      "title": "SLA 내일부터 7일 이내 마감",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -75,7 +269,103 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 0,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_findings_sla_week",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "none"
+      },
+      "description": "한국 시간 기준 내일부터 7일째 되는 날까지의 미완료 조치입니다."
+    },
+    {
+      "id": 12,
+      "title": "SLA 기한 미지정",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_findings_sla_unset",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "none"
+      },
+      "description": "SLA 기한이 없는 미완료 조치입니다. 담당자와 위험도 배정을 확인하세요."
+    },
+    {
+      "id": 2,
+      "title": "미완료 조치",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
         "w": 8,
         "h": 8
       },
@@ -108,20 +398,22 @@
           ],
           "values": false,
           "fields": ""
-        }
-      }
+        },
+        "colorMode": "none"
+      },
+      "description": "완료와 유효한 예외를 제외하고 만료된 예외를 포함합니다."
     },
     {
       "id": 3,
-      "title": "기한 초과",
+      "title": "조치 예정일 초과",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
       "gridPos": {
-        "x": 16,
-        "y": 0,
+        "x": 8,
+        "y": 16,
         "w": 8,
         "h": 8
       },
@@ -154,8 +446,58 @@
           ],
           "values": false,
           "fields": ""
+        },
+        "colorMode": "none"
+      },
+      "description": "담당자가 계획한 조치 예정일이 지난 미완료 항목입니다. SLA 초과와 별도로 집계합니다."
+    },
+    {
+      "id": 13,
+      "title": "조치 예외 만료",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 16,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_findings_expired",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
         }
-      }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "none"
+      },
+      "description": "예외 만료일이 지나 미완료로 다시 집계된 항목입니다."
     },
     {
       "id": 4,
@@ -167,7 +509,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 24,
         "w": 8,
         "h": 8
       },
@@ -200,12 +542,14 @@
           ],
           "values": false,
           "fields": ""
-        }
-      }
+        },
+        "colorMode": "none"
+      },
+      "description": "예외가 만료되어 다시 승인을 기다리는 패치도 포함합니다."
     },
     {
-      "id": 5,
-      "title": "긴급 CVE",
+      "id": 14,
+      "title": "패치 예외 만료",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -213,7 +557,151 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 8,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_patches_expired",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "none"
+      },
+      "description": "예외 만료일이 지난 패치 요청입니다. 승인 대기 건수와 합산하지 마세요."
+    },
+    {
+      "id": 15,
+      "title": "패치 검증 대기",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_patches_applied",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "none"
+      },
+      "description": "적용 후 최종 검증을 기다리는 패치입니다."
+    },
+    {
+      "id": 1,
+      "title": "등록 자산",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "cce_assets",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "colorMode": "none"
+      },
+      "description": "현재 등록된 자산 수입니다."
+    },
+    {
+      "id": 5,
+      "title": "로컬 목록의 긴급 CVE",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 32,
         "w": 8,
         "h": 8
       },
@@ -246,8 +734,10 @@
           ],
           "values": false,
           "fields": ""
-        }
-      }
+        },
+        "colorMode": "none"
+      },
+      "description": "수집된 긴급 CVE 수입니다. 자산별 영향은 패치 후보에서 확인하세요."
     },
     {
       "id": 6,
@@ -259,7 +749,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 8,
+        "y": 32,
         "w": 8,
         "h": 8
       },
@@ -302,8 +792,10 @@
           ],
           "values": false,
           "fields": ""
-        }
-      }
+        },
+        "colorMode": "none"
+      },
+      "description": "마지막으로 동기화한 NVD 조회 구간의 종료 시각입니다. 최초 동기화 전에는 미동기화로 표시합니다."
     }
   ]
 }

@@ -1,0 +1,20 @@
+# CCE-OPS/2 1798156800 0123456789abcdef0123456789abcdef
+cce_assets 48
+cce_findings_active 31
+cce_findings_overdue 7
+cce_findings_critical 2
+cce_findings_expired 1
+cce_findings_sla_overdue 6
+cce_findings_sla_today 3
+cce_findings_sla_week 11
+cce_findings_sla_unset 5
+cce_patches_pending 8
+cce_patches_expired 0
+cce_patches_applied 1
+cce_alerts_failed 2
+cce_cves_critical 75
+cce_nvd_through_timestamp_seconds 1798153200
+cce_securityhub_open 22
+cce_securityhub_critical 2
+cce_securityhub_high 4
+cce_securityhub_unclassified 1

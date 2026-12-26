@@ -41,7 +41,7 @@ op run --env-file "$config/compose.env" --env-file "$config/nvd.env" -- \
   docker compose run --rm -T -e CCE_NVD_API_KEY web python -m flask --app app:create_app cve-sync
 ```
 
-설치와 웹 기동만으로는 외부 요청이나 반복 실행을 시작하지 않습니다. 기존 스케줄러를 사용한다면 단일 실행 명령을 등록하고 실패 종료 코드와 최종 성공 시각을 감시하세요.
+외부 API 조회와 주기 실행은 웹 서비스와 독립적으로 동작합니다. 기존 스케줄러를 사용한다면 단일 실행 명령을 등록하고 실패 종료 코드와 최종 성공 시각을 감시하세요.
 
 ## 데이터 범위와 장애 처리
 

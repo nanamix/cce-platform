@@ -1,0 +1,167 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="CCE Ops   /   멀티클라우드 FinOps" id="cce-02">
+    <mxGraphModel grid="0" pageWidth="1320" pageHeight="800" page="1" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="" style="fillColor=#F4F7FA;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="0" y="0" width="1320" height="800" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="" style="fillColor=#102F40;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="0" y="0" width="1320" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" vertex="1" value="CCE Ops   /   멀티클라우드 FinOps" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=30;fontColor=#FFFFFF;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="12" width="1070" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="서비스 한 개 또는 네임스페이스 한 개를 분석합니다. 비용과 사용률의 대상 범위는 별도로 표시합니다." style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontColor=#D3E8ED;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="62" width="1110" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="CCE    /    02" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=23;fontColor=#78E3CB;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="1120" y="24" width="175" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="2026-12-26    ·    코드 기준 구성도    ·    CCE/ecs_finops.py   ·   CCE/gcp_finops.py   ·   CCE/finops.py   ·   rust/finops.rs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#476072;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="751" width="1270" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="01    클라우드 데이터" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontColor=#476072;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="128" width="350" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="02    승인된 실행 환경" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontColor=#476072;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="524" y="128" width="350" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="03    로컬 분석" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontColor=#476072;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="962" y="128" width="350" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="178" width="426" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="" style="fillColor=#994D08;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="178" width="5" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" vertex="1" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecs;fillColor=#ED7100;strokeColor=#FFFFFF;gradientColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="51" y="194" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" vertex="1" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch;fillColor=#E7157B;strokeColor=#FFFFFF;gradientColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="98" y="194" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" vertex="1" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cost_explorer;fillColor=#498707;strokeColor=#FFFFFF;gradientColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="145" y="194" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" vertex="1" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.compute_optimizer;fillColor=#E7157B;strokeColor=#FFFFFF;gradientColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="192" y="194" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" vertex="1" value="Amazon ECS" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#994D08;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="239" y="190" width="209" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" vertex="1" value="서비스 상태와 Spot 전략 · CloudWatch&lt;br&gt;Cost Explorer 비용 · Compute Optimizer&lt;br&gt;비용과 Fargate 권고 조회는 선택 사항" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="51" y="238" width="394" height="79" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="458" y="253" as="sourcePoint" />
+            <mxPoint x="524" y="253" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="524" y="178" width="367" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" vertex="1" value="" style="fillColor=#994D08;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="524" y="178" width="5" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" vertex="1" value="ECS FinOps Collector" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#994D08;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="543" y="190" width="338" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="23" parent="1" vertex="1" value="STS로 호출 계정 검증&lt;br&gt;태그 또는 계정·리전의 ECS 상각 비용&lt;br&gt;태스크 사용률은 서비스 기준" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="543" y="238" width="335" height="79" as="geometry" />
+        </mxCell>
+        <mxCell id="24" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="368" width="426" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="25" parent="1" vertex="1" value="" style="fillColor=#2759A3;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="368" width="5" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="26" parent="1" vertex="1" value="" style="shape=mxgraph.gcp2.cloud_run;fillColor=#4285F4;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="51" y="384" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="27" parent="1" vertex="1" value="" style="shape=mxgraph.gcp2.container_engine;fillColor=#4285F4;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="98" y="384" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="28" parent="1" vertex="1" value="" style="shape=mxgraph.gcp2.cloud_monitoring;fillColor=#4285F4;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="145" y="384" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="29" parent="1" vertex="1" value="" style="shape=mxgraph.gcp2.bigquery;fillColor=#4285F4;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="192" y="384" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="30" parent="1" vertex="1" value="Cloud Run   /   GKE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#2759A3;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="239" y="380" width="209" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="31" parent="1" vertex="1" value="Cloud Monitoring 시계열&lt;br&gt;Cloud Billing 상세 내보내기 · BigQuery&lt;br&gt;비용 조회 시 쿼리당 1 GiB 한도" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="51" y="428" width="394" height="79" as="geometry" />
+        </mxCell>
+        <mxCell id="32" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="458" y="443" as="sourcePoint" />
+            <mxPoint x="524" y="443" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="33" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="524" y="368" width="367" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="34" parent="1" vertex="1" value="" style="fillColor=#2759A3;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="524" y="368" width="5" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="35" parent="1" vertex="1" value="GCP FinOps Collector" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#2759A3;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="543" y="380" width="338" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="36" parent="1" vertex="1" value="ADC로 인증 · 프로젝트와 위치 필터&lt;br&gt;Cloud Run 서비스 또는 GKE 네임스페이스&lt;br&gt;크레딧을 반영하고 청구 통화 유지" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="543" y="428" width="335" height="79" as="geometry" />
+        </mxCell>
+        <mxCell id="37" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="891" y="253" as="sourcePoint" />
+            <mxPoint x="962" y="253" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="38" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="891" y="443" as="sourcePoint" />
+            <mxPoint x="962" y="443" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="39" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="962" y="178" width="326" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="40" parent="1" vertex="1" value="" style="fillColor=#067467;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="962" y="178" width="5" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="41" parent="1" vertex="1" value="CCE Ops   /   Rust" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="981" y="190" width="297" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="42" parent="1" vertex="1" value="cce-finops/1 JSON&lt;br&gt;파일 또는 표준 입력&lt;br&gt;&lt;br&gt;최근 7일과 직전 7일 비교&lt;br&gt;CPU · 메모리 P95와 관측 범위&lt;br&gt;비용 누락 시 증감 계산 보류&lt;br&gt;&lt;br&gt;터미널 · HTML · JSON&lt;br&gt;클라우드 자격증명 불필요" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="981" y="238" width="294" height="269" as="geometry" />
+        </mxCell>
+        <mxCell id="43" parent="1" vertex="1" value="" style="fillColor=#E2F2EF;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="32" y="561" width="1256" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="44" parent="1" vertex="1" value="비용 귀속" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="55" y="578" width="360" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="45" parent="1" vertex="1" value="공유 호스트 비용과 서비스 비용을&lt;br&gt;구분합니다. 서로 다른 통화와 범위를&lt;br&gt;합산하지 않습니다." style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="55" y="612" width="366" height="97" as="geometry" />
+        </mxCell>
+        <mxCell id="46" parent="1" vertex="1" value="데이터 경계" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="473" y="578" width="360" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="47" parent="1" vertex="1" value="Collector는 집계만 전달합니다.&lt;br&gt;계정 ID, 프로젝트명, 리소스 이름과&lt;br&gt;인증 정보는 입력에서 제외합니다." style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="473" y="612" width="366" height="97" as="geometry" />
+        </mxCell>
+        <mxCell id="48" parent="1" vertex="1" value="변경 관리" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="890" y="578" width="360" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="49" parent="1" vertex="1" value="권고는 용량 검토의 근거입니다.&lt;br&gt;변경 전후 지연 시간, 오류율과&lt;br&gt;비용 추세를 비교합니다." style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="890" y="612" width="366" height="97" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

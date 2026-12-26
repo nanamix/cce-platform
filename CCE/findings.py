@@ -112,27 +112,40 @@ def monthly_trend(day):
 def schedules():
     if not g.review_all:
         abort(403)
-    rows = (
-        AgentSchedule.query.options(
-            joinedload(AgentSchedule.asset), joinedload(AgentSchedule.checklist)
+    alert = request.args.get("alert")
+    page = request.args.get("page", type=int) if "page" in request.args else 1
+    if alert not in (None, "failed") or page is None or not 1 <= page <= 1000000:
+        abort(400)
+    alerts = CVEAlert.query
+    rows = receipts = ()
+    if alert:
+        alerts = alerts.filter_by(state=alert)
+    else:
+        rows = (
+            AgentSchedule.query.options(
+                joinedload(AgentSchedule.asset), joinedload(AgentSchedule.checklist)
+            )
+            .order_by(AgentSchedule.id)
+            .all()
         )
-        .order_by(AgentSchedule.id)
-        .all()
-    )
-    receipts = (
-        Delivery.query.order_by(Delivery.day.desc(), Delivery.channel).limit(12).all()
-    )
+        receipts = (
+            Delivery.query.order_by(Delivery.day.desc(), Delivery.channel)
+            .limit(12)
+            .all()
+        )
     return render_template(
         "schedules.html",
         rows=rows,
         receipts=receipts,
         now=now_utc(),
         kst=kst,
-        critical_alerts=CVEAlert.query.order_by(
-            CVEAlert.updated.desc(), CVEAlert.cve_id, CVEAlert.channel
-        )
-        .limit(20)
-        .all(),
+        alert=alert,
+        critical_alerts=alerts.order_by(
+            CVEAlert.updated.desc(),
+            CVEAlert.cve_id,
+            CVEAlert.channel,
+            CVEAlert.revision.desc(),
+        ).paginate(page=page, per_page=20, error_out=False),
     )
 
 
@@ -177,18 +190,21 @@ def save_policy():
     return redirect(url_for("findings.dashboard"))
 
 
+def patch_counts(day):
+    row = db.session.query(
+        func.count(case((PatchRequest.awaiting(day), 1))).label("pending"),
+        func.count(case((PatchRequest.state == "applied", 1))).label("applied"),
+        func.count(case((PatchRequest.deferred_until < day, 1))).label("expired"),
+    ).one()
+    return dict(row._mapping)
+
+
 def overview(day):
     sync = db.session.get(CVESync, "nvd")
     return {
         "through": kst(sync.through) if sync else None,
         "critical": CVE.query.filter_by(severity="critical").count(),
-        "patches": {
-            "pending": PatchRequest.query.filter(PatchRequest.awaiting(day)).count(),
-            "applied": PatchRequest.query.filter_by(state="applied").count(),
-            "expired": PatchRequest.query.filter(
-                PatchRequest.deferred_until < day
-            ).count(),
-        },
+        "patches": patch_counts(day),
         "failed": CVEAlert.query.filter_by(state="failed").count(),
         "last_month": previous_month(day),
         "reports": [
@@ -198,12 +214,10 @@ def overview(day):
     }
 
 
-def dashboard_data():
-    day = today()
+def finding_summary(query, day):
     state = effective_state(day)
     rows = (
-        visible()
-        .with_entities(
+        query.with_entities(
             state,
             Finding.severity,
             func.count(),
@@ -229,6 +243,18 @@ def dashboard_data():
             overdue += late
             for key, value in zip(sla, totals, strict=True):
                 sla[key] += value
+    return {
+        "counts": counts,
+        "risks": risks,
+        "active": sum(risks.values()),
+        "overdue": overdue,
+        "recurrences": recurrences,
+        "sla": sla,
+    }
+
+
+def dashboard_data():
+    day = today()
     coverage = None
     if g.review_all:
         coverage = (
@@ -236,13 +262,8 @@ def dashboard_data():
             AssetInfo.query.count(),
         )
     return {
-        "counts": counts,
-        "risks": risks,
-        "active": sum(risks.values()),
-        "overdue": overdue,
-        "recurrences": recurrences,
+        **finding_summary(visible(), day),
         "coverage": coverage,
-        "sla": sla,
         "sla_labels": SLA_LABELS,
         "policy": policy(),
         "levels": DEFAULT_DAYS,

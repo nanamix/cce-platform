@@ -1,0 +1,68 @@
+{{- $auto := eq .Values.mode "auto" -}}
+{{- $class := printf "%s-%s-alb" .Release.Namespace .Release.Name -}}
+{{- $policy := "ELBSecurityPolicy-TLS13-1-2-2021-06" -}}
+{{- if not (has .Values.mode (list "managed" "auto")) }}
+{{- fail "mode must be managed or auto" }}
+{{- end }}
+{{- if or (lt (len (default list .Values.subnets)) 2) (not (regexMatch "^[0-9.]+/([89]|[12][0-9]|3[0-2])$" (default "" .Values.clientCidr))) }}
+{{- fail "supply two or more private subnets and a restricted IPv4 CIDR" }}
+{{- end }}
+{{- $cert := required "certificateArn is required" .Values.certificateArn -}}
+{{- if $auto }}
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: {{ $class }}
+spec:
+  scheme: internal
+  subnets:
+    ids: {{ .Values.subnets | toJson }}
+  inboundCIDRs: [{{ .Values.clientCidr | quote }}]
+  certificateARNs: [{{ $cert | quote }}]
+  sslPolicy: {{ $policy }}
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: {{ .Release.Namespace | quote }}
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: {{ $class }}
+spec:
+  controller: eks.amazonaws.com/alb
+  parameters:
+    apiGroup: eks.amazonaws.com
+    kind: IngressClassParams
+    name: {{ $class }}
+---
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+  annotations:
+    {{- if not $auto }}
+    alb.ingress.kubernetes.io/scheme: internal
+    alb.ingress.kubernetes.io/subnets: {{ join "," .Values.subnets | quote }}
+    alb.ingress.kubernetes.io/inbound-cidrs: {{ .Values.clientCidr | quote }}
+    alb.ingress.kubernetes.io/certificate-arn: {{ $cert | quote }}
+    alb.ingress.kubernetes.io/ssl-policy: {{ $policy }}
+    {{- end }}
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/backend-protocol: HTTPS
+    alb.ingress.kubernetes.io/healthcheck-protocol: HTTPS
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+spec:
+  ingressClassName: {{ ternary $class "alb" $auto }}
+  rules:
+    - host: {{ required "host is required" .Values.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  number: 8443

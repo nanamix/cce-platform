@@ -186,7 +186,9 @@ def export(request_id, provider, destination, send, link):
     write_lock()
     row = db.session.get(PatchIssue, (request_id, provider))
     if not row or row.state != "sending" or row.destination != destination:
-        raise click.ClickException("전송 기록을 다시 확인하세요.")
+        raise click.ClickException(
+            "이슈 전송 상태가 변경되었습니다. 재전송 전에 대상 이슈와 연결 이력을 대조하세요."
+        )
     record(row, state, reference)
     if state != "linked":
         raise click.ClickException(STATES[state] + " · 전송 대상을 확인하세요.")

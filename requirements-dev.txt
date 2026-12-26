@@ -1,4 +1,6 @@
 -r requirements.txt
+-r requirements-aws.txt
+-r requirements-gcp.txt
 pytest>=9,<10
 ruff>=0.14,<1
 pypdf>=6,<8

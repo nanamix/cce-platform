@@ -26,3 +26,17 @@ __pycache__/
 *.xml.enc
 *.csv
 *.ccebak
+/target/
+*.prom
+*.ops.html
+*.ops.json
+*.finops.json
+
+# Terraform state, generated deployment values and plans
+**/.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfplan
+*.tfbackend
+crash*.log
