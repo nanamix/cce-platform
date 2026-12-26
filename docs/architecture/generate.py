@@ -226,7 +226,7 @@ def platform():
         402,
         151,
         "CCE 운영 지표",
-        "대시보드 다운로드 또는 ops-snapshot<br>서버 CLI에서만 Security Hub 선택 가능<br>확장 형식은 탐지 지표 4개 추가",
+        "대시보드 · HTTPS /metrics · 서버 CLI<br>Rust Collector에서 Security Hub 조회<br>확장 형식은 탐지 지표 4개 추가",
         ["security_hub"],
     )
     d.arrow(834, 620, 904, 620)
@@ -236,7 +236,7 @@ def platform():
         384,
         151,
         "CCE Ops   /   Rust",
-        "로컬에서 .prom 파일 분석<br>시점 비교 · SLA 위반 및 알림 실패 판정<br>FinOps는 별도의 JSON 입력 사용",
+        "HTTPS 직접 조회 또는 .prom 파일 분석<br>시점 비교 · SLA 위반 및 알림 실패 판정<br>FinOps 직접 조회 또는 JSON 분석",
     )
     d.text(
         32,
@@ -256,7 +256,7 @@ def finops():
         "02",
         "CCE Ops   /   멀티클라우드 FinOps",
         "서비스 한 개 또는 네임스페이스 한 개를 분석합니다. 비용과 사용률의 대상 범위는 별도로 표시합니다.",
-        "CCE/ecs_finops.py   ·   CCE/gcp_finops.py   ·   CCE/finops.py   ·   rust/finops.rs",
+        "rust/collect/ecs.rs   ·   rust/collect/cost.rs   ·   rust/collect/gcp.rs   ·   rust/finops.rs",
     )
     for x, title in [
         (32, "01    클라우드 데이터"),
@@ -280,7 +280,7 @@ def finops():
         178,
         367,
         150,
-        "ECS FinOps Collector",
+        "ECS Collector   /   Rust",
         "STS로 호출 계정 검증<br>태그 또는 계정·리전의 ECS 상각 비용<br>사용률은 서비스, 약정은 계정 기준",
         accent=AMBER,
     )
@@ -305,7 +305,7 @@ def finops():
         368,
         367,
         150,
-        "GCP FinOps Collector",
+        "GCP Collector   /   Rust",
         "ADC로 인증 · 프로젝트와 위치 필터<br>Cloud Run 서비스 또는 GKE 네임스페이스<br>크레딧을 반영하고 청구 통화 유지",
         accent=BLUE,
     )
@@ -317,7 +317,7 @@ def finops():
         326,
         340,
         "CCE Ops   /   Rust",
-        "cce-finops/1 JSON<br>파일 또는 표준 입력<br><br>최근 7일과 직전 7일 비교<br>CPU · 메모리 P95와 관측 범위<br>비용 누락 시 증감 계산 보류<br><br>터미널 · HTML · JSON<br>클라우드 자격증명 불필요",
+        "cce-finops/1 JSON<br>직접 조회 · 파일 · 표준 입력<br><br>최근 7일과 직전 7일 비교<br>CPU · 메모리 P95와 관측 범위<br>비용 누락 시 증감 계산 보류<br><br>터미널 · HTML · JSON<br>파일 분석은 인증 불필요",
     )
     d.box(32, 561, 1256, 165, "#E2F2EF")
     for x, heading, body in [

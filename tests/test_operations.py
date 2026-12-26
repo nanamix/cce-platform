@@ -20,7 +20,7 @@ from CCE.models import (
 )
 from CCE.notifications import CHANNELS, claim, digest, email_digest, webhook
 from CCE.remediation import now_utc, today
-from scripts.agent import collect, exchange
+from scripts import agent
 
 from .support import HASH, login
 
@@ -130,23 +130,31 @@ def test_expiry_rotation_and_revoke(app, client, registered, monkeypatch):
         assert UploadFile.query.filter_by(match_status="agent").count() == 1
 
 
-def test_agent_inbox(tmp_path):
-    path = tmp_path / "20240101T000000Z.xml"
-    path.write_bytes(XML)
-    (tmp_path / "manual.xml").write_bytes(XML)
-    with patch("scripts.agent.exchange") as request:
-        assert collect(tmp_path, False) == 1
-        request.assert_not_called()
-        request.return_value = {"last_checked": path.stem}
-        assert collect(tmp_path, True) == 0
-        request.side_effect = [{"last_checked": None}, {"status": "accepted"}]
-        assert collect(tmp_path, True) == 1
-        assert request.call_args.args[2:] == (path.stem, XML)
-    (tmp_path / "20240102T000000Z.xml").symlink_to(path)
-    with pytest.raises(OSError):
-        collect(tmp_path, False)
-    with pytest.raises(ValueError):
-        exchange("http://localhost", secrets.token_urlsafe(36))
+@pytest.mark.parametrize("args", [[], ["--send", "--watch", "15"]])
+def test_agent_bridge_preserves_arguments(monkeypatch, tmp_path, args):
+    inbox = str(tmp_path / "inbox ; echo")
+    binary = str(tmp_path / "cce-ops")
+    monkeypatch.setenv("CCE_OPS_BIN", binary)
+    monkeypatch.setattr("sys.argv", ["scripts/agent.py", inbox, *args])
+    with patch("scripts.agent.os.execv") as execute:
+        agent.main()
+        execute.assert_called_once_with(binary, [binary, "agent", inbox, *args])
+
+
+def test_agent_bridge_uses_path_and_rejects_relative_override(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["scripts/agent.py", "reports"])
+    with (
+        patch("scripts.agent.os.execv") as execute,
+        patch("scripts.agent.shutil.which", return_value="/opt/cce-ops"),
+    ):
+        agent.main()
+        execute.assert_called_once_with(
+            "/opt/cce-ops", ["/opt/cce-ops", "agent", "reports"]
+        )
+        monkeypatch.setenv("CCE_OPS_BIN", "./cce-ops")
+        with pytest.raises(SystemExit, match="CCE_OPS_BIN"):
+            agent.main()
+        assert execute.call_count == 1
 
 
 @pytest.fixture

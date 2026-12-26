@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 pub struct Snapshot {
     pub security_hub: bool,
     pub at: i64,
-    scope: String,
+    pub(crate) scope: String,
     pub values: BTreeMap<&'static str, i64>,
 }
 

@@ -200,7 +200,7 @@
         <mxCell id="59" parent="1" vertex="1" value="CCE 운영 지표" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="498" y="557" width="326" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="60" parent="1" vertex="1" value="대시보드 다운로드 또는 ops-snapshot&lt;br&gt;서버 CLI에서만 Security Hub 선택 가능&lt;br&gt;확장 형식은 탐지 지표 4개 추가" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="60" parent="1" vertex="1" value="대시보드 · HTTPS /metrics · 서버 CLI&lt;br&gt;Rust Collector에서 Security Hub 조회&lt;br&gt;확장 형식은 탐지 지표 4개 추가" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="451" y="605" width="370" height="80" as="geometry" />
         </mxCell>
         <mxCell id="61" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
@@ -218,7 +218,7 @@
         <mxCell id="64" parent="1" vertex="1" value="CCE Ops   /   Rust" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="923" y="557" width="355" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="65" parent="1" vertex="1" value="로컬에서 .prom 파일 분석&lt;br&gt;시점 비교 · SLA 위반 및 알림 실패 판정&lt;br&gt;FinOps는 별도의 JSON 입력 사용" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="65" parent="1" vertex="1" value="HTTPS 직접 조회 또는 .prom 파일 분석&lt;br&gt;시점 비교 · SLA 위반 및 알림 실패 판정&lt;br&gt;FinOps 직접 조회 또는 JSON 분석" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="923" y="605" width="352" height="80" as="geometry" />
         </mxCell>
         <mxCell id="66" parent="1" vertex="1" value="운영 경계    웹 승인과 데이터 변경은 CCE에서 수행합니다. Rust 앱은 데이터베이스에 접근하지 않습니다." style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">

@@ -23,20 +23,24 @@ op run --env-file "$config/production.env" --env-file "$config/register.env" -- 
 - 해제 시 서버에서 `op run --env-file "$config/production.env" -- python -m flask --app app:create_app agent-revoke 12 3`을 실행합니다. 제출 이력은 남습니다.
 - Docker에서는 `production.env` 대신 `compose.env`를 사용하고 등록 명령의 `python` 앞에 `docker compose run --rm -e CCE_AGENT_TOKEN web`을 붙입니다. 해제에는 `docker compose run --rm web`만 필요합니다. 일반 웹 컨테이너에 제출 키를 상시 주입하지 마세요.
 
-## 2. 서버별 XML 수집
+## 2. Rust 에이전트로 서버별 XML 제출
 
-Python 3.11 이상이 있는 Unix 계열 호스트에서 `scripts/agent.py`만 사용합니다. 점검 도구 실행은 기존 승인된 작업에서 담당합니다. 에이전트는 전용 디렉터리의 완성된 결과만 읽습니다.
+Unix 계열 호스트에서는 [CCE Ops](CCE-OPS.md)의 `cce-ops` 실행 파일 하나로 XML을 확인하고 제출합니다. [릴리스](https://github.com/nanamix/cce-platform/releases)에서 호스트에 맞는 버전을 설치해 `PATH`에 추가하거나, 저장소에서 `cargo build --release --locked`로 빌드한 `target/release/cce-ops`를 사용하세요. 점검 도구는 기존 승인 절차에 따라 실행합니다. 에이전트는 전용 디렉터리에서 작성이 끝난 결과만 읽습니다.
 
 - `agent.env`에는 스킴과 호스트·포트만 포함한 `CCE_AGENT_SERVER`와 해당 일정의 `CCE_AGENT_TOKEN` 참조를 둡니다. 서버 DB 암호, 웹 세션 키, 사용자 비밀번호는 필요하지 않습니다.
-- 기본 Compose 주소는 같은 호스트에서만 접근할 수 있는 `https://localhost:8443`입니다. 다른 호스트는 승인된 HTTPS 경로와 신뢰할 수 있는 인증서가 필요합니다. 사설 CA를 쓰면 `SSL_CERT_FILE`로 CA 파일 경로를 지정합니다.
+- 기본 Compose 주소는 같은 호스트에서만 접근할 수 있는 `https://localhost:8443`입니다. 다른 호스트는 승인된 HTTPS 경로와 신뢰할 수 있는 인증서가 필요합니다. 사설 CA를 쓰면 `SSL_CERT_FILE`로 PEM 형식 CA 파일 경로를 지정합니다. HTTP 리디렉션을 따르지 않으며 프록시를 거치지 않습니다.
 - 점검이 끝난 시각을 UTC로 변환해 `YYYYMMDDTHHMMSSZ.xml` 형식으로 저장합니다. 임시 파일을 완성한 뒤 이름을 변경하세요. 링크와 5 MiB 초과 파일은 거부됩니다. 디렉터리에는 해당 자산·기준의 파일만 두고 쓰기 권한을 제한하세요.
 
 ```sh
-python3 scripts/agent.py /var/lib/cce-inbox
-op run --env-file "$HOME/.config/cce-platform/agent.env" -- python3 scripts/agent.py /var/lib/cce-inbox --send --watch 15
+cce-ops agent /var/lib/cce-inbox
+op run --env-file "$HOME/.config/cce-platform/agent.env" -- cce-ops agent /var/lib/cce-inbox --send --watch 15
 ```
 
-첫 명령은 네트워크 연결 없이 로컬 후보 수를 확인합니다. 두 번째 명령은 15분마다 서버의 마지막 접수 시각 이후 파일을 시간순으로 제출합니다. `--watch`를 생략하면 한 번만 실행합니다. 잘못된 결과에서 처리를 중단하므로 해당 파일을 확인한 후 재시도합니다. 이미 접수한 시각의 파일을 수정해도 덮어쓰지 않습니다. 원본은 자동 삭제하지 않습니다. 별도 보존 정책을 적용하세요.
+첫 명령은 네트워크 연결 없이 파일명·시각·크기와 파일 상태를 확인하고 로컬 후보 수를 표시합니다. XML 구조와 자산 일치는 서버에서 검증합니다. `--send`를 지정한 경우에만 서버 일정을 조회하고 일정 등록 시각 이상이면서 마지막 접수 시각보다 늦은 파일을 시간순으로 보냅니다. 미래 시각의 파일은 건너뜁니다.
+
+두 번째 명령은 즉시 실행 후 15분 간격으로 반복합니다. `--watch`는 1~1,440분이며 생략하면 한 번만 실행합니다. 파일 처리나 서버 요청이 실패하면 해당 회차를 중단하고 다음 주기에 일정을 다시 조회합니다. 이미 접수한 시각의 파일은 수정해도 덮어쓰지 않습니다. 원본은 자동 삭제하지 않으므로 별도 보존 정책을 적용하세요.
+
+기존 예약 작업의 `python3 scripts/agent.py`는 호환용으로 유지됩니다. 같은 인수를 Rust 실행 파일에 전달합니다. `CCE_OPS_BIN`에 신뢰하는 실행 파일의 절대 경로를 지정하거나 `PATH`에서 `cce-ops`를 찾을 수 있도록 설정하세요. 새 작업에는 `cce-ops agent`를 직접 사용하면 Python이 필요 없습니다.
 
 ## 3. 알림 채널 선택
 

@@ -1,10 +1,12 @@
 # CCE Ops 운영 가이드
 
-CCE Ops는 보안 운영 지표의 우선순위를 판정하고 [AWS·GCP FinOps](FINOPS.md) 비용 및 사용률을 분석합니다. Rust 앱은 집계 파일을 읽고 터미널·HTML·JSON으로 결과를 출력합니다. DB 접속, 시스템 검사, 자동 승인, 패치 적용, 외부 전송 기능은 없습니다. 기존 웹 서비스의 DB 스키마와 배포 이미지에 Rust 런타임을 추가할 필요가 없습니다.
+CCE Ops는 보안 운영 지표와 [AWS·GCP FinOps](FINOPS.md) 데이터를 직접 조회하거나 집계 파일을 분석합니다. Rust 실행 파일은 터미널·HTML·JSON 출력을 지원합니다. [XML 에이전트](OPERATIONS.md)는 `--send`를 지정할 때만 보고서를 전송합니다. DB 접근과 조치 승인은 Flask 웹 서비스가 담당합니다.
+
+[macOS·Linux 다운로드와 설치](docs/INSTALL.md)에서 CPU에 맞는 패키지를 선택하세요. 패키지를 사용하면 소스 빌드를 건너뛸 수 있습니다.
 
 ## Mac에서 시작하기
 
-Rust 2024 에디션을 지원하는 Cargo와 macOS 기본 도구를 사용합니다. 처음 빌드할 때는 의존성 다운로드가 필요합니다.
+직접 빌드하려면 최신 안정 Rust와 macOS 기본 도구를 사용합니다. 처음 빌드할 때는 의존성 다운로드가 필요합니다.
 
 ```sh
 sh scripts/build_macos_app.sh
@@ -13,7 +15,8 @@ sh scripts/build_macos_app.sh
 1. 마지막 줄에 표시된 `target/macos.XXXXXX/CCE Ops.app`을 Finder에서 엽니다. 옆의 `demo.ops.html`은 합성 데이터로 만든 예시입니다. 앱은 로컬 임시 서명만 하며 공증·설치는 수행하지 않습니다. `cargo clean` 전에 계속 사용할 앱은 빌드 폴더 밖으로 복사하세요.
 2. **운영 지표 예시**로 보고서 구성을 확인하거나 **운영 지표 분석**에서 관리자 대시보드의 **운영 지표 다운로드 (.prom)** 파일을 선택합니다. **두 시점 비교**에서는 현재 파일을 먼저, 이전 파일을 두 번째로 선택합니다.
 3. **FinOps 분석**에서는 Collector의 `.finops.json` 파일을 선택합니다. **FinOps 예시**는 AWS 접속 없이 Fargate 비용 분석을 시연합니다.
-4. 승인된 경로에 새 이름으로 저장하면 기본 브라우저가 HTML을 엽니다. 보안 운영 보고서에서 참고 지표를 숨겨도 인쇄할 때는 전체 표를 표시합니다. HTML은 외부 리소스와 스크립트를 사용하지 않습니다.
+4. **운영 서버 직접 분석** 또는 **ECS 직접 분석**, **Cloud Run 직접 분석**, **GKE 직접 분석**을 선택하면 승인된 환경 설정으로 조회합니다. Finder에서는 1Password CLI 환경 파일을 선택할 수 있습니다.
+5. 승인된 경로에 새 이름으로 저장하면 기본 브라우저가 HTML을 엽니다. 보안 운영 보고서에서 참고 지표를 숨겨도 인쇄할 때는 전체 표를 표시합니다. HTML은 외부 리소스와 스크립트를 사용하지 않습니다.
 
 ## 터미널과 자동화
 
@@ -23,6 +26,17 @@ target/release/cce-ops --demo
 target/release/cce-ops --demo --format html -o demo.ops.html
 target/release/cce-ops today.prom --baseline yesterday.prom --format json -o change.ops.json
 ```
+
+### HTTPS로 운영 지표 조회
+
+`CCE_METRICS_URL`에 `https://호스트/metrics`를 지정하고 [지표 전용 토큰](OPERATORS.md) `CCE_METRICS_TOKEN`을 1Password 참조로 주입합니다. 사설 CA를 사용하면 `SSL_CERT_FILE`에 PEM 파일 경로를 지정합니다. CCE 연결은 리디렉션과 프록시를 사용하지 않습니다.
+
+```sh
+op run --env-file "$HOME/.config/cce-platform/metrics.env" -- target/release/cce-ops collect ops -o today.prom
+target/release/cce-ops collect ops --input today.prom --format html -o today.ops.html
+```
+
+### 서버 CLI 연동
 
 서버에서 직접 실행할 때는 초기화한 환경의 가상환경을 활성화합니다. 부서별 설치에서는 [운영 가이드](OPERATORS.md)에 따라 해당 부서의 환경 파일과 `CCE_TENANT_ID`를 선택하세요. 아래 예시는 Bash 또는 zsh에서 표준 입력으로 연결합니다. 파이프 왼쪽 프로세스에만 서버 자격증명을 주입합니다.
 
@@ -43,11 +57,11 @@ op run --env-file "$HOME/.config/cce-platform/production.env" -- \
 
 ## AWS Security Hub 연동
 
-기본 수집은 CCE 지표 15개만 제공합니다. 서버에서 `ops-snapshot --security-hub`를 실행하면 4개를 추가합니다. 웹·Prometheus·Rust 앱은 AWS에 직접 접속하지 않습니다. Mac에서는 서버가 생성한 확장 파일을 **운영 지표 분석**로 열 수 있습니다. 내장 예시는 AWS를 호출하지 않는 합성 데이터입니다.
+CCE의 운영 지표 15개에 미해결 탐지 집계 4개를 추가하려면 `cce-ops collect ops --security-hub`를 실행합니다. `--input today.prom`을 추가하면 CCE 서버에 접속하지 않고 로컬 기본 지표를 사용합니다. `cce-ops collect security-hub`는 탐지 통계만 JSON으로 출력합니다. 확장된 지표를 비교할 때는 동일한 조회 경로와 계정·리전을 사용합니다.
 
 ### 조회 범위와 사전 조건
 
-1. 승인된 수집 환경에 CCE와 선택 패키지를 설치합니다. 기본 웹 이미지에는 AWS SDK를 포함하지 않습니다. 서버 CLI 가상환경에서 `python -m pip install -r requirements.txt -r requirements-aws.txt`를 실행하세요.
+1. 승인된 실행 환경에 `cce-ops`를 설치합니다. 기존 Flask CLI의 `ops-snapshot --security-hub`도 Rust Collector를 호출하므로 `PATH`에 추가하거나 `CCE_OPS_BIN`에 절대 경로를 지정합니다.
 2. [AWS STS GetCallerIdentity](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html)로 확인할 역할을 선택합니다. 실행 역할 또는 승인된 AWS 프로필을 사용합니다. [GetFindingStatisticsV2](https://docs.aws.amazon.com/securityhub/1.0/APIReference/API_GetFindingStatisticsV2.html)의 IAM 작업은 `securityhub:GetAdhocInsightResults`입니다. 앱이 권한이나 서비스 구성을 변경하지 않습니다.
 3. 실행 환경에 `CCE_SECURITY_HUB_ACCOUNT_ID`(12자리)와 `CCE_SECURITY_HUB_REGION`(예: `ap-northeast-2`)을 설정합니다. 부서별 설치는 `CCE_TENANT_ID`를 지정하고 해당 부서 접두사를 사용합니다. 예를 들어 `acme.ops`의 리전 변수는 `CCE_T_ACME_OPS_SECURITY_HUB_REGION`입니다. 공용 설정으로 대체하지 않습니다.
 4. 계정별로 실행 환경과 자격증명을 분리하세요. STS 호출 계정이 지정한 계정과 같아야 하며, 통계 조건에도 계정과 리전을 지정합니다. 위임 관리자 계정에서도 조직 전체나 다른 회원 계정을 집계하지 않습니다. 필터는 애플리케이션이 선택한 범위이며 IAM 권한 경계를 대신하지 않습니다.
@@ -57,6 +71,7 @@ op run --env-file "$HOME/.config/cce-platform/production.env" -- \
 처음에는 합성 예시로 출력을 확인하세요. 실제 조회는 승인된 환경에서만 실행합니다. 아래 자동화는 표준 입력으로 전달해 중간 파일을 남기지 않습니다.
 
 ```sh
+export CCE_OPS_BIN="$PWD/target/release/cce-ops"
 target/release/cce-ops --demo --require-security-hub
 
 set -o pipefail

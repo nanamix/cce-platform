@@ -189,3 +189,48 @@ def test_rust_consumes_flask_output(app, client, tmp_path):
         cmd, input=cli.output, text=True, capture_output=True, timeout=10, check=False
     )
     assert duplicate.returncode == 2 and output.read_bytes() == before
+
+
+@pytest.mark.skipif(
+    os.getenv("TEST_CCE_OPS") != "1", reason="requires cargo build --release"
+)
+def test_rust_collects_https_metrics(app, tmp_path):
+    from threading import Thread
+
+    from werkzeug.serving import make_server, make_ssl_devcert
+
+    seed(app)
+    value = secrets.token_urlsafe(32)
+    app.config["METRICS_TOKEN"] = value
+    tls = make_ssl_devcert(str(tmp_path / "local"), host="localhost")
+    with make_server("127.0.0.1", 0, app, ssl_context=tls) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+
+        def fetch(credential, trust):
+            env = {
+                "CCE_METRICS_URL": f"https://localhost:{server.server_port}/metrics",
+                "CCE_METRICS_TOKEN": credential,
+            }
+            if trust:
+                env["SSL_CERT_FILE"] = tls[0]
+            result = subprocess.run(
+                ["target/release/cce-ops", "collect", "ops"],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            assert credential not in result.stdout + result.stderr
+            return result
+
+        try:
+            assert fetch(value, False).returncode == 2
+            assert fetch(secrets.token_urlsafe(32), True).returncode == 2
+            response = fetch(value, True)
+            assert response.returncode == 0, response.stderr
+            assert response.stdout.startswith("# CCE-OPS/1 ")
+            assert "cce_findings_sla_unset 2" in response.stdout
+        finally:
+            server.shutdown()
+            worker.join(timeout=5)

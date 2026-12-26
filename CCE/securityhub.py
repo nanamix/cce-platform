@@ -1,102 +1,32 @@
-"""Optional, CLI-only Security Hub statistics. Never request finding details.
+"""Bridge the existing Flask snapshot command to the Rust Security Hub Collector.
 
-CLI에서 선택적으로 Security Hub 통계를 조회하며 개별 탐지 내역은 요청하지 않는다."""
+기존 Flask 지표 명령에서 Rust Security Hub Collector를 호출한다."""
 
+import json
 import os
 import re
-from contextlib import closing
+import shutil
+import subprocess
 
 import click
 
-SEVERITIES = {
-    "fatal",
-    "critical",
-    "high",
-    "medium",
-    "low",
-    "informational",
-    "unknown",
-    "other",
+METRICS = {
+    "securityhub_open": "Security Hub New or In Progress findings",
+    "securityhub_critical": "Open Critical or Fatal findings",
+    "securityhub_high": "Open High findings",
+    "securityhub_unclassified": "Open Unknown or Other findings",
 }
 
 
-def request_rule(account, region):
-    # Scope both the endpoint and findings, including in aggregation Regions.
-    # 집계 리전에서도 엔드포인트와 탐지 범위를 모두 제한한다.
-    return {
-        "GroupByField": "severity",
-        "Filters": {
-            "CompositeOperator": "AND",
-            "CompositeFilters": [
-                {
-                    "Operator": "AND",
-                    "StringFilters": [
-                        {
-                            "FieldName": name,
-                            "Filter": {"Value": value, "Comparison": "EQUALS"},
-                        }
-                        for name, value in (
-                            ("cloud.account.uid", account),
-                            ("cloud.region", region),
-                        )
-                    ],
-                },
-                {
-                    "Operator": "OR",
-                    "NumberFilters": [
-                        {"FieldName": "status_id", "Filter": {"Eq": status}}
-                        for status in (
-                            1,
-                            2,
-                        )  # OCSF New, In Progress / OCSF 신규 및 처리 중 상태
-                    ],
-                },
-            ],
-        },
-    }
-
-
-def summarize(response):
-    invalid = click.ClickException("Security Hub 심각도별 집계 형식을 확인하세요.")
-    groups = response.get("GroupByResults")
-    if not isinstance(groups, list) or len(groups) != 1 or "NextToken" in response:
+def summarize(values):
+    invalid = click.ClickException("Security Hub 집계 형식을 확인하세요.")
+    if not isinstance(values, dict) or set(values) != {"cce_" + k for k in METRICS}:
         raise invalid
-    group = groups[0]
-    if not isinstance(group, dict) or group.get("GroupByField") != "severity":
+    if any(type(v) is not int or not 0 <= v < 2**63 for v in values.values()):
         raise invalid
-    rows = group.get("GroupByValues")
-    if not isinstance(rows, list):
+    if sum(values.values()) > 2 * values["cce_securityhub_open"]:
         raise invalid
-    counts = {}
-    for row in rows:
-        if not isinstance(row, dict) or not isinstance(row.get("FieldValue"), str):
-            raise invalid
-        key, count = row["FieldValue"].lower(), row.get("Count")
-        if (
-            key not in SEVERITIES
-            or key in counts
-            or type(count) is not int
-            or count < 0
-        ):
-            raise invalid
-        counts[key] = count
-    total = sum(counts.values())
-    if total >= 2**63:
-        raise invalid
-    return [
-        ("securityhub_open", "Security Hub New or In Progress findings", total),
-        (
-            "securityhub_critical",
-            "Open Critical or Fatal findings",
-            counts.get("critical", 0) + counts.get("fatal", 0),
-        ),
-        ("securityhub_high", "Open High findings", counts.get("high", 0)),
-        (
-            "securityhub_unclassified",
-            "Open Unknown or Other findings",
-            counts.get("unknown", 0) + counts.get("other", 0),
-        ),
-    ]
+    return [(name, label, values["cce_" + name]) for name, label in METRICS.items()]
 
 
 def collect(prefix):
@@ -108,34 +38,29 @@ def collect(prefix):
         raise click.ClickException(
             f"{prefix}SECURITY_HUB_ACCOUNT_ID와 {prefix}SECURITY_HUB_REGION을 확인하세요."
         )
-    try:
-        import boto3
-        from botocore.config import Config
-        from botocore.exceptions import BotoCoreError, ClientError
-    except ImportError:
-        raise click.ClickException("requirements-aws.txt를 설치하세요.") from None
-
-    config = Config(
-        connect_timeout=3,
-        read_timeout=10,
-        retries={"total_max_attempts": 2, "mode": "standard"},
-        ignore_configured_endpoint_urls=True,
+    executable = (
+        os.getenv("CCE_OPS_BIN", "")
+        if "CCE_OPS_BIN" in os.environ
+        else shutil.which("cce-ops")
     )
+    if not executable or not os.path.isabs(executable):
+        raise click.ClickException("PATH 또는 CCE_OPS_BIN에 cce-ops 경로를 지정하세요.")
+    # Pass only the selected scope to the Collector. Keep CCE keys in Flask.
+    # 선택한 범위만 Collector에 전달하고 CCE 키는 Flask에 유지한다.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CCE_")}
+    env.update(CCE_SECURITY_HUB_ACCOUNT_ID=account, CCE_SECURITY_HUB_REGION=region)
     try:
-        session = boto3.Session(region_name=region)
-        with closing(session.client("sts", config=config)) as sts:
-            if sts.get_caller_identity().get("Account") != account:
-                raise click.ClickException("호출 계정과 설정한 AWS 계정이 다릅니다.")
-        with closing(session.client("securityhub", config=config)) as hub:
-            if not hasattr(hub, "get_finding_statistics_v2"):
-                raise click.ClickException(
-                    "Security Hub V2 통계 API를 지원하는 Boto3가 필요합니다."
-                )
-            result = hub.get_finding_statistics_v2(
-                GroupByRules=[request_rule(account, region)], MaxStatisticResults=400
-            )
-    except (BotoCoreError, ClientError, OSError) as exc:
+        result = subprocess.run(
+            [executable, "collect", "security-hub"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env=env,
+            check=True,
+            timeout=100,
+        )
+        return f"{account}:{region}", summarize(json.loads(result.stdout))
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
         raise click.ClickException(
-            f"AWS 조회 실패({type(exc).__name__}). 인증, 리전, 권한과 연결을 확인하세요."
-        ) from None
-    return f"{account}:{region}", summarize(result)
+            "AWS 조회 실패. cce-ops 실행 파일, 계정, 리전과 권한을 확인하세요."
+        ) from exc

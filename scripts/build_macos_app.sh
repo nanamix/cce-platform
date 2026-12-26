@@ -1,6 +1,6 @@
 #!/bin/sh
-# Local Finder bundle, with no installer or network access at run time.
-# 설치 프로그램과 실행 중 네트워크 연결이 필요 없는 로컬 Finder 번들.
+# Build the Finder bundle and verify its commands without calling cloud APIs.
+# Finder 번들을 만들고 클라우드 API 호출 없이 명령 구성을 검증한다.
 set -eu
 cd "$(dirname "$0")/.."
 if [ "$(uname -s)" != Darwin ]; then
@@ -11,9 +11,20 @@ cargo build --locked --release --target-dir target
 out=$(mktemp -d target/macos.XXXXXX)
 app="$out/CCE Ops.app"
 osacompile -o "$app" rust/macos/launcher.applescript
-install -m 755 target/release/cce-ops "$app/Contents/Resources/cce-ops"
+exe="$app/Contents/Resources/cce-ops"
+install -m 755 target/release/cce-ops "$exe"
+version=$("$exe" --version)
+version=${version#cce-ops }
+plist="$app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string io.github.nanamix.cce-ops "$plist"
+plutil -replace CFBundleShortVersionString -string "$version" "$plist"
+plutil -replace CFBundleVersion -string "$version" "$plist"
+codesign --force --sign - "$exe"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-"$app/Contents/Resources/cce-ops" --demo --format html --output "$out/demo.ops.html"
-"$app/Contents/Resources/cce-ops" --finops --demo --format html --output "$out/finops.ops.html"
+for source in ecs cloud-run gke ops; do
+    "$exe" collect "$source" --help >/dev/null
+done
+"$exe" --demo --format html --output "$out/demo.ops.html"
+"$exe" --finops --demo --format html --output "$out/finops.ops.html"
 printf '%s\n' "$app"

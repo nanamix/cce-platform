@@ -2,7 +2,14 @@
 
 사용자 기능, 운영 절차와 호환성에 영향을 주는 변경을 기록합니다. 릴리스 태그가 없는 변경은 커밋 날짜와 참조로 구분합니다.
 
-## Unreleased
+## [CCE Ops v0.2.0](https://github.com/nanamix/cce-platform/releases/tag/v0.2.0) · 2026-12-26
+
+- ECS, CloudWatch, Compute Optimizer, Cost Explorer, Savings Plans, Security Hub, Cloud Run과 GKE 조회를 Rust 실행 파일에 통합했습니다.
+- `collect ops`는 HTTPS로 운영 지표를 읽습니다. `agent`는 XML 전송 후보를 로컬에서 확인하고 `--send`를 지정하면 전송합니다.
+- [macOS와 Linux용 패키지](docs/INSTALL.md)는 각각 ARM64·x86_64를 지원합니다. macOS 앱에서는 파일 분석과 클라우드 직접 조회를 선택할 수 있습니다.
+- 기존 Python FinOps 명령, XML 에이전트와 Flask의 Security Hub 옵션은 `PATH` 또는 `CCE_OPS_BIN`에서 Rust 실행 파일을 찾습니다. 기존 예약 작업을 이전할 때 실행 경로를 먼저 설정하세요.
+
+## 플랫폼 변경 이력
 
 ### 추가
 

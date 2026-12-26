@@ -36,7 +36,7 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 
 ### 보안 운영과 AWS 배포
 
-내부 ALB[^alb]에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. RDS PostgreSQL[^rds]은 점검·조치 이력을 저장하고 암호화된 XML 보고서는 기본적으로 EFS[^efs]에 보관합니다. [S3 저장소 설정](infra/README.md#보고서-저장소)을 선택하면 `report_bucket`으로 지정한 S3[^s3] 버킷에 HTTPS로 직접 저장합니다. Rust 앱은 내보낸 지표 파일을 읽습니다.
+내부 ALB[^alb]에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. RDS PostgreSQL[^rds]은 점검·조치 이력을 저장하고 암호화된 XML 보고서는 기본적으로 EFS[^efs]에 보관합니다. [S3 저장소 설정](infra/README.md#보고서-저장소)을 선택하면 `report_bucket`으로 지정한 S3[^s3] 버킷에 HTTPS로 직접 저장합니다. Rust 앱은 HTTPS로 지표를 조회하거나 내보낸 파일을 읽습니다.
 
 ![CCE의 AWS 사설망 웹 서비스와 운영 지표 처리 경로](docs/architecture/platform.png)
 
@@ -44,7 +44,7 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 
 ### 멀티클라우드 FinOps
 
-AWS와 GCP의 Collector가 각 환경의 권한으로 사용률과 선택한 청구 데이터를 조회합니다. Rust 앱은 집계된 JSON을 읽고, 비용 귀속 범위[^scope]와 지표가 관측된 시간을 함께 표시합니다.
+CCE Ops의 Rust Collector가 각 환경의 권한으로 사용률과 선택한 청구 데이터를 조회합니다. Rust 앱은 집계된 JSON을 읽고, 비용 귀속 범위[^scope]와 지표가 관측된 시간을 함께 표시합니다.
 
 ![Amazon ECS와 Google Cloud Run·GKE에서 Collector를 거쳐 Rust 로컬 보고서로 이어지는 흐름](docs/architecture/finops.png)
 
@@ -52,11 +52,15 @@ AWS와 GCP의 Collector가 각 환경의 권한으로 사용률과 선택한 청
 
 ## Rust 운영 앱 · CCE Ops
 
+[**v0.2.0 다운로드**](https://github.com/nanamix/cce-platform/releases/tag/v0.2.0) · [설치 및 SHA-256 검증](docs/INSTALL.md)
+
+macOS와 Linux에서 ARM64·x86_64를 지원합니다. `cce-ops` 하나로 지표 조회, 보고서 생성, [XML 전송](OPERATIONS.md)을 실행합니다. macOS 패키지에는 Finder 앱도 포함합니다. Flask 웹 서비스는 별도로 운영합니다.
+
 [CCE Ops](CCE-OPS.md)는 운영 지표 15개를 로컬에서 분석합니다. SLA 기한과 담당자 조치 예정일을 구분하고, 긴급 미조치 항목과 알림 전송 실패를 우선 표시합니다. 승인과 증적 관리는 웹 애플리케이션에서 수행합니다.
 
-[AWS Security Hub 연동](CCE-OPS.md#aws-security-hub-연동)을 활성화하면 지정 계정·리전의 심각도별 집계 4개를 추가합니다. AWS 조회는 서버 CLI에서만 실행합니다.
+[AWS Security Hub 연동](CCE-OPS.md#aws-security-hub-연동)을 활성화하면 지정 계정·리전의 심각도별 집계 4개를 추가합니다. `cce-ops collect ops --security-hub`로 조회합니다.
 
-[FinOps 분석](FINOPS.md)[^finops]은 Amazon ECS, Cloud Run, GKE[^gke]의 주간 비용 변동과 CPU·메모리 사용률의 P95[^p95]를 평가합니다. Collector가 생성한 집계 파일만 Rust 앱에 전달합니다.
+[FinOps 분석](FINOPS.md)[^finops]은 Amazon ECS, Cloud Run, GKE[^gke]의 주간 비용 변동과 CPU·메모리 사용률의 P95[^p95]를 평가합니다. `collect ecs`, `collect cloud-run`, `collect gke`로 직접 조회하거나 저장한 JSON을 다시 분석합니다.
 
 ECS 분석에서 `--savings-plans`를 지정하면 연결 계정 전체의 [Savings Plans 지표](FINOPS.md#savings-plans)[^sp]를 함께 확인할 수 있습니다. 약정 이용률, 비용 충당률, AWS 권고에 따른 추가 구매 검토 비율을 표시합니다. `--target-coverage 90`을 추가하면 충당률 90%를 달성하려면 현재 미충당 비용 중 얼마를 전환해야 하는지 계산합니다.
 
@@ -217,7 +221,7 @@ TEST_CCE_OPS=1 python -m pytest -q -W error tests/test_ops.py
 
 아래 설명은 CCE에서 각 용어를 사용하는 범위를 기준으로 합니다.
 
-[^cce]: **CCE Platform**은 점검 결과와 조치 이력을 관리하는 웹 서비스입니다. **CCE Ops**는 내보낸 집계 파일을 분석하는 Rust 앱입니다.
+[^cce]: **CCE Platform**은 점검 결과와 조치 이력을 관리하는 웹 서비스입니다. **CCE Ops**는 운영 지표와 클라우드 사용량을 조회하고 분석하는 Rust 앱입니다.
 [^collector]: **Collector**는 지정한 환경에서 점검 결과나 지표를 가져오는 프로그램입니다. FinOps Collector는 클라우드별 권한으로 사용률과 비용을 조회합니다.
 [^ecs]: **Amazon Elastic Container Service**는 컨테이너를 태스크 단위로 실행합니다. 이 프로젝트는 Fargate를 사용해 실행 호스트를 AWS에 맡깁니다.
 [^eks]: **Amazon Elastic Kubernetes Service**는 AWS의 관리형 Kubernetes 서비스입니다. [노드 운영 방식](infra/README.md#실행-환경-선택)은 관리형 노드 그룹과 Auto Mode 중에서 선택합니다.

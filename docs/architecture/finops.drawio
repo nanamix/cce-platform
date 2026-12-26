@@ -20,7 +20,7 @@
         <mxCell id="6" parent="1" vertex="1" value="CCE    /    02" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=23;fontColor=#78E3CB;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="1120" y="24" width="175" height="55" as="geometry" />
         </mxCell>
-        <mxCell id="7" parent="1" vertex="1" value="2026-12-26    ·    코드 기준 구성도    ·    CCE/ecs_finops.py   ·   CCE/gcp_finops.py   ·   CCE/finops.py   ·   rust/finops.rs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#476072;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="7" parent="1" vertex="1" value="2026-12-26    ·    코드 기준 구성도    ·    rust/collect/ecs.rs   ·   rust/collect/cost.rs   ·   rust/collect/gcp.rs   ·   rust/finops.rs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#476072;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="32" y="751" width="1270" height="34" as="geometry" />
         </mxCell>
         <mxCell id="8" parent="1" vertex="1" value="01    클라우드 데이터" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontColor=#476072;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
@@ -68,7 +68,7 @@
         <mxCell id="21" parent="1" vertex="1" value="" style="fillColor=#994D08;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="524" y="178" width="5" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="22" parent="1" vertex="1" value="ECS FinOps Collector" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#994D08;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="22" parent="1" vertex="1" value="ECS Collector   /   Rust" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#994D08;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="543" y="190" width="338" height="45" as="geometry" />
         </mxCell>
         <mxCell id="23" parent="1" vertex="1" value="STS로 호출 계정 검증&lt;br&gt;태그 또는 계정·리전의 ECS 상각 비용&lt;br&gt;사용률은 서비스, 약정은 계정 기준" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
@@ -110,7 +110,7 @@
         <mxCell id="34" parent="1" vertex="1" value="" style="fillColor=#2759A3;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="524" y="368" width="5" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="35" parent="1" vertex="1" value="GCP FinOps Collector" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#2759A3;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="35" parent="1" vertex="1" value="GCP Collector   /   Rust" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#2759A3;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="543" y="380" width="338" height="45" as="geometry" />
         </mxCell>
         <mxCell id="36" parent="1" vertex="1" value="ADC로 인증 · 프로젝트와 위치 필터&lt;br&gt;Cloud Run 서비스 또는 GKE 네임스페이스&lt;br&gt;크레딧을 반영하고 청구 통화 유지" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
@@ -137,7 +137,7 @@
         <mxCell id="41" parent="1" vertex="1" value="CCE Ops   /   Rust" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="981" y="190" width="297" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="42" parent="1" vertex="1" value="cce-finops/1 JSON&lt;br&gt;파일 또는 표준 입력&lt;br&gt;&lt;br&gt;최근 7일과 직전 7일 비교&lt;br&gt;CPU · 메모리 P95와 관측 범위&lt;br&gt;비용 누락 시 증감 계산 보류&lt;br&gt;&lt;br&gt;터미널 · HTML · JSON&lt;br&gt;클라우드 자격증명 불필요" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="42" parent="1" vertex="1" value="cce-finops/1 JSON&lt;br&gt;직접 조회 · 파일 · 표준 입력&lt;br&gt;&lt;br&gt;최근 7일과 직전 7일 비교&lt;br&gt;CPU · 메모리 P95와 관측 범위&lt;br&gt;비용 누락 시 증감 계산 보류&lt;br&gt;&lt;br&gt;터미널 · HTML · JSON&lt;br&gt;파일 분석은 인증 불필요" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="981" y="238" width="294" height="269" as="geometry" />
         </mxCell>
         <mxCell id="43" parent="1" vertex="1" value="" style="fillColor=#E2F2EF;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">

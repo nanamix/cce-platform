@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod collect;
 mod finops;
 mod metrics;
 mod report;
@@ -26,9 +27,13 @@ enum Format {
 #[command(
     version,
     about,
+    subcommand_negates_reqs = true,
+    args_conflicts_with_subcommands = true,
     after_help = "종료 코드  0 정상 출력 · 1 점검 기준 위반 · 2 입력 또는 실행 오류"
 )]
 struct Args {
+    #[command(subcommand)]
+    command: Option<collect::Command>,
     /// CCE 지표(.prom) 또는 FinOps 입력(.finops.json). 표준 입력은 - 사용 / Read CCE metrics (.prom) or FinOps data (.finops.json). Use - for stdin
     #[arg(required_unless_present = "demo")]
     input: Option<PathBuf>,
@@ -135,6 +140,9 @@ fn operations(args: &Args) -> Result<(String, bool), &'static str> {
 }
 
 fn run(args: Args) -> Result<bool, &'static str> {
+    if let Some(command) = args.command {
+        return collect::run(command);
+    }
     let (output, blocked) = if args.finops {
         let data = if args.demo {
             include_str!("demo/ecs.json").to_owned()
@@ -145,12 +153,17 @@ fn run(args: Args) -> Result<bool, &'static str> {
     } else {
         operations(&args)?
     };
-    if let Some(path) = args.output {
-        save(&path, &output)?;
+    write_output(args.output.as_deref(), &output)?;
+    Ok(blocked)
+}
+
+fn write_output(path: Option<&Path>, output: &str) -> Result<(), &'static str> {
+    if let Some(path) = path {
+        save(path, output)?;
     } else {
         writeln!(io::stdout().lock(), "{output}").map_err(|_| "결과를 기록할 수 없습니다.")?;
     }
-    Ok(blocked)
+    Ok(())
 }
 
 fn main() -> ExitCode {

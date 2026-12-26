@@ -1,6 +1,6 @@
 [package]
 name = "cce-ops"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 publish = false
 description = "CCE 보안 운영 지표, SLA 및 멀티클라우드 FinOps 분석"
@@ -14,3 +14,28 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 clap = { version = "4", features = ["derive"] }
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
+aws-config = "1"
+aws-types = "1"
+aws-sdk-sts = "1"
+aws-sdk-ecs = "1"
+aws-sdk-cloudwatch = "1"
+aws-sdk-computeoptimizer = "1"
+aws-sdk-costexplorer = "1"
+aws-sdk-securityhub = "1"
+google-cloud-auth = "1"
+http = "1"
+libc = "0.2"
+regex = "1"
+reqwest = { version = "0.13", features = ["json"] }
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "time"] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "symbols"
+
+[profile.release.package."*"]
+opt-level = 1

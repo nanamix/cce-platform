@@ -5,7 +5,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -19,8 +19,9 @@ jobs:
       - run: python -m pip check
       - run: ruff check . && ruff format --check .
       - run: node --check static/js/main.js
-      - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked && cargo build --release --locked
+      - run: rustup update stable --no-self-update && rustup default stable && rustup component add clippy rustfmt
+      - run: cargo fmt --check && cargo clippy --release --locked --all-targets -- -D warnings
+      - run: cargo test --release --locked && cargo build --release --locked
       - run: TEST_CCE_OPS=1 python -m pytest -q -W error
       - run: python -m pytest -q -W error --postgres
       - run: CCE_TLS_DIR=/tmp docker compose config --quiet

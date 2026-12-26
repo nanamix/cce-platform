@@ -6,7 +6,35 @@
 
 ## 1. 첫 빌드와 테스트
 
-Python 3.11 이상(CI는 3.12), Rust 2024 에디션을 지원하는 Cargo, rustfmt, Clippy를 사용합니다. 처음 설치할 때 Python 패키지와 Rust 의존성을 내려받습니다.
+### Rust CLI와 Collector
+
+`cce-ops` 하나로 운영·보안·비용 지표를 조회하고 보고서를 생성합니다. Rust 2024 에디션과 잠금 파일의 의존성을 지원하는 최신 안정 Rust 도구 모음, rustfmt, Clippy가 필요합니다. 최초 빌드에는 의존성 다운로드와 C/C++ 빌드 도구가 필요할 수 있습니다. 다음 명령은 합성 입력으로 실행하며 클라우드 자격증명이나 로컬 DB가 필요하지 않습니다.
+
+```sh
+cargo test --locked
+cargo build --release --locked
+export PATH="$PWD/target/release:$PATH"
+cce-ops --demo
+cce-ops --finops --demo --format json
+cce-ops collect --help
+cce-ops collect ops --input rust/demo/current.txt --format text
+```
+
+[진입점](../rust/main.rs)에서 `collect`를 선택하면 [Collector 모듈](../rust/collect/mod.rs)이 데이터 출처와 출력 형식을 결정합니다. `--demo`, `--finops` 및 파일 분석은 오프라인으로 동작합니다. [CCE Ops](../CCE-OPS.md)에서 macOS 앱 패키징과 운영 지표 조회 예제를 확인할 수 있습니다.
+
+| Rust 명령 | 입력과 접근 범위 | 기본 출력 |
+|---|---|---|
+| `collect ops` | `CCE_METRICS_URL`과 `CCE_METRICS_TOKEN`으로 HTTPS 지표 조회. `--input`으로 파일 또는 표준 입력 `-` 선택 | CCE 운영 지표 스냅샷 |
+| `collect ops --security-hub` | `CCE-OPS/1` 운영 지표에 AWS 통계 추가 | Security Hub 지표를 포함한 `CCE-OPS/2` |
+| `collect security-hub` | 지정 계정과 리전의 미해결 탐지 통계 4개 | 통계 JSON |
+| `collect ecs`, `collect cloud-run`, `collect gke` | 각 공급자의 인증 세션으로 사용률 조회. 비용은 [별도 옵션](../FINOPS.md#조회와-보고서-형식)으로 선택 | `cce-finops/1` JSON |
+| `agent <inbox>` (Unix) | XML 제출 후보 확인. [제출 옵션](../OPERATIONS.md) `--send`로 전송 활성화 | 로컬 점검 결과 |
+
+`collect ops --security-hub`로 생성한 스냅샷은 CCE 집계 시각을 유지하고 CCE 범위와 AWS 계정·리전을 함께 반영합니다. 두 시점을 비교할 때 같은 환경과 같은 경로에서 생성한 스냅샷을 선택하세요. `collect security-hub`의 통계 JSON만으로는 운영 지표 보고서를 생성할 수 없습니다.
+
+### Python 웹 및 연동 테스트
+
+Flask 웹 서비스와 Python 연동 테스트에는 Python 3.11 이상(CI는 3.12)을 사용합니다. [기존 Python FinOps 명령](../FINOPS.md#기존-python-실행-명령-이전)은 [호환 모듈](../CCE/finops.py)에서 `CCE_OPS_BIN`의 절대 경로나 `PATH`의 `cce-ops`로 실행을 넘깁니다. `TEST_CCE_OPS=1`로 연동 테스트를 실행하면 저장소의 `target/release/cce-ops`를 사용하므로 먼저 위 릴리스 빌드를 완료하세요.
 
 ```sh
 python3 -m venv .venv
@@ -14,19 +42,10 @@ source .venv/bin/activate
 python -m pip install -r requirements-dev.txt -r requirements-prod.txt
 python -m pip check
 python -m pytest -q -W error tests/test_findings.py tests/test_report_storage.py
-```
-
-[테스트 설정](../tests/conftest.py)은 각 테스트에서 기존 `CCE_*` 환경 변수를 제거합니다. 기본 DB는 임시 SQLite입니다. 보고서 저장소 테스트는 S3 응답을 모의 처리합니다.
-
-```sh
-cargo test --locked
-cargo build --release --locked
-target/release/cce-ops --demo
-target/release/cce-ops --finops --demo --format json
 TEST_CCE_OPS=1 python -m pytest -q -W error tests/test_ops.py tests/test_finops.py
 ```
 
-첫 예제는 두 시점의 운영 지표를 비교하고, 두 번째는 합성 ECS 비용 보고서를 JSON으로 출력합니다. 마지막 명령은 방금 빌드한 실행 파일로 Python과 Rust의 연동을 검사합니다. macOS 앱 패키징은 [CCE Ops](../CCE-OPS.md)를 참고하세요.
+[테스트 설정](../tests/conftest.py)은 각 테스트에서 기존 `CCE_*` 환경 변수를 제거합니다. 기본 DB는 임시 SQLite입니다. 보고서 저장소 테스트는 S3 응답을 모의 처리합니다.
 
 ## 2. 로컬 웹 실행
 
@@ -68,11 +87,11 @@ curl --fail --silent --show-error http://127.0.0.1:5000/healthz
 | 변경 대상 | 먼저 읽을 코드 | 가까운 테스트 |
 |---|---|---|
 | 앱 생성·인증 | [앱 팩토리](../app.py), [인증](../CCE/auth.py), [테넌트 분리](../CCE/tenants.py), [운영 진입점](../wsgi.py) | [접근 제어](../tests/test_access.py), [SSO](../tests/test_sso.py) |
-| XML 제출·조회 | [웹](../CCE/reports.py), [API](../CCE/api.py), [파서와 저장](../CCE/upload_processors.py), [자산 매칭](../CCE/inventory.py) | [웹](../tests/test_app.py), [API와 통제](../tests/test_api_controls.py) |
+| XML 제출·조회 | [에이전트](../rust/collect/agent.rs), [웹](../CCE/reports.py), [API](../CCE/api.py), [파서와 저장](../CCE/upload_processors.py), [자산 매칭](../CCE/inventory.py) | [운영 연동](../tests/test_operations.py), [웹](../tests/test_app.py), [API와 통제](../tests/test_api_controls.py) |
 | 조치·재점검 | [요청과 권한](../CCE/findings.py), [상태 전이](../CCE/remediation.py), [상세 화면](../templates/finding_detail.html) | [조치 시나리오](../tests/test_findings.py) |
 | DB와 암호화 파일 | [모델](../CCE/models.py), [암호화](../CCE/protection.py), [저장소](../CCE/report_storage.py) | [저장소](../tests/test_report_storage.py), [키 교체](../tests/test_rotation.py), [이관·복구](../tests/test_transfer.py) |
-| 보안 운영 지표 | [서버 집계](../CCE/insights.py), [Rust 입력](../rust/snapshot.rs), [판정](../rust/metrics.rs), [출력](../rust/report.rs) | [서버 지표](../tests/test_insights.py), [연동](../tests/test_ops.py) |
-| 비용 분석 | [ECS](../CCE/ecs_finops.py), [Savings Plans](../CCE/savings_plans.py), [GCP](../CCE/gcp_finops.py), [Rust 분석](../rust/finops.rs) | [Collector](../tests/test_finops.py), [Rust](../rust/tests.rs) |
+| 보안 운영 지표 | [서버 집계](../CCE/insights.py), [HTTPS 조회](../rust/collect/ops.rs), [Security Hub](../rust/collect/hub.rs), [Rust 입력](../rust/snapshot.rs), [판정](../rust/metrics.rs), [출력](../rust/report.rs) | [서버 지표](../tests/test_insights.py), [연동](../tests/test_ops.py) |
+| 비용 분석 | [ECS](../rust/collect/ecs.rs), [Savings Plans](../rust/collect/cost.rs), [GCP](../rust/collect/gcp.rs), [Rust 분석](../rust/finops.rs) | [ECS 사용률](../rust/collect/ecs/tests.rs), [비용과 약정](../rust/collect/cost/tests.rs), [GCP 요청과 응답](../rust/collect/gcp/tests.rs), [보고서](../rust/tests.rs), [CLI 연동](../tests/test_finops.py) |
 
 ### 예제 A. XML 형식을 추가할 때
 
@@ -93,9 +112,16 @@ python -m pytest -q -W error tests/test_findings.py -k 'recheck or recurrence or
 
 ### 예제 C. FinOps 지표를 추가할 때
 
-[공통 집계](../CCE/finops.py)와 Rust 변환 코드를 함께 확인합니다. Collector가 출력하는 `cce-finops/1`은 Rust의 입력이고, `cce-finops-report/1`은 분석 결과입니다. 비용은 통화 단위의 백만분의 일, 사용률은 0.01% 단위입니다. 누락값과 관측값 0을 구분하고 새 선택 필드가 없는 기존 입력도 테스트합니다.
+[공통 집계](../rust/collect/mod.rs)의 `summarize`와 [분석 코드](../rust/finops.rs)의 스냅샷 구조체를 함께 확인합니다. `collect`의 기본 출력 `cce-finops/1`은 `--finops`로 다시 읽을 수 있습니다. `--format json`으로 생성하는 `cce-finops-report/1`은 분석 결과입니다. 비용은 통화 단위의 백만분의 일, 사용률은 0.01% 단위입니다. 누락값과 관측값 0을 구분하고 새 선택 필드가 없는 기존 입력도 테스트합니다.
 
 ECS 서비스 사용률과 연결 계정 단위 Savings Plans 수치를 구분합니다. Cloud Run은 서비스, GKE는 네임스페이스 기준입니다. [합성 입력](../rust/demo/ecs.json)과 텍스트·HTML·JSON 출력을 함께 확인하세요. 실제 유료 API 호출 조건은 [FinOps 가이드](../FINOPS.md)에 있습니다.
+
+아래 예시로 공급자별 테스트와 기존 스냅샷 호환성을 확인합니다. 운영 응답에서 가져온 계정 ID, 리소스 이름이나 오류 본문이 보고서 또는 로그에 남지 않도록 합성 데이터로 검증합니다.
+
+```sh
+cargo test --locked collect::
+cce-ops --finops rust/demo/ecs.json --format text
+```
 
 ## 4. DB와 배포 설정을 바꿀 때
 

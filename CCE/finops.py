@@ -1,30 +1,30 @@
-"""Shared units for the local FinOps report format.
+"""Run legacy FinOps commands through the Rust Collector.
 
-로컬 FinOps 보고서의 공통 단위."""
+기존 FinOps 명령을 Rust Collector로 실행한다."""
 
-from datetime import timedelta
-from decimal import ROUND_HALF_UP, Decimal
+import os
+import shutil
+from pathlib import Path
 
-DAY = timedelta(days=1)
-
-
-def require(condition):
-    if not condition:
-        raise ValueError("invalid metric response")
+import click
 
 
-def scaled(value, multiplier):
-    number = Decimal(str(value))
-    require(number.is_finite() and 0 <= number <= 10**9)
-    return int((number * multiplier).to_integral_value(rounding=ROUND_HALF_UP))
-
-
-def summarize(hours):
-    if not hours:
-        return None
-    averages, peaks = zip(*sorted(hours.values()), strict=True)
-    return {
-        "hours": len(hours),
-        "p95_bp": averages[(95 * len(hours) - 1) // 100],
-        "peak_bp": max(peaks),
-    }
+def run_collector(*args: str) -> None:
+    if os.getenv("TEST_CCE_OPS") == "1":
+        binary = str(Path(__file__).resolve().parents[1] / "target/release/cce-ops")
+    else:
+        binary = os.getenv("CCE_OPS_BIN")
+        if binary is None:
+            binary = shutil.which("cce-ops")
+    if not binary or not os.path.isabs(binary):
+        raise click.ClickException(
+            "PATH에 cce-ops를 설치하거나 CCE_OPS_BIN에 절대 경로를 지정하세요."
+        )
+    try:
+        # Preserve streams, signals and exit status without a shell.
+        # 셸을 거치지 않고 표준 입출력, 시그널과 종료 코드를 유지한다.
+        os.execv(binary, [binary, "collect", *args, "--format", "snapshot"])
+    except OSError:
+        raise click.ClickException(
+            "cce-ops 실행 파일의 경로와 실행 권한을 확인하세요."
+        ) from None
