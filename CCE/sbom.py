@@ -1,4 +1,6 @@
-"""Extract only bounded release identifiers. Never fetch references or keep the document."""
+"""Extract only bounded release identifiers. Never fetch references or keep the document.
+
+길이를 제한한 릴리스 식별자만 추출하며 참조를 조회하거나 문서를 보관하지 않는다."""
 
 import json
 import re

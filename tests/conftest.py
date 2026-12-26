@@ -21,6 +21,7 @@ from .support import ASSET, HASH
 @pytest.fixture(autouse=True)
 def isolate_runtime(monkeypatch):
     # Even tests that construct their own app must never use an operator's DB.
+    # 테스트가 자체 앱을 생성하더라도 운영 DB에 연결하지 않는다.
     for name in tuple(os.environ):
         if name.startswith("CCE_"):
             monkeypatch.delenv(name)
@@ -50,6 +51,7 @@ def postgres(request):
         yield None
         return
     # Never accept an external test URL. Isolate each run on loopback and tmpfs.
+    # 외부 테스트 URL을 허용하지 않고 루프백과 tmpfs로 실행마다 격리한다.
     ephemeral = secrets.token_urlsafe(32)
     container = subprocess.check_output(
         [

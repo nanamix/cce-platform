@@ -53,7 +53,7 @@
         <mxCell id="17" parent="1" vertex="1" value="Amazon ECS" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#994D08;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="239" y="190" width="209" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="18" parent="1" vertex="1" value="서비스 상태와 Spot 전략 · CloudWatch&lt;br&gt;Cost Explorer 비용 · Compute Optimizer&lt;br&gt;비용과 Fargate 권고 조회는 선택 사항" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="18" parent="1" vertex="1" value="서비스 상태와 Spot 전략 · CloudWatch&lt;br&gt;Cost Explorer 비용 · Compute Optimizer&lt;br&gt;Savings Plans 이용률 · 충당률 · 권고" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="51" y="238" width="394" height="79" as="geometry" />
         </mxCell>
         <mxCell id="19" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
@@ -71,7 +71,7 @@
         <mxCell id="22" parent="1" vertex="1" value="ECS FinOps Collector" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#994D08;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="543" y="190" width="338" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="23" parent="1" vertex="1" value="STS로 호출 계정 검증&lt;br&gt;태그 또는 계정·리전의 ECS 상각 비용&lt;br&gt;태스크 사용률은 서비스 기준" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="23" parent="1" vertex="1" value="STS로 호출 계정 검증&lt;br&gt;태그 또는 계정·리전의 ECS 상각 비용&lt;br&gt;사용률은 서비스, 약정은 계정 기준" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="543" y="238" width="335" height="79" as="geometry" />
         </mxCell>
         <mxCell id="24" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">

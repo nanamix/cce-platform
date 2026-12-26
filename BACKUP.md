@@ -53,7 +53,7 @@ archive="$backup_dir/실제파일명.ccebak"
 destination="$restore_dir/recovered"
 cce_backup_cli backup-verify "$archive"
 cce_backup_cli restore "$archive" "$destination"
-# 미리보기 결과를 확인한 후 실행
+# Run after reviewing the preview / 미리보기 결과를 확인한 후 실행
 cce_backup_cli restore "$archive" "$destination" --apply
 ```
 
@@ -61,3 +61,13 @@ cce_backup_cli restore "$archive" "$destination" --apply
 - 복원은 백업을 만든 코드와 스키마 버전에서 먼저 실행합니다. 격리된 환경에서 `CCE_DATA_DIR`를 복원 경로로 지정하고 외부 DB 설정을 제거합니다. 서명 키와 암호화 키는 유지합니다. 발송과 수집을 중단한 상태에서 로그인과 MFA, 보고서 상세, 조치 이력을 확인합니다.
 - PostgreSQL, MySQL, MariaDB와 [Aurora](AURORA.md)는 복원 디렉터리를 원본으로 설정하고 [db-copy 절차](DATABASE.md#기존-cce-platform-db-이전)로 새 전용 DB에 복사·검증한 뒤 연결을 전환합니다. 원본 XML은 복원된 디렉터리에서 계속 사용합니다.
 - 복구 시점 뒤에 변경된 계정 권한, MFA 등록, 세션과 에이전트 키 폐기, 발송 이력은 별도로 대조해야 합니다. 전환 전 쓰기를 중지하고 현 상태를 보존합니다. 실패하면 기존 DB·파일·코드·키 조합으로 복귀합니다. 이 기능은 시점별 전체 백업이며 두 시점 사이의 변경분을 병합하지 않습니다.
+
+## S3 보고서 복구
+
+[S3 저장소](infra/README.md#보고서-저장소)를 사용하면 `backup`은 DB 파일 목록과 버킷의 현재 객체 목록을 비교하고 각 암호문을 복호화해 검증합니다. 불일치가 있으면 백업을 중단합니다. 백업 파일 자체는 지정한 보안 디렉터리에 저장하므로 여유 공간과 영속성을 확인하세요. `backup-verify`와 `restore`는 백업 안의 파일을 독립적으로 검증합니다. `restore --apply`는 새 로컬 경로로만 복원합니다.
+
+1. 격리된 환경에서 DB와 암호화 파일을 같은 백업으로 복원합니다. 원본 DB와 버킷은 보존합니다.
+2. 새 DB에 데이터를 복사하고 복원된 `uploads/`의 암호문을 파일명 그대로 새 전용 버킷의 빈 `reports/`에 이관합니다. 객체 목록에는 폴더 표시용 객체를 만들지 않습니다.
+3. 새 환경에서 `rotate-reports`를 적용 옵션 없이 실행해 목록 및 복호화를 검증하고, 새 백업의 `backup-verify`가 성공하면 트래픽을 전환합니다. 실패 시 새 환경의 쓰기를 멈추고 기존 구성으로 돌아갑니다.
+
+`retention --apply`는 삭제 대상 객체의 ETag를 확인하고 DB 커밋 후 객체를 삭제합니다. 삭제 실패 시 명령이 실패 건수를 반환합니다. DB와 현재 객체 목록을 대조하고, 누락된 DB 행과 백업을 확인한 뒤 남은 객체를 별도로 정리하세요. 버전 관리 버킷의 삭제 마커와 이전 버전은 별도의 수명 주기 정책을 적용합니다. 이전 버전과 백업의 복구 기한이 끝날 때까지 해당 암호화 키를 보관하세요.

@@ -1,4 +1,6 @@
-"""Offline, resumable rotation. Keep both keys until a clean verification pass."""
+"""Offline, resumable rotation. Keep both keys until a clean verification pass.
+
+중단 후 재개할 수 있는 오프라인 키 교체 절차로, 검증에 성공할 때까지 두 키를 유지한다."""
 
 import os
 from pathlib import Path
@@ -13,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .database import write_lock
 from .models import FindingEvent, PatchEvent, UploadFile, UploadRecord, db
+from .report_storage import report_store
 from .retention import report_path
 from .security import audit_event
 
@@ -30,6 +33,7 @@ def pending(ciphertext):
         current_app.extensions["report_primary"].decrypt(ciphertext)
     except InvalidToken:
         # Distinguish a valid legacy value from corrupt or inaccessible data.
+        # 유효한 이전 형식의 값과 손상되거나 접근할 수 없는 데이터를 구분한다.
         current_app.extensions["reports"].decrypt(ciphertext)
         return True
     return False
@@ -61,16 +65,27 @@ def rotate_files(apply):
     ):
         raise click.ClickException("업로드 경로와 미완료 정리·교체 파일을 확인하세요.")
     names = set(db.session.scalars(select(UploadFile.filename)))
-    if names != {p.name for p in root.glob("*.xml.enc")}:
+    store = report_store()
+    if names != (store.names() if store else {p.name for p in root.glob("*.xml.enc")}):
         raise click.ClickException("보고서 DB와 암호화 파일 목록이 일치하지 않습니다.")
     count = 0
     for name in sorted(names):
-        path = report_path(root, name)
-        ciphertext = path.read_bytes()
+        if store:
+            ciphertext, etag = store.read(name)
+        else:
+            path = report_path(root, name)
+            ciphertext = path.read_bytes()
         if pending(ciphertext):
             count += 1
             if apply:
-                replace_file(path, ciphertext)
+                if store:
+                    store.write(
+                        name,
+                        current_app.extensions["reports"].rotate(ciphertext),
+                        etag=etag,
+                    )
+                else:
+                    replace_file(path, ciphertext)
     return count
 
 
@@ -80,6 +95,7 @@ def rotate_fields(apply):
         table = model.__table__
         column = table.c[name]
         # Page over ciphertext without triggering the ORM's transparent decryption.
+        # ORM의 자동 복호화를 거치지 않고 암호문을 페이지 단위로 읽는다.
         after = None
         while True:
             query = select(table.c.id, cast(column, String)).where(column.is_not(None))
@@ -94,6 +110,7 @@ def rotate_fields(apply):
                     count += 1
                     if apply:
                         # Binding through EncryptedText always uses the primary key.
+                        # EncryptedText로 값을 바인딩할 때는 항상 주 암호화 키를 사용한다.
                         plain = (
                             current_app.extensions["reports"]
                             .decrypt(ciphertext)

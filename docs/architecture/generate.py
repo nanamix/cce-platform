@@ -1,4 +1,6 @@
-"""Generate missing Draw.io sources. Existing diagrams may contain manual edits."""
+"""Generate missing Draw.io sources. Existing diagrams may contain manual edits.
+
+누락된 Draw.io 원본만 생성해 기존 도해의 수동 편집을 보존한다."""
 
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -86,6 +88,7 @@ class Diagram:
                 "elastic_load_balancing": "#8C4FFF",
                 "rds": "#C925D1",
                 "elastic_file_system": "#6A9206",
+                "s3": "#6A9206",
                 "cost_explorer": "#498707",
                 "cloudwatch": "#E7157B",
                 "compute_optimizer": "#E7157B",
@@ -198,9 +201,9 @@ def platform():
         358,
         384,
         124,
-        "Amazon EFS",
-        "TLS · TCP 2049 · 전용 액세스 포인트<br>복제본 간 업로드 파일 공유",
-        ["elastic_file_system"],
+        "Amazon EFS   /   S3",
+        "EFS 기본 · TLS 2049 · 액세스 포인트<br>S3 선택 · HTTPS 443 · 암호화 객체",
+        ["elastic_file_system", "s3"],
         BLUE,
     )
     d.arrow(834, 378, 904, 270)
@@ -267,7 +270,7 @@ def finops():
         426,
         150,
         "Amazon ECS",
-        "서비스 상태와 Spot 전략 · CloudWatch<br>Cost Explorer 비용 · Compute Optimizer<br>비용과 Fargate 권고 조회는 선택 사항",
+        "서비스 상태와 Spot 전략 · CloudWatch<br>Cost Explorer 비용 · Compute Optimizer<br>Savings Plans 이용률 · 충당률 · 권고",
         ["ecs", "cloudwatch", "cost_explorer", "compute_optimizer"],
         AMBER,
     )
@@ -278,7 +281,7 @@ def finops():
         367,
         150,
         "ECS FinOps Collector",
-        "STS로 호출 계정 검증<br>태그 또는 계정·리전의 ECS 상각 비용<br>태스크 사용률은 서비스 기준",
+        "STS로 호출 계정 검증<br>태그 또는 계정·리전의 ECS 상각 비용<br>사용률은 서비스, 약정은 계정 기준",
         accent=AMBER,
     )
     d.card(

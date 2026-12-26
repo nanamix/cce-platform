@@ -1,4 +1,5 @@
 # For an existing MySQL or MariaDB server. Merge with compose.yaml.
+# 기존 MySQL 또는 MariaDB 서버에 연결할 때 compose.yaml과 병합한다.
 services:
   db:
     profiles: [local-postgres]

@@ -1,5 +1,6 @@
 #!/bin/sh
 # Only the bootstrap container receives the PostgreSQL administrator credential.
+# 초기화 컨테이너에만 PostgreSQL 관리자 자격증명을 제공한다.
 (
   set -eu
   : "${CCE_PG_PASSWORD:?missing application database credential}"

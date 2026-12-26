@@ -1,4 +1,6 @@
-"""Optional, CLI-only Security Hub statistics. Never request finding details."""
+"""Optional, CLI-only Security Hub statistics. Never request finding details.
+
+CLI에서 선택적으로 Security Hub 통계를 조회하며 개별 탐지 내역은 요청하지 않는다."""
 
 import os
 import re
@@ -20,6 +22,7 @@ SEVERITIES = {
 
 def request_rule(account, region):
     # Scope both the endpoint and findings, including in aggregation Regions.
+    # 집계 리전에서도 엔드포인트와 탐지 범위를 모두 제한한다.
     return {
         "GroupByField": "severity",
         "Filters": {
@@ -42,7 +45,10 @@ def request_rule(account, region):
                     "Operator": "OR",
                     "NumberFilters": [
                         {"FieldName": "status_id", "Filter": {"Eq": status}}
-                        for status in (1, 2)  # OCSF New, In Progress
+                        for status in (
+                            1,
+                            2,
+                        )  # OCSF New, In Progress / OCSF 신규 및 처리 중 상태
                     ],
                 },
             ],

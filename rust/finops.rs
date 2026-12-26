@@ -1,4 +1,4 @@
-//! Offline FinOps analysis. Only typed metrics and fixed labels reach the report.
+//! Offline FinOps analysis. Only typed metrics and fixed labels reach the report. / 오프라인 FinOps 보고서에는 형식이 검증된 지표와 고정 레이블만 사용한다.
 use crate::Format;
 use chrono::{Days, NaiveDate};
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,139 @@ struct Snapshot {
     memory: Option<Usage>,
     ecs: Option<Ecs>,
     optimizer: Option<Optimizer>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    savings_plans: Option<SavingsPlans>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct SavingsPlans {
+    commitment: Option<Commitment>,
+    coverage: Option<Coverage>,
+    target_percent: Option<u8>,
+    purchase: Option<Purchase>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Commitment {
+    used_micro: u64,
+    total_micro: u64,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Coverage {
+    covered_micro: u64,
+    on_demand_micro: u64,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Purchase {
+    generated: String,
+    hourly_micro: u64,
+    before_micro: u64,
+    after_micro: u64,
+}
+
+fn percentage(part: u64, total: u64) -> Option<f64> {
+    (total > 0).then(|| {
+        let bp = (u128::from(part) * 10000 + u128::from(total) / 2) / u128::from(total);
+        bp as f64 / 100.
+    })
+}
+
+impl SavingsPlans {
+    fn report(
+        &self,
+        rows: &mut Vec<(&'static str, String)>,
+    ) -> Result<serde_json::Value, &'static str> {
+        let pct = |p: Option<f64>| p.map_or_else(|| "산정 불가".into(), |n| format!("{n:.2}%"));
+        rows.push((
+            "Savings Plans",
+            "연결 계정 전체 · 최근 7일 · ECS 서비스별 비용과 별도".into(),
+        ));
+        let utilization = if let Some(c) = &self.commitment {
+            if c.used_micro > c.total_micro || c.total_micro > 1_000_000_000_000_000 {
+                return Err(INVALID);
+            }
+            percentage(c.used_micro, c.total_micro)
+        } else {
+            None
+        };
+        rows.push(("약정 이용률", pct(utilization)));
+        let (mut coverage, mut gap, mut conversion) = (None, None, None);
+        if self.target_percent.is_some_and(|n| !(1..=100).contains(&n)) {
+            return Err(INVALID);
+        }
+        if let Some(c) = &self.coverage {
+            if c.covered_micro.max(c.on_demand_micro) > 1_000_000_000_000_000 {
+                return Err(INVALID);
+            }
+            let total = c.covered_micro + c.on_demand_micro;
+            coverage = percentage(c.covered_micro, total);
+            if let Some(target) = self.target_percent {
+                let extra = (total * u64::from(target)).saturating_sub(100 * c.covered_micro);
+                gap = percentage(extra, total * 100);
+                conversion = percentage(extra, c.on_demand_micro * 100);
+            }
+        }
+        let uncovered = coverage.map(|n| ((100. - n) * 100.).round() / 100.);
+        rows.push((
+            "비용 충당률",
+            format!("{} · 미충당 {}", pct(coverage), pct(uncovered)),
+        ));
+        if let Some(target) = self.target_percent {
+            let text = gap.map_or_else(|| "산정 불가".into(), |n| format!("{n:.2}%p"));
+            rows.push((
+                "목표 충당 시나리오",
+                format!(
+                    "목표 {target}% · 추가 충당 폭 {text} · 미충당 비용 중 전환 비율 {}",
+                    pct(conversion)
+                ),
+            ));
+        }
+        let mut purchase_percent = None;
+        if let Some(r) = &self.purchase {
+            let generated = date(&r.generated)?;
+            if r.after_micro > r.before_micro
+                || r.before_micro.max(r.hourly_micro) > 1_000_000_000_000_000
+            {
+                return Err(INVALID);
+            }
+            purchase_percent = percentage(r.before_micro - r.after_micro, r.before_micro);
+            rows.push((
+                "Compute SP 권고",
+                format!("1년 · 선결제 없음 · 30일 분석 · {generated} UTC 생성"),
+            ));
+            rows.push((
+                "추가 구매 검토 비율",
+                format!(
+                    "{} · 권고 적용 시 예상 온디맨드 비용 감소 비중",
+                    pct(purchase_percent)
+                ),
+            ));
+            rows.push((
+                "권고 약정액",
+                format!(
+                    "{}.{:06} USD/시간",
+                    r.hourly_micro / 1_000_000,
+                    r.hourly_micro % 1_000_000
+                ),
+            ));
+        } else {
+            rows.push((
+                "추가 구매 검토 비율",
+                "산정 불가 · 계정별 Compute SP 권고 내역 없음".into(),
+            ));
+        }
+        Ok(
+            json!({"utilization_percent":utilization,"coverage_percent":coverage,
+            "uncovered_percent":uncovered,"target_gap_pp":gap,"target_conversion_percent":conversion,
+            "purchase_percent":purchase_percent}),
+        )
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -164,6 +297,7 @@ pub fn render(input: &str, demo: bool, format: Format) -> Result<String, &'stati
         "regional" => "계정·리전 전체 ECS 합계 · AmortizedCost",
         "service" => "Cloud Run 서비스 · 크레딧 반영",
         "namespace" => "GKE 네임스페이스 할당분 · 크레딧 반영",
+        _ if s.savings_plans.is_some() => "ECS 서비스 비용 미조회",
         _ => "사용률 전용 · 비용 조회 안 함",
     };
     let mut rows = vec![("비용 범위", scope.to_owned())];
@@ -227,7 +361,7 @@ pub fn render(input: &str, demo: bool, format: Format) -> Result<String, &'stati
             ));
             rows.push(("비용 해석","ECS 합계에는 공유 EC2 호스트 요금이 포함되지 않습니다. 서비스 귀속은 태그 범위를 확인하세요.".into()));
         }
-        (None, "gke" | "cloud-run") if s.optimizer.is_none() => {}
+        (None, "gke" | "cloud-run") if s.optimizer.is_none() && s.savings_plans.is_none() => {}
         _ => return Err(INVALID),
     }
     rows.push(("리소스 사용률", definition.into()));
@@ -236,6 +370,11 @@ pub fn render(input: &str, demo: bool, format: Format) -> Result<String, &'stati
     if let Some(opt) = &s.optimizer {
         rows.push(("Compute Optimizer", opt.explain()?));
     }
+    let plans = s
+        .savings_plans
+        .as_ref()
+        .map(|sp| sp.report(&mut rows))
+        .transpose()?;
     let advice = match (&s.cpu, &s.memory) {
         _ if s.ecs.as_ref().is_some_and(|e| e.running < e.desired) => {
             "실행 태스크가 목표 수량에 미달합니다. 배포 이벤트와 대상 상태부터 확인하세요."
@@ -254,13 +393,34 @@ pub fn render(input: &str, demo: bool, format: Format) -> Result<String, &'stati
     };
     let title = format!("{platform} · {label}");
     let output = match format {
-        Format::Json =>json!({"report":"cce-finops-report/1","demo":demo,"snapshot":s,
-            "previous_micro":previous,"current_micro":current,"delta_micro":delta,"change_percent":change,"review":advice}).to_string(),
-        Format::Text =>format!("{title} · {period}\n{}", rows.iter().map(|(k,v)|format!("{k}  {v}")).collect::<Vec<_>>().join("\n")),
-        Format::Html=>{
-            let body=rows.iter().map(|(k,v)|format!("<dt>{k}</dt><dd>{v}</dd>")).collect::<String>();
-            let css=include_str!("report.css");
-            format!(include_str!("finops.html"),css=css,title=title,period=period,body=body)
+        Format::Json => {
+            let mut result = json!({"report":"cce-finops-report/1","demo":demo,"snapshot":s,
+                "previous_micro":previous,"current_micro":current,"delta_micro":delta,"change_percent":change,"review":advice});
+            if let Some(stats) = plans {
+                result["savings_plans"] = stats;
+            }
+            result.to_string()
+        }
+        Format::Text => format!(
+            "{title} · {period}\n{}",
+            rows.iter()
+                .map(|(k, v)| format!("{k}  {v}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+        Format::Html => {
+            let body = rows
+                .iter()
+                .map(|(k, v)| format!("<dt>{k}</dt><dd>{v}</dd>"))
+                .collect::<String>();
+            let css = include_str!("report.css");
+            format!(
+                include_str!("finops.html"),
+                css = css,
+                title = title,
+                period = period,
+                body = body
+            )
         }
     };
     Ok(output)

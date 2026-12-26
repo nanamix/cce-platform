@@ -1,3 +1,13 @@
+{{- if eq (default "filesystem" .Values.env.CCE_REPORT_STORAGE) "s3" }}
+{{- if or .Values.volumeHandle (ne .Release.Namespace "cce") }}
+{{- fail "S3 requires the cce namespace and no EFS volumeHandle" }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cce-reports
+automountServiceAccountToken: false
+{{- else }}
 {{- $pv := printf "%s-%s-reports" .Release.Namespace .Release.Name -}}
 apiVersion: v1
 kind: PersistentVolume
@@ -28,3 +38,4 @@ spec:
   resources:
     requests:
       storage: 5Gi
+{{- end }}

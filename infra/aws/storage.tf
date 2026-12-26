@@ -15,7 +15,7 @@ resource "aws_vpc_security_group_ingress_rule" "maintenance" {
 }
 
 locals {
-  storage_ports = { db = 5432, reports = 2049 }
+  storage_ports = merge({ db = 5432 }, local.s3 ? {} : { reports = 2049 })
   compute_sg    = local.ecs ? aws_security_group.task[0].id : try(aws_eks_cluster.app["main"].vpc_config[0].cluster_security_group_id, null)
 }
 
@@ -67,25 +67,28 @@ resource "aws_db_instance" "app" {
 }
 
 resource "aws_efs_file_system" "app" {
+  count     = local.s3 ? 0 : 1
   encrypted = true
   tags      = { Name = "${var.name}-reports" }
   lifecycle { prevent_destroy = true }
 }
 
 resource "aws_efs_backup_policy" "app" {
-  file_system_id = aws_efs_file_system.app.id
+  count          = local.s3 ? 0 : 1
+  file_system_id = aws_efs_file_system.app[0].id
   backup_policy { status = "ENABLED" }
 }
 
 resource "aws_efs_mount_target" "app" {
-  for_each        = var.private_subnets
-  file_system_id  = aws_efs_file_system.app.id
+  for_each        = local.s3 ? toset([]) : var.private_subnets
+  file_system_id  = aws_efs_file_system.app[0].id
   subnet_id       = each.key
   security_groups = [aws_security_group.storage["reports"].id]
 }
 
 resource "aws_efs_access_point" "app" {
-  file_system_id = aws_efs_file_system.app.id
+  count          = local.s3 ? 0 : 1
+  file_system_id = aws_efs_file_system.app[0].id
   posix_user {
     uid = 10001
     gid = 10001
@@ -101,26 +104,28 @@ resource "aws_efs_access_point" "app" {
 }
 
 resource "aws_efs_file_system_policy" "app" {
-  file_system_id = aws_efs_file_system.app.id
+  count          = local.s3 ? 0 : 1
+  file_system_id = aws_efs_file_system.app[0].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
-        Effect    = "Deny", Principal = "*", Action = "elasticfilesystem:Client*", Resource = aws_efs_file_system.app.arn
+        Effect    = "Deny", Principal = "*", Action = "elasticfilesystem:Client*", Resource = aws_efs_file_system.app[0].arn
         Condition = { Bool = { "aws:SecureTransport" = "false" } }
       },
       {
-        Effect    = "Deny", Principal = "*", Action = "elasticfilesystem:Client*", Resource = aws_efs_file_system.app.arn
-        Condition = { StringNotEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.app.arn } }
+        Effect    = "Deny", Principal = "*", Action = "elasticfilesystem:Client*", Resource = aws_efs_file_system.app[0].arn
+        Condition = { StringNotEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.app[0].arn } }
       },
       {
         # Static EKS CSI clients mount over TLS without an IAM identity.
+        # 고정 EKS CSI 클라이언트는 IAM 자격증명 없이 TLS로 마운트한다.
         Effect   = "Allow", Principal = { AWS = local.ecs ? aws_iam_role.ecs["task"].arn : "*" }
         Action   = ["elasticfilesystem:ClientMount", "elasticfilesystem:ClientWrite"]
-        Resource = aws_efs_file_system.app.arn
+        Resource = aws_efs_file_system.app[0].arn
         Condition = {
           Bool         = { "elasticfilesystem:AccessedViaMountTarget" = "true", "aws:SecureTransport" = "true" }
-          StringEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.app.arn }
+          StringEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.app[0].arn }
         }
       }
     ]
@@ -128,7 +133,7 @@ resource "aws_efs_file_system_policy" "app" {
 }
 
 locals {
-  app_env = {
+  app_env = merge({
     CCE_HOST        = var.host
     CCE_PG_HOST     = aws_db_instance.app.address
     CCE_PG_DATABASE = "cce"
@@ -137,12 +142,17 @@ locals {
     CCE_PG_CA       = "/run/cce/pg-ca.pem"
     CCE_TLS_CERT    = "/run/cce/tls.crt"
     CCE_TLS_KEY     = "/run/cce/tls.key"
-    CCE_DATA_DIR    = "/var/lib/cce/data"
+    CCE_DATA_DIR    = local.s3 ? "/run/cce/data" : "/var/lib/cce/data"
     CCE_ALB_HEALTH  = "1"
     TMPDIR          = "/run/cce"
-  }
+    }, local.s3 ? {
+    CCE_REPORT_STORAGE      = "s3"
+    CCE_REPORT_BUCKET       = var.report_bucket
+    CCE_REPORT_REGION       = var.region
+    CCE_REPORT_BUCKET_OWNER = var.account_id
+  } : {})
   secret_keys = ["CCE_SECRET_KEY", "CCE_REPORT_KEY", "CCE_MFA_KEY", "CCE_AUDIT_KEY", "CCE_PG_PASSWORD", "CCE_PG_CA_PEM", "CCE_TLS_CERT_PEM", "CCE_TLS_KEY_PEM"]
 }
 
 output "db_host" { value = aws_db_instance.app.address }
-output "reports_access_point" { value = aws_efs_access_point.app.id }
+output "reports_access_point" { value = local.s3 ? null : aws_efs_access_point.app[0].id }

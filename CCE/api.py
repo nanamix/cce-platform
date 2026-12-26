@@ -1,4 +1,6 @@
-"""Session-authenticated JSON views. Never serialize ORM objects wholesale."""
+"""Session-authenticated JSON views. Never serialize ORM objects wholesale.
+
+세션 인증을 사용하는 JSON 응답에서는 ORM 객체 전체를 직렬화하지 않는다."""
 
 from flask import Blueprint, abort, g, request
 from sqlalchemy import select

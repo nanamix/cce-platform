@@ -1,4 +1,6 @@
-"""Access is derived from the current account on every request."""
+"""Access is derived from the current account on every request.
+
+요청마다 현재 계정을 기준으로 접근 권한을 결정한다."""
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 
@@ -22,6 +24,7 @@ def manage_roles():
             abort(403)
         write_lock()
         # A second administrator may have revoked this session while the lock waited.
+        # 잠금 대기 중 다른 관리자가 세션을 취소했을 수 있다.
         version = g.user.access_version
         db.session.refresh(g.user)
         if g.user.lv != 9 or g.user.access_version != version:

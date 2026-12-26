@@ -2,6 +2,7 @@
 !Dockerfile
 !requirements.txt
 !requirements-prod.txt
+!requirements-aws.txt
 !app.py
 !config.py
 !gunicorn.conf.py

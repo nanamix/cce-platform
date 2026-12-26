@@ -44,7 +44,7 @@ def test_enrollment_replay_and_replacement(app, client, monkeypatch):
         ).scalar_one()
         assert seed.encode() not in sealed
         assert app.extensions["mfa"].decrypt(sealed) == seed.encode()
-    # Enrollment consumes the code as well.
+    # Enrollment consumes the code as well. / 인증기 등록도 해당 코드를 소모한다.
     assert attempt(client, code).status_code == 200
     step += 30
     assert attempt(client).status_code == 200

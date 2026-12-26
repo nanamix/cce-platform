@@ -1,4 +1,5 @@
 # Use a regional Aurora cluster writer. Merge with compose.yaml.
+# 리전별 Aurora 클러스터 쓰기 인스턴스를 사용하며 compose.yaml과 병합한다.
 services:
   db:
     profiles: [local-postgres]

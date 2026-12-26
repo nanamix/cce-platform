@@ -196,3 +196,29 @@ fn finops_html_marks_estimates_and_demo() {
             .contains("목표 수량에 미달")
     );
 }
+
+#[test]
+fn savings_plans_separate_target_and_recommendation() {
+    let parse = |s: &str| -> serde_json::Value {
+        serde_json::from_str(&finops::render(s, true, Format::Json).unwrap()).unwrap()
+    };
+    let r = parse(FINOPS);
+    let sp = &r["savings_plans"];
+    assert_eq!(sp["utilization_percent"], 95.0);
+    assert_eq!(sp["coverage_percent"], 75.0);
+    assert_eq!(sp["target_gap_pp"], 15.0);
+    assert_eq!(sp["target_conversion_percent"], 60.0);
+    assert_eq!(sp["purchase_percent"], 70.0);
+    let mut src = r["snapshot"].clone();
+    src["savings_plans"]["purchase"] = serde_json::Value::Null;
+    src["savings_plans"]["target_percent"] = 50.into();
+    let no_rec = parse(&src.to_string());
+    assert!(no_rec["savings_plans"]["purchase_percent"].is_null());
+    assert_eq!(no_rec["savings_plans"]["target_gap_pp"], 0.0);
+    src["savings_plans"]["coverage"] = serde_json::json!({"covered_micro":0,"on_demand_micro":0});
+    assert!(parse(&src.to_string())["savings_plans"]["coverage_percent"].is_null());
+    src["savings_plans"]["target_percent"] = 101.into();
+    assert!(finops::render(&src.to_string(), false, Format::Text).is_err());
+    src.as_object_mut().unwrap().remove("savings_plans");
+    assert!(parse(&src.to_string()).get("savings_plans").is_none());
+}

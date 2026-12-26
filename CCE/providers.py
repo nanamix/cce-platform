@@ -1,4 +1,6 @@
-"""Confidential OAuth clients. All endpoints originate in operator configuration."""
+"""Confidential OAuth clients. All endpoints originate in operator configuration.
+
+기밀 OAuth 클라이언트의 엔드포인트는 모두 운영자 설정에서 가져온다."""
 
 import base64
 import hashlib
@@ -118,7 +120,9 @@ def configure(app):
 
 
 def request_json(endpoint, *, form=None, auth=None):
-    """No redirects, proxy credentials or token-bearing URLs."""
+    """No redirects, proxy credentials or token-bearing URLs.
+
+    리디렉션, 프록시 자격증명 및 토큰이 포함된 URL을 허용하지 않는다."""
     url = https_url(endpoint)
     headers = {"Accept": "application/json", "User-Agent": "CCE-Platform"}
     body = None
@@ -289,6 +293,7 @@ def identify(provider, flow, code):
     ):
         raise ValueError
     # Never use email, login names or remote group membership for authorization.
+    # 이메일, 로그인 이름이나 외부 그룹 소속을 권한 판단에 사용하지 않는다.
     identity = hashlib.sha256(
         json.dumps([provider.issuer, subject]).encode()
     ).hexdigest()

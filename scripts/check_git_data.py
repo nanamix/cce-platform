@@ -1,4 +1,6 @@
-"""Check the index or summarize historical data paths without reading file contents."""
+"""Check the index or summarize historical data paths without reading file contents.
+
+인덱스를 검사하거나 파일 내용을 읽지 않고 과거 데이터 경로를 요약한다."""
 
 import argparse
 import subprocess

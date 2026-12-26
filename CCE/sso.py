@@ -1,4 +1,6 @@
-"""Interactive SSO. Only an existing account can authorize a new binding."""
+"""Interactive SSO. Only an existing account can authorize a new binding.
+
+기존 계정으로 인증한 사용자만 새 SSO 연결을 승인할 수 있다."""
 
 import json
 import secrets
@@ -102,6 +104,7 @@ def throttle(username):
 def launch(name, link):
     provider = configured(name)
     # Limit anonymous outbound requests by source without sharing an account bucket.
+    # 계정별 한도와 별도로 요청 출처에 따라 익명 외부 요청을 제한한다.
     throttle(secrets.token_urlsafe(32))
     owner = session.get("username") if link else None
     version = session.get("version") if link else None
@@ -114,6 +117,7 @@ def launch(name, link):
         provider, "callback", owner=owner, version=version, attempt=g.attempt_id, **flow
     )
     # End the same-origin POST before navigating to a different origin.
+    # 다른 출처로 이동하기 전에 동일 출처 POST 요청을 종료한다.
     return render_template("sso_redirect.html", target=target, label=LABELS[name])
 
 

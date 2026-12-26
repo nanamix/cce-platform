@@ -1,4 +1,6 @@
-"""Role-scoped work queue, dashboard and reviewed remediation changes."""
+"""Role-scoped work queue, dashboard and reviewed remediation changes.
+
+역할별 작업 목록과 대시보드, 검토를 거친 조치 변경을 처리한다."""
 
 from datetime import datetime, timedelta
 
@@ -68,6 +70,7 @@ def effective_state(day):
 
 def monthly_trend(day):
     # Use identical UTC boundaries on both databases. Group by KST event month.
+    # 두 DB에 동일한 UTC 경계를 적용하고 이벤트 발생 월은 한국 시간으로 묶는다.
     starts = []
     for offset in range(-5, 2):
         year, month = divmod(day.year * 12 + day.month - 1 + offset, 12)
@@ -332,6 +335,7 @@ def finding_detail(finding_id):
     g.audit_target = str(finding_id)
     if request.method == "POST":
         # Serialize evidence selection and approval with uploads and retention.
+        # 증적 선택과 승인을 업로드 및 보존 처리와 순차적으로 수행한다.
         if g.is_admin:
             lock_admin()
         else:

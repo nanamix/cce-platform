@@ -1,2 +1,3 @@
 -r requirements.txt
+-r requirements-aws.txt
 gunicorn>=26.2,<27

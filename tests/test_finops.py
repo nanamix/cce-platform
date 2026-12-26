@@ -1,4 +1,6 @@
-"""Verify provider scope, privacy and billing semantics without cloud access."""
+"""Verify provider scope, privacy and billing semantics without cloud access.
+
+클라우드 연결 없이 공급자 범위, 개인정보 보호와 청구 기준을 검증한다."""
 
 import json
 import os
@@ -325,3 +327,110 @@ def rust_check(snap):
         assert report["delta_micro"] is None
     else:
         assert report["current_micro"] == 84000000 and report["delta_micro"] == 0
+
+
+def plan_clients():
+    from CCE.savings_plans import RECOMMENDATION
+
+    clients = aws_clients()
+    ce = clients["ce"]
+    ce.get_savings_plans_utilization.return_value = {
+        "Total": {"Utilization": {"TotalCommitment": "200", "UsedCommitment": "190"}}
+    }
+    days = [
+        {
+            "TimePeriod": {
+                "Start": str(END - i * DAY),
+                "End": str(END - (i - 1) * DAY),
+            },
+            "Coverage": {
+                "SpendCoveredBySavingsPlans": "10" if i == 1 else "0",
+                "OnDemandCost": "5",
+            },
+        }
+        for i in range(1, 8)
+    ]
+    ce.get_savings_plans_coverage.side_effect = [
+        {"SavingsPlansCoverages": days[:3], "NextToken": "next"},
+        {"SavingsPlansCoverages": days[3:]},
+    ]
+    ce.get_savings_plans_purchase_recommendation.return_value = {
+        "Metadata": {"GenerationTimestamp": "2026-12-19T12:00:00Z"},
+        "SavingsPlansPurchaseRecommendation": {
+            **RECOMMENDATION,
+            "SavingsPlansPurchaseRecommendationDetails": [
+                {
+                    "AccountId": ACCOUNT,
+                    "CurrencyCode": "USD",
+                    "HourlyCommitmentToPurchase": "0.123456",
+                    "EstimatedOnDemandCostWithCurrentCommitment": "100",
+                    "EstimatedOnDemandCost": "30",
+                }
+            ],
+        },
+    }
+    return clients
+
+
+def test_account_savings_plans_and_rust():
+    clients = plan_clients()
+    snap = aws.collect(
+        clients.__getitem__,
+        ACCOUNT,
+        REGION,
+        "test-cluster",
+        "sample-web",
+        "usage-only",
+        None,
+        False,
+        END,
+        plans=True,
+        target=90,
+    )
+    data = snap["savings_plans"]
+    assert data["coverage"] == {"covered_micro": 10000000, "on_demand_micro": 35000000}
+    assert data["purchase"]["hourly_micro"] == 123456
+    assert ACCOUNT not in json.dumps(snap)
+    model = botocore.session.get_session().get_service_model("ce")
+    for method, _, kwargs in clients["ce"].method_calls:
+        operation = "".join(s.title() for s in method.split("_"))
+        validate_parameters(kwargs, model.operation_model(operation).input_shape)
+        assert kwargs["Filter"]["Dimensions"] == {
+            "Key": "LINKED_ACCOUNT",
+            "Values": [ACCOUNT],
+        }
+    assert (
+        clients["ce"].get_savings_plans_coverage.call_args.kwargs["NextToken"] == "next"
+    )
+    rust_check(snap)
+
+
+def test_savings_plans_missing_data_is_not_zero():
+    ce = plan_clients()["ce"]
+    ce.get_savings_plans_utilization.return_value = {}
+    ce.get_savings_plans_coverage.side_effect = [{"SavingsPlansCoverages": []}]
+    ce.get_savings_plans_purchase_recommendation.return_value = {
+        "SavingsPlansPurchaseRecommendation": {}
+    }
+    result = aws.savings_plans.collect(ce, ACCOUNT, END, None)
+    assert all(v is None for v in result.values())
+    assert CliRunner().invoke(aws.main, ["--target-coverage", "90"]).exit_code == 2
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("AccountId", "000000000000"),
+        ("CurrencyCode", "EUR"),
+        ("EstimatedOnDemandCost", "200"),
+        ("HourlyCommitmentToPurchase", "-1"),
+    ],
+)
+def test_savings_plans_invalid_recommendation(key, value):
+    ce = plan_clients()["ce"]
+    rec = ce.get_savings_plans_purchase_recommendation.return_value[
+        "SavingsPlansPurchaseRecommendation"
+    ]
+    rec["SavingsPlansPurchaseRecommendationDetails"][0][key] = value
+    with pytest.raises(ValueError):
+        aws.savings_plans.collect(ce, ACCOUNT, END, 90)

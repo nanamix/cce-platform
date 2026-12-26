@@ -1,4 +1,6 @@
-"""Additional P1 reviewer and bounded exceptions for pending patches."""
+"""Additional P1 reviewer and bounded exceptions for pending patches.
+
+P1 추가 검토자와 대기 중인 패치의 기한이 있는 예외를 관리한다."""
 
 import sqlalchemy as sa
 from alembic import op

@@ -1,4 +1,6 @@
-"""Portable encrypted snapshots, verified before publication and restore."""
+"""Portable encrypted snapshots, verified before publication and restore.
+
+이식 가능한 암호화 스냅샷을 게시하거나 복원하기 전에 검증한다."""
 
 import base64
 import os
@@ -124,6 +126,7 @@ def unseal(source, output, key):
         output.write(decryptor.update(data))
         remaining -= len(data)
     # No ZIP or SQLite parser sees data before authentication succeeds.
+    # 인증에 성공한 뒤에만 ZIP과 SQLite 파서에 데이터를 전달한다.
     output.write(decryptor.finalize())
     output.seek(0)
 
@@ -187,6 +190,7 @@ def create_backup(directory, key):
         with TemporaryDirectory() as check:
             result = unpack(Path(output.name), key, Path(check))
         # Publish without overwriting another generation.
+        # 기존 백업을 덮어쓰지 않고 새 백업을 게시한다.
         os.link(output.name, directory / name)
     click.echo(f"backup verified {result} file={name}")
 

@@ -1,5 +1,6 @@
 #!/bin/sh
 # Local Finder bundle, with no installer or network access at run time.
+# 설치 프로그램과 실행 중 네트워크 연결이 필요 없는 로컬 Finder 번들.
 set -eu
 cd "$(dirname "$0")/.."
 if [ "$(uname -s)" != Darwin ]; then

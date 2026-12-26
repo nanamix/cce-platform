@@ -1,4 +1,4 @@
--- Only the bundled Rust executable receives the input file.
+-- Only the bundled Rust executable receives the input file. / 입력 파일은 번들에 포함된 Rust 실행 파일에만 전달한다.
 on run
     try
         set executablePath to POSIX path of (path to resource "cce-ops")

@@ -1,4 +1,6 @@
-"""Protect report content independently from the Flask session key."""
+"""Protect report content independently from the Flask session key.
+
+Flask 세션 키와 별도 키로 보고서 내용을 보호한다."""
 
 import base64
 import re

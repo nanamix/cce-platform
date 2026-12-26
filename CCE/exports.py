@@ -1,4 +1,6 @@
-"""In-memory exports. User-supplied fields are always literal text."""
+"""In-memory exports. User-supplied fields are always literal text.
+
+메모리에서 내보내며 사용자 입력 필드는 항상 일반 텍스트로 처리한다."""
 
 from collections import Counter
 from io import BytesIO
@@ -77,6 +79,7 @@ def excel_report(report, records):
             sheet.write_string(0, col, heading, title)
         row = 1
         # Keep each cell below Excel's UTF-16 limit, including supplementary characters.
+        # 보조 문자도 포함해 각 셀이 Excel의 UTF-16 길이 제한을 넘지 않도록 한다.
         size = 16000
         for record in records:
             comment = record.comment or ""

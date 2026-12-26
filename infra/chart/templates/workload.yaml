@@ -1,4 +1,7 @@
 {{- $name := .Release.Name -}}
+{{- $backend := default "filesystem" .Values.env.CCE_REPORT_STORAGE -}}
+{{- if not (has $backend (list "filesystem" "s3")) }}{{ fail "invalid report storage" }}{{ end }}
+{{- $s3 := eq $backend "s3" -}}
 {{- if or (lt (int .Values.replicas) 2) (gt (int .Values.replicas) 10) }}
 {{- fail "replicas must be 2 to 10" }}
 {{- end }}
@@ -21,6 +24,9 @@ spec:
     metadata:
       labels: {app.kubernetes.io/instance: {{ $name | quote }}}
     spec:
+      {{- if $s3 }}
+      serviceAccountName: cce-reports
+      {{- end }}
       automountServiceAccountToken: false
       enableServiceLinks: false
       terminationGracePeriodSeconds: 60
@@ -59,6 +65,12 @@ spec:
             - name: {{ $key }}
               value: {{ required $key (index $env $key) | quote }}
             {{- end }}
+            {{- if $s3 }}
+            {{- range $key := list "CCE_REPORT_STORAGE" "CCE_REPORT_BUCKET" "CCE_REPORT_REGION" "CCE_REPORT_BUCKET_OWNER" }}
+            - name: {{ $key }}
+              value: {{ required $key (index $env $key) | quote }}
+            {{- end }}
+            {{- end }}
             {{- range $key := list "CCE_SECRET_KEY" "CCE_REPORT_KEY" "CCE_MFA_KEY" "CCE_AUDIT_KEY" "CCE_PG_PASSWORD" "CCE_PG_CA_PEM" "CCE_TLS_CERT_PEM" "CCE_TLS_KEY_PEM" }}
             - name: {{ $key }}
               valueFrom:
@@ -82,13 +94,17 @@ spec:
             periodSeconds: 30
           volumeMounts:
             - {name: runtime, mountPath: /run/cce}
+            {{- if not $s3 }}
             - {name: reports, mountPath: /var/lib/cce}
+            {{- end }}
       volumes:
         - name: runtime
           emptyDir: {medium: Memory, sizeLimit: 128Mi}
+        {{- if not $s3 }}
         - name: reports
           persistentVolumeClaim:
             claimName: {{ $name }}-reports
+        {{- end }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

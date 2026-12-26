@@ -1,4 +1,6 @@
-"""Offline database copy. Never change the source or replace existing rows."""
+"""Offline database copy. Never change the source or replace existing rows.
+
+원본을 변경하거나 기존 행을 덮어쓰지 않고 오프라인으로 DB를 복사한다."""
 
 import os
 from pathlib import Path
@@ -23,12 +25,14 @@ from .database import required_version
 from .db_config import DatabaseConfigError, guard_writer, settings
 from .models import db
 from .protection import EncryptedText
+from .report_storage import report_store
 from .retention import report_path
 from .schema import MYSQL_COLLATIONS, check_binding, check_collation, upgrade_database
 
 
 def raw_tables():
     # Work with ciphertext verbatim, bypassing bind and result transformations.
+    # 바인딩과 조회 결과 변환을 거치지 않고 암호문을 그대로 사용한다.
     meta = MetaData()
     for model in db.metadata.sorted_tables:
         table = model.to_metadata(meta)
@@ -73,6 +77,9 @@ def check_source(conn, tables, *, report_root=None, save_report=None):
     if not validate_schema(conn, tables):
         raise click.ClickException("원본 DB가 비어 있습니다.")
     check_binding(conn)
+    # Restored archives must be verified independently of the live bucket.
+    # 복원한 백업은 운영 버킷과 독립적으로 검증한다.
+    store = report_store() if report_root is None else None
     root = report_root or Path(current_app.config["UPLOAD_FOLDER"])
     if (
         root.is_symlink()
@@ -82,10 +89,12 @@ def check_source(conn, tables, *, report_root=None, save_report=None):
         raise click.ClickException("미완료 정리 또는 키 교체가 있습니다.")
     reports = current_app.extensions["reports"]
     files = set(conn.scalars(select(db.metadata.tables["upload_file"].c.filename)))
-    if files != {p.name for p in root.glob("*.xml.enc")}:
+    if files != (store.names() if store else {p.name for p in root.glob("*.xml.enc")}):
         raise click.ClickException("보고서 파일과 DB 목록을 확인하세요.")
     for name in files:
-        ciphertext = report_path(root, name).read_bytes()
+        ciphertext = (
+            store.read(name)[0] if store else report_path(root, name).read_bytes()
+        )
         reports.decrypt(ciphertext)
         if save_report is not None:
             save_report(name, ciphertext)
@@ -160,6 +169,7 @@ def transfer(source, target, *, apply=False, verify=False, save_report=None):
         raise click.UsageError("--apply와 --verify는 각각 실행하세요.")
     tables = raw_tables()
     # Keep a single source snapshot for checks, row counts and copying.
+    # 검사, 행 수 확인 및 복사에 같은 원본 스냅샷을 사용한다.
     if source.dialect.name == "sqlite":
         source.exec_driver_sql("BEGIN")
     elif source.dialect.name == "mysql":

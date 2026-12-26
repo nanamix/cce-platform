@@ -1,4 +1,6 @@
-"""Explicit SSO identity bindings and short-lived, single-use challenges."""
+"""Explicit SSO identity bindings and short-lived, single-use challenges.
+
+명시적인 SSO 연결과 짧은 유효 기간의 일회용 인증 요청을 관리한다."""
 
 import sqlalchemy as sa
 from alembic import op

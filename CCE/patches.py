@@ -1,4 +1,6 @@
-"""Track human decisions and evidence. These endpoints never execute a patch."""
+"""Track human decisions and evidence. These endpoints never execute a patch.
+
+담당자의 판단과 증적만 추적하며 이 엔드포인트에서 패치를 실행하지 않는다."""
 
 from datetime import date, timedelta
 

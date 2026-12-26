@@ -1,4 +1,6 @@
-"""Link a report to a single inventory item and preserve matching decisions."""
+"""Link a report to a single inventory item and preserve matching decisions.
+
+보고서를 자산 하나와 연결하고 매칭 판단을 보존한다."""
 
 import sqlalchemy as sa
 from alembic import op

@@ -6,6 +6,7 @@ from pathlib import Path
 from CCE.db_config import external_db, settings
 
 # A per-process fallback keeps local development independent of external secrets.
+# 프로세스별 대체 값을 사용해 외부 비밀 값 없이 로컬에서 개발할 수 있다.
 SECRET_KEY = os.environ.get("CCE_SECRET_KEY") or secrets.token_hex(32)
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
@@ -16,6 +17,10 @@ data_dir = Path(
     os.environ.get("CCE_DATA_DIR") or Path(__file__).parent / "instance"
 ).resolve()
 UPLOAD_FOLDER = str(data_dir / "uploads")
+REPORT_STORAGE = os.environ.get("CCE_REPORT_STORAGE", "filesystem")
+REPORT_BUCKET = os.environ.get("CCE_REPORT_BUCKET", "")
+REPORT_REGION = os.environ.get("CCE_REPORT_REGION", "")
+REPORT_BUCKET_OWNER = os.environ.get("CCE_REPORT_BUCKET_OWNER", "")
 MAX_CONTENT_LENGTH = 5 * 1024 * 1024
 MAX_FORM_PARTS = 24
 SQLALCHEMY_DATABASE_URI, SQLALCHEMY_ENGINE_OPTIONS = settings(

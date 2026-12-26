@@ -59,6 +59,7 @@ from CCE.notifications import notify
 from CCE.patches import patches
 from CCE.protection import protect_app
 from CCE.providers import configure
+from CCE.report_storage import configure_storage
 from CCE.reports import reports
 from CCE.retention import retention
 from CCE.roles import roles
@@ -115,6 +116,7 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
         raise ValueError("CCE_SECRET_KEY는 최소 32자가 필요합니다.")
     protect_app(app)
     configure(app)
+    configure_storage(app)
     upload_dir = Path(app.config["UPLOAD_FOLDER"])
     upload_dir.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     upload_dir.mkdir(mode=0o700, exist_ok=True)
@@ -187,7 +189,9 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
 
     app.before_request(require_user)
     csrf = CSRFProtect(app)
-    csrf.exempt(ingest)  # HTTPS bearer only, never accepts session credentials.
+    csrf.exempt(
+        ingest
+    )  # HTTPS bearer only, never accepts session credentials. / HTTPS Bearer 인증만 허용하며 세션 자격증명을 받지 않는다.
     app.after_request(audit_response)
 
     @app.after_request

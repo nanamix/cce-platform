@@ -1,4 +1,6 @@
-"""Run directly over TLS on loopback. No forwarding headers are trusted."""
+"""Run directly over TLS on loopback. No forwarding headers are trusted.
+
+루프백 주소에서 TLS로 직접 실행하며 전달 헤더는 신뢰하지 않는다."""
 
 import os
 import ssl

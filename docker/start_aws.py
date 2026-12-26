@@ -1,4 +1,6 @@
-"""Prepare task-local TLS files without writing to the shared reports volume."""
+"""Prepare task-local TLS files without writing to the shared reports volume.
+
+공유 보고서 볼륨에 쓰지 않고 태스크별 TLS 파일을 준비한다."""
 
 import os
 from pathlib import Path

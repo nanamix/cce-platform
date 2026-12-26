@@ -1,4 +1,6 @@
-"""Finding identity is stable across uploads and raw report retention."""
+"""Finding identity is stable across uploads and raw report retention.
+
+업로드와 원본 보고서 보존 기간에 관계없이 동일한 조치 식별자를 유지한다."""
 
 from datetime import UTC, date, datetime, timedelta, timezone
 
@@ -70,6 +72,7 @@ def deadlines(finding, severity, planned, day):
 
 def now_utc():
     # SQLite returns naive UTC datetimes. Convert only at form and display boundaries.
+    # SQLite가 반환하는 시간대 없는 UTC 일시는 입력과 표시 단계에서만 변환한다.
     return datetime.now(UTC).replace(tzinfo=None)
 
 
@@ -110,7 +113,9 @@ def log_event(finding, actor, action, note=None, report=None, evidence=None):
 
 
 def detect(report, actor):
-    """Run in the upload/link transaction. Ignore repeated and out-of-order evidence."""
+    """Run in the upload/link transaction. Ignore repeated and out-of-order evidence.
+
+    업로드 또는 연결 트랜잭션에서 실행하며 중복되거나 순서가 뒤바뀐 증적은 무시한다."""
     if not report.asset_id or not report.checklist_id:
         return
     items = {
@@ -143,6 +148,7 @@ def detect(report, actor):
             continue
         if finding.state == "closed" and not report.checked_at:
             # Replaying an undated XML cannot prove a recurrence.
+            # 날짜가 없는 XML을 다시 제출하는 것만으로 재발을 입증할 수 없다.
             continue
         if observed <= (finding.resolved_at or finding.last_weak):
             continue
@@ -160,7 +166,9 @@ def detect(report, actor):
 
 
 def recheck(finding):
-    """Require one unambiguous, dated Good after the request and latest Weak."""
+    """Require one unambiguous, dated Good after the request and latest Weak.
+
+    요청과 마지막 Weak 판정 이후에 날짜가 명확한 단일 Good 판정이 필요하다."""
     if finding.state != "review":
         return None
     reports = UploadFile.query.filter(
@@ -173,6 +181,7 @@ def recheck(finding):
     if latest is None:
         return None
     # Two reports at the same time, duplicate rows or missing items require review.
+    # 동일 시각의 보고서 두 건, 중복 행 또는 누락 항목은 검토가 필요하다.
     candidates = reports.filter_by(checked_at=latest).limit(2).all()
     if len(candidates) != 1:
         return None
@@ -205,7 +214,9 @@ def allowed_actions(state, admin):
 
 
 def transition(finding, action, form, actor, note, evidence=None):
-    """Caller validates permission, version and allowed action before transitioning."""
+    """Caller validates permission, version and allowed action before transitioning.
+
+    호출자는 상태 변경 전에 권한, 버전 및 허용된 작업을 확인한다."""
     report = None
     if action == "assign":
         owner = form.get("assignee", "").strip()

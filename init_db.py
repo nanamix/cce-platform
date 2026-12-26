@@ -1,4 +1,6 @@
-"""Initialize a local database or explicitly reset one account."""
+"""Initialize a local database or explicitly reset one account.
+
+로컬 DB를 초기화하거나 지정한 계정 하나의 설정을 재설정한다."""
 
 import argparse
 from getpass import getpass

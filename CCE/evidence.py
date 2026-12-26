@@ -1,4 +1,6 @@
-"""Generate a report-scoped archive with no raw XML or free-form finding notes."""
+"""Generate a report-scoped archive with no raw XML or free-form finding notes.
+
+원본 XML과 자유 형식의 조치 메모를 제외하고 개별 보고서의 압축 파일을 생성한다."""
 
 import json
 from collections import Counter, defaultdict

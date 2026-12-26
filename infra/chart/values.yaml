@@ -1,3 +1,4 @@
 # Supply the remaining non-secret values from Terraform output helm_values.
+# 나머지 일반 설정은 Terraform의 helm_values 출력에서 가져온다.
 mode: managed
 replicas: 2

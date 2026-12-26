@@ -18,9 +18,9 @@
 관리자가 엔진에 맞는 **한 줄만** 실행합니다. 계정 ID의 대소문자와 끝 공백을 구분하도록 정렬 규칙을 지정합니다. 다른 규칙이면 초기화가 중단됩니다.
 
 ```sql
--- MySQL 8.4
+-- MySQL 8.4 / MySQL 8.4 검증
 CREATE DATABASE cce CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;
--- MariaDB 11.8
+-- MariaDB 11.8 / MariaDB 11.8 검증
 CREATE DATABASE cce CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
 ```
 
@@ -70,6 +70,7 @@ copy_cce_database() {
     python -m flask --app app:create_app db-copy "$@"
 }
 copy_cce_database
+# Run after verifying the backup and preflight checks
 # 백업 및 사전 점검 확인 후 실행
 copy_cce_database --apply
 copy_cce_database --verify

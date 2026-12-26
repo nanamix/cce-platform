@@ -1,4 +1,6 @@
-"""Public NVD metadata. Fetch outside the write transaction, publish atomically."""
+"""Public NVD metadata. Fetch outside the write transaction, publish atomically.
+
+공개 NVD 메타데이터를 쓰기 트랜잭션 밖에서 조회한 뒤 한 번에 반영한다."""
 
 import json
 import os
@@ -193,6 +195,7 @@ def apply_batch(rows, before):
     db.session.flush()
     if revised:
         # Do not carry exceptions or a partial decision across risk changes.
+        # 위험도가 바뀌면 이전 예외나 미완료 결정을 승계하지 않는다.
         db.session.execute(
             update(PatchRequest)
             .where(

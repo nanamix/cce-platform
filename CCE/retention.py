@@ -1,4 +1,6 @@
-"""Operator-run cleanup. No scheduling and no deletion by default."""
+"""Operator-run cleanup. No scheduling and no deletion by default.
+
+운영자가 직접 정리를 실행하며 기본값에서는 예약하거나 삭제하지 않는다."""
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -11,6 +13,7 @@ from sqlalchemy import delete
 
 from .database import write_lock
 from .models import AuditEvent, IPAddress, LoginAttempt, UploadFile, UploadRecord, db
+from .report_storage import report_store
 from .security import audit_event
 
 
@@ -62,11 +65,21 @@ def retention(report_days, audit_days, apply):
     if not apply:
         return
     # Quarantine on the same filesystem. Restore the files if the DB commit fails.
+    # 같은 파일 시스템에 격리하고 DB 커밋에 실패하면 파일을 복구한다.
+    store = report_store()
+    remote = []
     moved = []
     quarantine = None
     try:
         for report_id, path in expired:
-            if path.exists():
+            if store:
+                try:
+                    remote.append((path.name, store.etag(path.name)))
+                except OSError as exc:
+                    raise click.ClickException(
+                        "S3 객체를 확인할 수 없어 DB 정리를 중단했습니다."
+                    ) from exc
+            elif path.exists():
                 if quarantine is None:
                     quarantine = Path(mkdtemp(dir=root, prefix=".retention-"))
                 destination = quarantine / path.name
@@ -79,7 +92,8 @@ def retention(report_days, audit_days, apply):
             db.session.execute(delete(UploadFile).where(UploadFile.id == report_id))
         audit.delete(synchronize_session=False)
         attempts.delete(synchronize_session=False)
-        db.session.add(audit_event("retention", 200, summary))
+        detail = summary + (" s3_delete=pending" if remote else "")
+        db.session.add(audit_event("retention", 200, detail))
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -88,6 +102,18 @@ def retention(report_days, audit_days, apply):
         if quarantine:
             quarantine.rmdir()
         raise
+    # Delete only after commit and only if the object has not changed.
+    # DB 커밋 후 변경되지 않은 객체만 삭제한다.
+    failed = 0
+    for name, etag in remote:
+        try:
+            store.delete(name, etag)
+        except OSError:
+            failed += 1
+    if failed:
+        raise click.ClickException(
+            f"DB 정리 완료, S3 삭제 실패 {failed}건. DB와 객체 목록을 대조하세요."
+        )
     for saved, _ in moved:
         saved.unlink()
     if quarantine:

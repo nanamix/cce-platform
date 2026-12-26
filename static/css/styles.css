@@ -1,6 +1,6 @@
-/* styles.css */
+/* styles.css / 공통 스타일시트 */
 
-/* Reset & 기본 설정 */
+/* Reset and base styles / 기본 스타일 초기화 */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -14,7 +14,7 @@ body {
   line-height: 1.5;
 }
 
-/* 헤더 스타일 */
+/* Header / 헤더 스타일 */
 header {
   display: flex;
   justify-content: space-between;
@@ -41,7 +41,7 @@ header button:hover {
   text-decoration: underline;
 }
 
-/* 콘텐츠 레이아웃 */
+/* Content layout / 콘텐츠 레이아웃 */
 #content {
   display: flex;
   gap: 20px;
@@ -49,7 +49,7 @@ header button:hover {
   min-height: 600px;
 }
 
-/* 좌측 메뉴 */
+/* Navigation sidebar / 좌측 메뉴 */
 #left-menu {
   flex: 0 0 280px;
   background: white;
@@ -94,7 +94,7 @@ header button:hover {
   color: #555;
 }
 
-/* 우측 내용 */
+/* Main content / 우측 내용 */
 #right-content {
   flex-grow: 1;
   background: white;
@@ -105,7 +105,7 @@ header button:hover {
   overflow-y: auto;
 }
 */
-/* 결과 헤더 (제목 + 버튼) */
+/* Results header and actions / 결과 헤더 (제목 + 버튼) */
 .results-header {
   display: flex;
   justify-content: space-between;
@@ -119,7 +119,7 @@ header button:hover {
   margin: 0;
   font-size: 1.3rem;
   color: #34495e;
-  line-height: 40px; /* 버튼 높이와 맞춤 */
+  line-height: 40px; /* Match button height / 버튼 높이와 맞춤 */
 }
 
 .action-btns {
@@ -128,7 +128,7 @@ header button:hover {
   flex-wrap: wrap;
 }
 
-/* 버튼 기본 스타일 */
+/* Default buttons / 버튼 기본 스타일 */
 button,
 .action-btns button,
 #btn-download-csv,
@@ -164,7 +164,7 @@ button:active,
   box-shadow: 0 2px 6px rgba(27, 79, 114, 0.8);
 }
 
-/* 공통 테이블 스타일 */
+/* Shared table styles / 공통 테이블 스타일 */
 table.common-table {
   width: 80%;
   margin: 0 auto 40px auto;
@@ -178,7 +178,7 @@ table.common-table {
   box-shadow: 0 4px 10px rgba(0,0,0,0.05);
 }
 
-/* results-table은 common-table 확장 & 별도 조정 */
+/* Extend the shared table for result rows / 공통 표 스타일을 결과 행에 맞게 확장 */
 #results-table {
   width: 100%;
   margin: 0;
@@ -214,7 +214,7 @@ table.common-table {
   box-sizing: border-box;
 }
 
-/* 업로드 이력 테이블 스타일 */
+/* Upload history table / 업로드 이력 테이블 스타일 */
 #records-table {
   width: 100%;
   margin: 0 0 40px 0;
@@ -265,7 +265,7 @@ table.common-table {
 }
 
 
-/* toggle 버튼 */
+/* Toggle button / 전환 버튼 */
 .toggle-btn {
   cursor: pointer;
   color: #2980b9;
@@ -282,7 +282,7 @@ table.common-table {
   background-color: #d6eaf8;
 }
 
-/* 상세 데이터 박스 */
+/* Detail panel / 상세 데이터 박스 */
 .data-content {
   margin-top: 8px;
   padding: 10px;
@@ -295,7 +295,7 @@ table.common-table {
   color: #2c3e50;
 }
 
-/* 결과에 따른 행 배경색 */
+/* Row colors by result / 결과에 따른 행 배경색 */
 tr.result-good {
   background-color: #d0e7ff;
 }
@@ -323,7 +323,7 @@ tr.result-weak {
   line-height: 1.5;
 }
 
-/* asset_info 테이블 모던 스타일 */
+/* Asset inventory table / 자산 목록 표 */
 table.asset-info {
   width: 100%;
   border-collapse: collapse;
@@ -343,7 +343,7 @@ table.asset-info td {
 }
 
 table.asset-info thead {
-  background-color: #007bff; /* 모던 블루톤 */
+  background-color: #007bff; /* Primary blue / 기본 파랑 */
   color: white;
   font-weight: 600;
   font-size: 1em;
@@ -354,7 +354,7 @@ table.asset-info tbody tr:hover {
   cursor: pointer;
 }
 
-/* 반응형: 모바일에서 가독성 높이기 */
+/* Improve readability on small screens / 반응형: 모바일에서 가독성 높이기 */
 @media (max-width: 600px) {
   table.asset-info, table.asset-info thead, table.asset-info tbody, table.asset-info th, table.asset-info td, table.asset-info tr {
     display: block;
@@ -395,7 +395,7 @@ table.asset-info tbody tr:hover {
     flex-wrap: wrap;
   }
   .form-row label {
-    flex: 0 0 120px; /* 라벨 고정 너비 */
+    flex: 0 0 120px; /* Fixed label width / 라벨 고정 너비 */
     font-weight: 600;
     color: #333;
   }
@@ -416,7 +416,7 @@ table.asset-info tbody tr:hover {
   }
 
 
-/* user_regi.html 모던 폼 스타일 */
+/* User registration form / 사용자 등록 양식 */
 .user-regi-form {
   max-width: 500px;
   margin: 0 auto;
@@ -496,9 +496,9 @@ table.asset-info tbody tr:hover {
 
 
 .table-wrapper {
-  max-width: 1400px;     /* 표 최대폭 (원하는 값으로 조절) */
+  max-width: 1400px;     /* Maximum table width / 표 최대 너비 */
   width: 100%;
-  margin: 0 auto;        /* 가운데 정렬 */
+  margin: 0 auto;        /* Center the table / 가운데 정렬 */
   background: #fff;
   padding: 24px 16px 16px 16px;
   border-radius: 16px;
@@ -509,10 +509,10 @@ table.asset-info tbody tr:hover {
 
 .search-container {
   display: flex;
-  justify-content: flex-end;    /* 오른쪽 정렬 */
+  justify-content: flex-end;    /* Align right / 오른쪽 정렬 */
   align-items: center;
   margin-bottom: 8px;
-  width: 100%;                  /* 부모 div에 꽉 차게 */
+  width: 100%;                  /* Fill the parent container / 부모 div에 꽉 차게 */
 }
 
 .search-form {
@@ -557,7 +557,7 @@ table.asset-info tbody tr:hover {
   background: #176dcc;
 }
 
-/* Remediation dashboard and work queue */
+/* Remediation dashboard and work queue / 조치 대시보드와 작업 목록 */
 #right-content { min-width: 0; }
 .work { color: #1b344b; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .work h2, .work h3 { margin: 0 0 12px; letter-spacing: -.035em; }

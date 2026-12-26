@@ -1,4 +1,6 @@
-"""Forward finished UTC-stamped XML files from a dedicated local inbox."""
+"""Forward finished UTC-stamped XML files from a dedicated local inbox.
+
+전용 로컬 수신 폴더에서 작성이 완료된 UTC 시각 포함 XML 파일을 전달한다."""
 
 import argparse
 import json

@@ -1,4 +1,6 @@
-"""GCP FinOps Collector for Cloud Run services and GKE namespaces."""
+"""GCP FinOps Collector for Cloud Run services and GKE namespaces.
+
+Cloud Run 서비스와 GKE 네임스페이스용 GCP FinOps Collector."""
 
 import json
 import os
@@ -95,6 +97,7 @@ def billing(session, labels, end):
             )
         )
     # Correlated credit sum avoids multiplying the base cost for multi-credit rows.
+    # 크레딧이 여러 개인 행에서 원가가 중복되지 않도록 상관 서브쿼리로 크레딧을 합산한다.
     query = f"""SELECT DATE(usage_start_time) AS usage_day, currency,
       CAST(ROUND(SUM(CAST(cost AS NUMERIC) + IFNULL(
         (SELECT SUM(CAST(c.amount AS NUMERIC)) FROM UNNEST(credits) AS c), 0)) * 1000000) AS INT64) AS micros
@@ -174,7 +177,9 @@ def collect(session, platform, labels, end, include_cost):
     help="BigQuery 상세 결제 내보내기를 조회합니다. 쿼리별 처리 한도 1 GiB.",
 )
 def main(platform, include_cost):
-    """GCP FinOps Collector · Cloud Run 서비스 또는 GKE 네임스페이스를 분석합니다."""
+    """Analyze a Cloud Run service or a GKE namespace.
+
+    GCP FinOps Collector · Cloud Run 서비스 또는 GKE 네임스페이스를 분석합니다."""
     name = r"[a-z0-9][a-z0-9-]{0,62}"
     labels = {
         "project_id": setting("PROJECT", r"[a-z][a-z0-9-]{4,28}[a-z0-9]"),

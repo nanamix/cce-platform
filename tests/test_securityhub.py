@@ -1,4 +1,6 @@
-"""Exercise the SDK model without network, local AWS profiles or credentials."""
+"""Exercise the SDK model without network, local AWS profiles or credentials.
+
+네트워크, 로컬 AWS 프로필과 자격증명 없이 SDK 모델을 검증한다."""
 
 import json
 import os

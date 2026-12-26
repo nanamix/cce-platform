@@ -1,4 +1,6 @@
-"""Shared units for the local FinOps report format."""
+"""Shared units for the local FinOps report format.
+
+로컬 FinOps 보고서의 공통 단위."""
 
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal

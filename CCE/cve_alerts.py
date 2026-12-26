@@ -1,4 +1,6 @@
-"""Transactional critical CVE queue, consumed separately from NVD synchronization."""
+"""Transactional critical CVE queue, consumed separately from NVD synchronization.
+
+긴급 CVE 대기열을 트랜잭션으로 관리하고 NVD 동기화와 분리해 처리한다."""
 
 import time
 from datetime import timedelta
@@ -20,6 +22,7 @@ BATCH = 20
 
 def queue_changes(raised, lowered):
     # Caller holds the synchronization write lock; all changes commit together.
+    # 호출자가 동기화 쓰기 잠금을 유지하며 모든 변경을 함께 커밋한다.
     if lowered:
         db.session.execute(
             update(CVEAlert)

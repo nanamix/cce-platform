@@ -1,4 +1,6 @@
-"""Scheduled uploads, notification receipts and event-time severity."""
+"""Scheduled uploads, notification receipts and event-time severity.
+
+예약 업로드, 알림 수신 기록 및 이벤트 발생 시점의 심각도를 관리한다."""
 
 import sqlalchemy as sa
 from alembic import op

@@ -1,4 +1,6 @@
-"""Bind dedicated databases to a tenant and support signed audit events."""
+"""Bind dedicated databases to a tenant and support signed audit events.
+
+전용 DB를 테넌트에 연결하고 서명된 감사 이벤트를 지원한다."""
 
 import sqlalchemy as sa
 from alembic import op

@@ -31,7 +31,7 @@ async function loadContent(url, formData) {
   }
 }
 
-// Delegate events so replacing a panel never duplicates handlers.
+// Delegate events so replacing a panel never duplicates handlers. / 패널 교체 시 이벤트 처리기가 중복되지 않도록 이벤트를 위임한다.
 document.getElementById('content').addEventListener('click', event => {
   const button = event.target.closest('button, a');
   if (!button) return;
@@ -54,7 +54,7 @@ panel.addEventListener('submit', async event => {
   if (form.matches('.asset-delete') && !window.confirm('정말 삭제하시겠습니까?')) return;
   if (form.matches('.publish-controls') && !window.confirm('확정 후에는 수정할 수 없습니다. 통제 연결을 확정할까요?')) return;
   const data = new FormData(form, event.submitter);
-  // A named control can shadow the form's action property.
+  // A named control can shadow the form's action property. / 이름이 있는 폼 요소가 폼의 action 속성을 가릴 수 있다.
   const target = new URL(form.getAttribute('action'), document.baseURI);
   if (form.method === 'get') {
     target.search = new URLSearchParams(data);

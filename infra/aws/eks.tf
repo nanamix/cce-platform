@@ -116,6 +116,7 @@ resource "aws_eks_access_policy_association" "operator" {
 }
 
 # Install networking before starting the managed nodes. Auto Mode supplies these capabilities.
+# 관리형 노드 시작 전에 네트워크를 설치한다. Auto Mode는 해당 기능을 제공한다.
 resource "aws_eks_addon" "network" {
   for_each     = length(local.managed) > 0 ? toset(["vpc-cni", "kube-proxy", "eks-pod-identity-agent"]) : toset([])
   cluster_name = aws_eks_cluster.app["main"].name
@@ -170,7 +171,7 @@ resource "aws_eks_addon" "dns" {
 }
 
 resource "aws_iam_role" "efs" {
-  for_each    = local.cluster
+  for_each    = local.efs_clusters
   name_prefix = "${var.name}-efs-"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -187,13 +188,13 @@ resource "aws_iam_role" "efs" {
 }
 
 resource "aws_iam_role_policy_attachment" "efs" {
-  for_each   = local.cluster
+  for_each   = local.efs_clusters
   role       = aws_iam_role.efs[each.key].name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEFSCSIDriverPolicy"
 }
 
 resource "aws_eks_addon" "efs" {
-  for_each     = local.cluster
+  for_each     = local.efs_clusters
   cluster_name = aws_eks_cluster.app[each.key].name
   addon_name   = "aws-efs-csi-driver"
   pod_identity_association {
@@ -213,6 +214,6 @@ output "helm_values" {
     subnets        = sort(tolist(var.private_subnets))
     clientCidr     = var.client_cidr
     env            = local.app_env
-    volumeHandle   = "${aws_efs_file_system.app.id}::${aws_efs_access_point.app.id}"
+    volumeHandle   = local.s3 ? null : "${aws_efs_file_system.app[0].id}::${aws_efs_access_point.app[0].id}"
   }
 }

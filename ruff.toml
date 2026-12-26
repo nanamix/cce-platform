@@ -5,4 +5,5 @@ select = ["E4", "E7", "E9", "F", "I", "B", "UP", "SIM", "N", "C4"]
 
 [lint.per-file-ignores]
 # Keep the existing package import path on case-sensitive filesystems.
+# 대소문자를 구분하는 파일 시스템에서 기존 패키지 경로를 유지한다.
 "CCE/__init__.py" = ["N999"]

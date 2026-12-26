@@ -32,6 +32,7 @@ def migration_lock(connection):
         yield
         return
     # DDL can commit implicitly. A transaction-level lock cannot cover upgrades.
+    # DDL은 암묵적으로 커밋될 수 있어 트랜잭션 잠금만으로 전체 업그레이드를 보호할 수 없다.
     key = connection.scalar(text("SELECT LEFT(CONCAT('cce-', DATABASE()), 64)"))
     if connection.scalar(text("SELECT GET_LOCK(:key,10)"), {"key": key}) != 1:
         raise DatabaseConfigError("다른 DB 초기화 작업이 진행 중입니다.")

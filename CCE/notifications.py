@@ -1,4 +1,6 @@
-"""Daily aggregate notifications. Destinations exist only in the sending process."""
+"""Daily aggregate notifications. Destinations exist only in the sending process.
+
+일일 집계 알림의 전송 대상은 발송 프로세스에서만 관리한다."""
 
 import json
 import os
@@ -186,6 +188,7 @@ def deliver(day, channel, message):
     except (KeyError, ValueError, HTTPException, OSError, RuntimeError):
         state = "failed"
     # Guard a late response from an earlier attempt. No DB lock during network I/O.
+    # 이전 시도의 지연 응답을 차단하며 통신 중에는 DB 잠금을 유지하지 않는다.
     write_lock()
     row = db.session.get(Delivery, (day, channel), populate_existing=True)
     if row.attempts == attempt:

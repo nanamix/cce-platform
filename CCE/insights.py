@@ -1,4 +1,6 @@
-"""Role-scoped lookups and aggregate-only monitoring."""
+"""Role-scoped lookups and aggregate-only monitoring.
+
+역할별 조회와 집계 지표 기반 모니터링."""
 
 import hmac
 from datetime import UTC, datetime
@@ -215,7 +217,9 @@ def snapshot(*, include_security_hub=False):
 )
 @with_appcontext
 def ops_snapshot(security_hub):
-    """현재 부서의 운영 집계를 Prometheus 형식으로 출력합니다."""
+    """Export operational aggregates for the current department in Prometheus format.
+
+    현재 부서의 운영 집계를 Prometheus 형식으로 출력합니다."""
     if not check_ready():
         raise click.ClickException(
             "운영 지표를 생성하려면 DB 스키마를 최신 버전으로 업그레이드하세요."

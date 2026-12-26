@@ -1,4 +1,6 @@
-"""Explicit, one-way export of an approved patch to an operator-selected project."""
+"""Explicit, one-way export of an approved patch to an operator-selected project.
+
+승인된 패치를 운영자가 선택한 프로젝트로 명시적으로 단방향 전송한다."""
 
 import base64
 import json
@@ -175,8 +177,10 @@ def export(request_id, provider, destination, send, link):
         click.echo(f"미리보기 · {provider} {destination} · {title}")
         return
     settings = connection_settings(provider, destination, title)
-    # Commit the unique reservation before any network I/O. A lost reply must
-    # not cause another worker to create the same issue.
+    # Commit the unique reservation before network I/O.
+    # 네트워크 요청 전에 고유 예약을 커밋한다.
+    # A lost response must not trigger a duplicate issue.
+    # 응답이 유실돼도 다른 작업자가 같은 이슈를 생성하지 않도록 한다.
     row = row or PatchIssue(
         request_id=request_id, provider=provider, destination=destination
     )

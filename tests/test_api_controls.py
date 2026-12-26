@@ -102,6 +102,7 @@ def test_health_reports_schema_mismatch_without_logging(app, client):
     assert response.status_code == 503 and response.json == {"status": "unavailable"}
     with app.app_context():
         # Revision 0005 predates the audit MAC. Only select a historical column.
+        # 리비전 0005에는 감사 MAC이 없으므로 당시 존재한 열만 조회한다.
         assert db.session.query(AuditEvent.id).first() is None
         db.session.remove()
         upgrade_database()

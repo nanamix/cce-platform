@@ -1,4 +1,6 @@
-"""Production factory. Start with the supplied Gunicorn configuration."""
+"""Production factory. Start with the supplied Gunicorn configuration.
+
+운영용 앱 팩토리이며 제공된 Gunicorn 설정으로 시작한다."""
 
 import os
 from ipaddress import IPv4Address
@@ -10,7 +12,9 @@ from CCE.tenants import TenantRouter, registry
 
 
 def alb_health(app, host):
-    """ALB sends the target IPv4:port as Host only for its health probe."""
+    """ALB sends the target IPv4:port as Host only for its health probe.
+
+    ALB의 상태 확인 요청에만 대상 IPv4 주소와 포트가 Host로 전달된다."""
 
     def wrapped(environ, start_response):
         address, _, port = environ.get("HTTP_HOST", "").partition(":")

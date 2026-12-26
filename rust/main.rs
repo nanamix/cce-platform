@@ -29,28 +29,28 @@ enum Format {
     after_help = "종료 코드  0 정상 출력 · 1 점검 기준 위반 · 2 입력 또는 실행 오류"
 )]
 struct Args {
-    /// CCE 지표(.prom) 또는 FinOps 입력(.finops.json). 표준 입력은 - 사용
+    /// CCE 지표(.prom) 또는 FinOps 입력(.finops.json). 표준 입력은 - 사용 / Read CCE metrics (.prom) or FinOps data (.finops.json). Use - for stdin
     #[arg(required_unless_present = "demo")]
     input: Option<PathBuf>,
-    /// 같은 환경에서 먼저 수집한 비교 파일
+    /// 같은 환경에서 먼저 수집한 비교 파일 / Compare with an earlier snapshot from the same environment
     #[arg(long)]
     baseline: Option<PathBuf>,
-    /// 내장 합성 데이터로 운영 지표 비교 또는 FinOps 분석 실행
+    /// 내장 합성 데이터로 운영 지표 비교 또는 FinOps 분석 실행 / Analyze the built-in synthetic operations or FinOps sample
     #[arg(long, conflicts_with_all = ["input", "baseline", "check"])]
     demo: bool,
-    /// AWS ECS, Cloud Run 또는 GKE 비용과 사용률 분석
+    /// AWS ECS, Cloud Run 또는 GKE 비용과 사용률 분석 / Analyze AWS ECS, Cloud Run or GKE costs and utilization
     #[arg(long, conflicts_with_all = ["baseline","check","require_security_hub"])]
     finops: bool,
-    /// 출력 형식
+    /// 출력 형식 / Output format
     #[arg(long, value_enum, default_value = "text")]
     format: Format,
-    /// 새 파일에 저장합니다. 기존 파일은 덮어쓰지 않습니다
+    /// 새 파일에 저장합니다. 기존 파일은 덮어쓰지 않습니다 / Write to a new file without overwriting existing data
     #[arg(long, short)]
     output: Option<PathBuf>,
-    /// 한국 시간 오늘의 집계만 허용하고 즉시 확인할 지표가 있으면 1 반환
+    /// 한국 시간 오늘의 집계만 허용하고 즉시 확인할 지표가 있으면 1 반환 / Require today's KST snapshot and exit with 1 for urgent items
     #[arg(long)]
     check: bool,
-    /// AWS Security Hub 집계가 없는 입력을 거부합니다
+    /// AWS Security Hub 집계가 없는 입력을 거부합니다 / Reject input without AWS Security Hub metrics
     #[arg(long)]
     require_security_hub: bool,
 }

@@ -1,4 +1,6 @@
-"""Release only the reviewed archive bytes, never a mutable path."""
+"""Release only the reviewed archive bytes, never a mutable path.
+
+검토한 압축 파일의 바이트만 배포하고 변경 가능한 경로를 전달하지 않는다."""
 
 import hashlib
 from io import BytesIO
@@ -7,6 +9,7 @@ from pathlib import Path
 from flask import abort, current_app, g, send_file
 
 # Changes must be reviewed before updating a digest.
+# 변경 내역을 검토한 후에만 다이제스트를 갱신한다.
 RELEASES = {
     "nginx.zip": (
         "Nginx",

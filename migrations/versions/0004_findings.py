@@ -1,4 +1,6 @@
-"""Keep remediation history independent of the raw report retention window."""
+"""Keep remediation history independent of the raw report retention window.
+
+원본 보고서 보존 기간과 별도로 조치 이력을 유지한다."""
 
 import sqlalchemy as sa
 from alembic import op

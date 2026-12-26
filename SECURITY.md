@@ -48,6 +48,7 @@
 
 ```sh
 op run --env-file "$HOME/.config/cce-platform/production.env" -- python init_db.py
+# Complete authenticator enrollment first for initial setup and migration 0005.
 # 최초 설치와 0005 업그레이드에서는 아래 인증기 등록을 먼저 완료합니다.
 op run --env-file "$HOME/.config/cce-platform/production.env" -- gunicorn -c gunicorn.conf.py 'wsgi:production_app()'
 ```

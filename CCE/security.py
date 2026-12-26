@@ -1,4 +1,6 @@
-"""Shared database login budget and privacy-preserving audit events."""
+"""Shared database login budget and privacy-preserving audit events.
+
+DB에서 로그인 시도 한도를 공유하며 감사 이벤트에 개인정보 노출을 최소화한다."""
 
 import hmac
 import time
@@ -22,7 +24,9 @@ def fingerprint(scope, value):
 
 
 def reserve_login(username):
-    """Count requests before password verification across local WSGI workers."""
+    """Count requests before password verification across local WSGI workers.
+
+    로컬 WSGI 작업자 전체의 요청 횟수를 비밀번호 검증 전에 집계한다."""
     now = int(time.time())
     config = current_app.config
     window = config["LOGIN_WINDOW"]
@@ -30,6 +34,7 @@ def reserve_login(username):
     account = fingerprint("user", username or "unknown")
     table = LoginAttempt.__table__
     # The first write serializes the count and insert under SQLite.
+    # SQLite의 첫 쓰기에서 집계와 삽입을 순차 처리한다.
     with db.engine.begin() as conn:
         if conn.dialect.name == "postgresql":
             conn.execute(text("SELECT pg_advisory_xact_lock(442106,2)"))
@@ -76,7 +81,9 @@ def request_action():
 
 
 def stage_audit(status, target=None):
-    """Write changes and their audit evidence in the same transaction."""
+    """Write changes and their audit evidence in the same transaction.
+
+    변경 내역과 감사 증적을 같은 트랜잭션에 기록한다."""
     if has_request_context():
         db.session.add(audit_event(request_action(), status, target))
         g.audit_status = status
@@ -122,6 +129,7 @@ def audit_response(response):
     try:
         event = audit_event(action, status, g.get("audit_target"))
         # Never commit pending application changes while logging a failed request.
+        # 실패 요청을 기록할 때 보류 중인 애플리케이션 변경을 커밋하지 않는다.
         db.session.rollback()
         db.session.add(event)
         db.session.commit()

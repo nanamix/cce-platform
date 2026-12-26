@@ -29,7 +29,7 @@ fn number(raw: &str) -> Result<i64, &'static str> {
 }
 
 impl Snapshot {
-    // Accept only the label-free, integer gauge subset emitted by CCE.
+    // Accept only the label-free, integer gauge subset emitted by CCE. / CCE가 출력한 레이블 없는 정수형 게이지만 허용한다.
     pub fn parse(data: &str) -> Result<Self, &'static str> {
         let mut lines = data.lines();
         let (header, fields) = lines

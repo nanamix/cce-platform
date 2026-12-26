@@ -141,7 +141,7 @@ impl<'a> Report<'a> {
     }
 
     pub fn html(&self) -> String {
-        // Only constants and validated integers/dates reach the markup.
+        // Only constants and validated integers/dates reach the markup. / 상수와 검증된 정수 및 날짜만 마크업에 삽입한다.
         let mut body = String::new();
         for row in &self.rows {
             let class = match row.level {

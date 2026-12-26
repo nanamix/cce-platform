@@ -102,6 +102,7 @@ locals {
   eks = var.runtime == "eks"
   ecs = var.runtime == "ecs"
   # Invalid runtime-specific inputs must fail before resource creation.
+  # 실행 환경에 맞지 않는 입력은 리소스 생성 전에 차단한다.
   cluster     = local.eks && var.eks != null ? { main = var.eks } : {}
   managed     = { for k, v in local.cluster : k => v if v.mode == "managed" }
   auto        = length(local.cluster) > 0 && length(local.managed) == 0

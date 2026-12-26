@@ -1,4 +1,6 @@
-"""Authenticate individual audit events including DB-assigned IDs."""
+"""Authenticate individual audit events including DB-assigned IDs.
+
+DB에서 부여한 ID까지 포함해 각 감사 이벤트의 진위를 검증한다."""
 
 import csv
 import hmac

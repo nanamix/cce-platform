@@ -1,4 +1,6 @@
-"""Local providers only. Keys and signed responses are generated per test run."""
+"""Local providers only. Keys and signed responses are generated per test run.
+
+로컬 공급자만 사용하며 실행마다 키와 서명 응답을 새로 생성한다."""
 
 import base64
 import hashlib

@@ -1,4 +1,6 @@
-"""Enrollment is restricted to a local operator. Never send a seed to the browser."""
+"""Enrollment is restricted to a local operator. Never send a seed to the browser.
+
+로컬 운영자만 인증기를 등록할 수 있으며 시드 값을 브라우저에 보내지 않는다."""
 
 import os
 import re
@@ -42,6 +44,7 @@ def verify_login(user, code):
     if step is None:
         return False
     # Consume a time step once, even across concurrent workers.
+    # 여러 작업자가 동시에 처리해도 같은 시간 구간의 인증 코드는 한 번만 사용한다.
     result = db.session.execute(
         update(Users)
         .where(

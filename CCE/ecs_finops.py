@@ -1,4 +1,6 @@
-"""ECS FinOps Collector. Read-only AWS access. No Flask app, database or report keys needed."""
+"""ECS FinOps Collector. Read-only AWS access. No Flask app, database or report keys needed.
+
+ECS FinOps Collector는 AWS를 읽기 전용으로 조회하며 Flask 앱, DB, 보고서 키가 필요 없다."""
 
 import json
 import os
@@ -9,13 +11,16 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 import click
 
+from . import savings_plans
 from .finops import DAY, require, scaled, summarize
 
 METRIC = "AmortizedCost"
 
 
 def costs(ce, account, region, end, tag):
-    """Return 14 daily amounts. Empty groups are unknown, never implicit zero."""
+    """Return 14 daily amounts. Empty groups are unknown, never implicit zero.
+
+    14일간의 일별 금액을 반환하며 빈 그룹은 미확인으로 처리한다."""
     start = end - 14 * DAY
     filters = [
         {"Dimensions": {"Key": key, "Values": [value]}}
@@ -69,6 +74,7 @@ def costs(ce, account, region, end, tag):
     else:
         raise ValueError("page limit")
     # Round once per day, preserving credits and very small charges.
+    # 크레딧과 소액 요금을 보존하기 위해 일별 합산 후 한 번만 반올림한다.
     amounts = [
         int(
             (sum(groups.values()) * 1_000_000).to_integral_value(rounding=ROUND_HALF_UP)
@@ -146,7 +152,20 @@ def optimizer(client, service, account):
     return result
 
 
-def collect(client, account, region, cluster, service, scope, tag, recommend, end):
+def collect(
+    client,
+    account,
+    region,
+    cluster,
+    service,
+    scope,
+    tag,
+    recommend,
+    end,
+    *,
+    plans=False,
+    target=None,
+):
     if client("sts").get_caller_identity()["Account"] != account:
         raise click.ClickException("호출 계정과 지정 계정이 다릅니다.")
     result = client("ecs").describe_services(cluster=cluster, services=[service])
@@ -191,6 +210,10 @@ def collect(client, account, region, cluster, service, scope, tag, recommend, en
         )
     if scope != "usage-only":
         snapshot["cost"] = costs(client("ce"), account, region, end, tag)
+    if plans:
+        snapshot["savings_plans"] = savings_plans.collect(
+            client("ce"), account, end, target
+        )
     return snapshot
 
 
@@ -208,8 +231,24 @@ def collect(client, account, region, cluster, service, scope, tag, recommend, en
     is_flag=True,
     help="Fargate용 Compute Optimizer 권고를 조회합니다.",
 )
-def main(cost_scope, recommend):
-    """ECS FinOps Collector · 선택한 서비스의 사용률과 비용 집계를 JSON으로 출력합니다."""
+@click.option(
+    "--savings-plans",
+    "plans",
+    is_flag=True,
+    help="계정의 Savings Plans 이용률·충당률과 Compute 구매 권고를 조회합니다. 유료 API를 사용합니다.",
+)
+@click.option(
+    "--target-coverage",
+    "target",
+    type=click.IntRange(1, 100),
+    help="추가 충당 시나리오의 목표 비율(%)입니다. --savings-plans가 필요합니다.",
+)
+def main(cost_scope, recommend, plans, target):
+    """Export utilization and cost aggregates for the selected ECS service as JSON.
+
+    ECS FinOps Collector · 선택한 서비스의 사용률과 비용 집계를 JSON으로 출력합니다."""
+    if target is not None and not plans:
+        raise click.UsageError("--target-coverage는 --savings-plans와 함께 사용하세요.")
     account, region, cluster, service = (
         os.getenv("CCE_ECS_" + key, "")
         for key in ("ACCOUNT_ID", "REGION", "CLUSTER", "SERVICE")
@@ -262,6 +301,8 @@ def main(cost_scope, recommend):
                 tag,
                 recommend,
                 end,
+                plans=plans,
+                target=target,
             )
     except (
         BotoCoreError,

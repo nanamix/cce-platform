@@ -1,4 +1,6 @@
-"""Immutable, organization-wide monthly totals. Only completed KST months."""
+"""Immutable, organization-wide monthly totals. Only completed KST months.
+
+한국 시간으로 종료된 월의 조직 전체 합계를 변경 불가능한 상태로 기록한다."""
 
 import json
 import time

@@ -1,4 +1,6 @@
-"""Compare operator-entered releases with reviewed vendor notices locally."""
+"""Compare operator-entered releases with reviewed vendor notices locally.
+
+운영자가 입력한 릴리스와 검토한 공급사 공지를 로컬에서 대조한다."""
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 from sqlalchemy import and_

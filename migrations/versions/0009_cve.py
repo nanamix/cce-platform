@@ -1,4 +1,6 @@
-"""Public NVD metadata and a checkpoint independent of application findings."""
+"""Public NVD metadata and a checkpoint independent of application findings.
+
+공개 NVD 메타데이터와 애플리케이션 조치 내역에서 독립된 동기화 지점을 관리한다."""
 
 import sqlalchemy as sa
 from alembic import op

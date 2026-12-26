@@ -1,4 +1,6 @@
-"""One credential grants append-only access to one asset and checklist."""
+"""One credential grants append-only access to one asset and checklist.
+
+자격증명 하나로 단일 자산과 점검 기준에 새 결과만 추가할 수 있다."""
 
 import hashlib
 import os
@@ -157,6 +159,7 @@ def ingest():
         abort(400)
     write_lock()
     # A key can be revoked or replaced while the request body is arriving.
+    # 요청 본문을 받는 동안 키가 폐기되거나 교체될 수 있다.
     row = authenticated_schedule()
     if scope != (row.id, row.asset_id, row.checklist_id):
         abort(401)

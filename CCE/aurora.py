@@ -1,4 +1,6 @@
-"""Explicit read-only preflight for a configured Amazon Aurora writer."""
+"""Explicit read-only preflight for a configured Amazon Aurora writer.
+
+지정한 Amazon Aurora 쓰기 인스턴스를 읽기 전용으로 사전 점검한다."""
 
 import click
 from flask import current_app

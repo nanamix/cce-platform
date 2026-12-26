@@ -1,4 +1,6 @@
-"""Release inventory, reviewed advisory versions and patch tickets."""
+"""Release inventory, reviewed advisory versions and patch tickets.
+
+릴리스 목록, 검토한 공지 버전과 패치 티켓을 관리한다."""
 
 import sqlalchemy as sa
 from alembic import op

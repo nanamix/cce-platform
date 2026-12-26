@@ -140,85 +140,88 @@
         <mxCell id="43" parent="1" vertex="1" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.elastic_file_system;fillColor=#6A9206;strokeColor=#FFFFFF;gradientColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="923" y="374" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="44" parent="1" vertex="1" value="Amazon EFS" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#2759A3;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
-          <mxGeometry x="970" y="370" width="308" height="45" as="geometry" />
+        <mxCell id="44" parent="1" vertex="1" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;fillColor=#6A9206;strokeColor=#FFFFFF;gradientColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="970" y="374" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="45" parent="1" vertex="1" value="TLS · TCP 2049 · 전용 액세스 포인트&lt;br&gt;복제본 간 업로드 파일 공유" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="45" parent="1" vertex="1" value="Amazon EFS   /   S3" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#2759A3;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+          <mxGeometry x="1017" y="370" width="261" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="46" parent="1" vertex="1" value="EFS 기본 · TLS 2049 · 액세스 포인트&lt;br&gt;S3 선택 · HTTPS 443 · 암호화 객체" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="923" y="418" width="352" height="53" as="geometry" />
         </mxCell>
-        <mxCell id="46" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+        <mxCell id="47" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="834" y="378" as="sourcePoint" />
             <mxPoint x="904" y="270" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="47" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+        <mxCell id="48" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="834" y="442" as="sourcePoint" />
             <mxPoint x="904" y="442" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="48" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+        <mxCell id="49" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="633" y="482" as="sourcePoint" />
             <mxPoint x="633" y="544" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="49" parent="1" vertex="1" value="운영 지표 내보내기" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=15;fontColor=#476072;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="50" parent="1" vertex="1" value="운영 지표 내보내기" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=15;fontColor=#476072;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="648" y="495" width="173" height="32" as="geometry" />
         </mxCell>
-        <mxCell id="50" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="51" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="32" y="545" width="330" height="151" as="geometry" />
         </mxCell>
-        <mxCell id="51" parent="1" vertex="1" value="" style="fillColor=#2759A3;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="52" parent="1" vertex="1" value="" style="fillColor=#2759A3;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="32" y="545" width="5" height="151" as="geometry" />
         </mxCell>
-        <mxCell id="52" parent="1" vertex="1" value="Prometheus   /   Grafana" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#2759A3;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="53" parent="1" vertex="1" value="Prometheus   /   Grafana" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#2759A3;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="51" y="557" width="301" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="53" parent="1" vertex="1" value="HTTPS /metrics · Bearer 인증&lt;br&gt;운영 지표 15개 시각화&lt;br&gt;선택 설정 · 별도 운영" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="54" parent="1" vertex="1" value="HTTPS /metrics · Bearer 인증&lt;br&gt;운영 지표 15개 시각화&lt;br&gt;선택 설정 · 별도 운영" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="51" y="605" width="298" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="54" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+        <mxCell id="55" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="432" y="620" as="sourcePoint" />
             <mxPoint x="362" y="620" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="55" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="56" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="432" y="545" width="402" height="151" as="geometry" />
         </mxCell>
-        <mxCell id="56" parent="1" vertex="1" value="" style="fillColor=#067467;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="57" parent="1" vertex="1" value="" style="fillColor=#067467;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="432" y="545" width="5" height="151" as="geometry" />
         </mxCell>
-        <mxCell id="57" parent="1" vertex="1" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.security_hub;fillColor=#DD344C;strokeColor=#FFFFFF;gradientColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="58" parent="1" vertex="1" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.security_hub;fillColor=#DD344C;strokeColor=#FFFFFF;gradientColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="451" y="561" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="58" parent="1" vertex="1" value="CCE 운영 지표" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="59" parent="1" vertex="1" value="CCE 운영 지표" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="498" y="557" width="326" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="59" parent="1" vertex="1" value="대시보드 다운로드 또는 ops-snapshot&lt;br&gt;서버 CLI에서만 Security Hub 선택 가능&lt;br&gt;확장 형식은 탐지 지표 4개 추가" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="60" parent="1" vertex="1" value="대시보드 다운로드 또는 ops-snapshot&lt;br&gt;서버 CLI에서만 Security Hub 선택 가능&lt;br&gt;확장 형식은 탐지 지표 4개 추가" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="451" y="605" width="370" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="60" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
+        <mxCell id="61" parent="1" edge="1" style="endArrow=block;strokeWidth=2;strokeColor=#47697C;rounded=0;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="834" y="620" as="sourcePoint" />
             <mxPoint x="904" y="620" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="61" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="62" parent="1" vertex="1" value="" style="fillColor=#FFFFFF;strokeColor=#D3DFE7;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="904" y="545" width="384" height="151" as="geometry" />
         </mxCell>
-        <mxCell id="62" parent="1" vertex="1" value="" style="fillColor=#067467;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="63" parent="1" vertex="1" value="" style="fillColor=#067467;strokeColor=none;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="904" y="545" width="5" height="151" as="geometry" />
         </mxCell>
-        <mxCell id="63" parent="1" vertex="1" value="CCE Ops   /   Rust" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="64" parent="1" vertex="1" value="CCE Ops   /   Rust" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=19;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="923" y="557" width="355" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="64" parent="1" vertex="1" value="로컬에서 .prom 파일 분석&lt;br&gt;시점 비교 · SLA 위반 및 알림 실패 판정&lt;br&gt;FinOps는 별도의 JSON 입력 사용" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="65" parent="1" vertex="1" value="로컬에서 .prom 파일 분석&lt;br&gt;시점 비교 · SLA 위반 및 알림 실패 판정&lt;br&gt;FinOps는 별도의 JSON 입력 사용" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#1D3749;fontStyle=0;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="923" y="605" width="352" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="65" parent="1" vertex="1" value="운영 경계    웹 승인과 데이터 변경은 CCE에서 수행합니다. Rust 앱은 데이터베이스에 접근하지 않습니다." style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
+        <mxCell id="66" parent="1" vertex="1" value="운영 경계    웹 승인과 데이터 변경은 CCE에서 수행합니다. Rust 앱은 데이터베이스에 접근하지 않습니다." style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#067467;fontStyle=1;rounded=0;html=1;fontFamily=Apple SD Gothic Neo;">
           <mxGeometry x="32" y="706" width="1250" height="32" as="geometry" />
         </mxCell>
       </root>

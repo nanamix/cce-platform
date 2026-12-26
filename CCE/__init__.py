@@ -1,4 +1,6 @@
-"""CCE application models and report processing."""
+"""CCE application models and report processing.
+
+CCE 애플리케이션 모델과 보고서 처리 로직."""
 
 from .models import db
 

@@ -35,7 +35,7 @@ run "managed_default" {
     error_message = "기본값으로 관리형 노드 그룹만 생성해야 합니다."
   }
   assert {
-    condition     = !aws_eks_cluster.app["main"].vpc_config[0].endpoint_public_access && !aws_db_instance.app.publicly_accessible && aws_db_instance.app.multi_az && aws_efs_file_system.app.encrypted && length(aws_vpc_security_group_ingress_rule.maintenance) == 0
+    condition     = !aws_eks_cluster.app["main"].vpc_config[0].endpoint_public_access && !aws_db_instance.app.publicly_accessible && aws_db_instance.app.multi_az && aws_efs_file_system.app[0].encrypted && length(aws_vpc_security_group_ingress_rule.maintenance) == 0
     error_message = "기본 사설망과 저장소 보호 설정이 필요합니다."
   }
 }
@@ -97,6 +97,7 @@ run "reject_public_ingress" {
 }
 
 # Render the Helm chart from the actual planned output, with synthetic endpoints.
+# 테스트용 엔드포인트를 사용해 실제 계획 출력으로 Helm 차트를 렌더링한다.
 override_resource {
   target          = aws_db_instance.app
   override_during = plan
@@ -125,4 +126,46 @@ run "reject_single_az" {
     values = { vpc_id = "vpc-0123456789abcdef0", availability_zone_id = "apne2-az1", map_public_ip_on_launch = false }
   }
   expect_failures = [terraform_data.guard]
+}
+
+run "managed_s3" {
+  command = plan
+  variables { report_bucket = "cce-test-private-reports" }
+  assert {
+    condition     = length(aws_efs_file_system.app) == 0 && length(aws_efs_mount_target.app) == 0 && length(aws_eks_addon.efs) == 0 && length(aws_security_group.storage) == 1 && aws_eks_pod_identity_association.reports["main"].service_account == "cce-reports" && aws_eks_pod_identity_association.reports["main"].namespace == "cce"
+    error_message = "S3 환경에서 EFS를 제거하고 웹 Pod의 전용 역할을 연결해야 합니다."
+  }
+}
+
+run "auto_s3" {
+  command = plan
+  variables {
+    report_bucket = "cce-test-private-reports"
+    eks           = merge(var.eks, { mode = "auto" })
+  }
+  assert {
+    condition     = length(aws_efs_access_point.app) == 0 && length(aws_eks_addon.efs) == 0 && length(aws_eks_pod_identity_association.reports) == 1 && output.helm_values.env.CCE_REPORT_STORAGE == "s3"
+    error_message = "Auto Mode의 S3 설정과 Pod Identity를 확인하세요."
+  }
+}
+
+run "ecs_s3" {
+  command = plan
+  variables {
+    report_bucket   = "cce-test-private-reports"
+    runtime         = "ecs"
+    eks             = null
+    ecs_endpoint_sg = "sg-0123456789abcdef1"
+    ecs_secret_arn  = "arn:aws:secretsmanager:ap-northeast-2:123456789012:secret:cce-dev-abc123"
+  }
+  assert {
+    condition     = length(aws_ecs_task_definition.app[0].volume) == 1 && length(aws_efs_file_system.app) == 0 && length(aws_vpc_security_group_egress_rule.storage) == 1 && local.app_env.CCE_DATA_DIR == "/run/cce/data" && jsondecode(aws_iam_role_policy.task[0].policy).Statement[2].Resource == "arn:aws:s3:::cce-test-private-reports/reports/report_*.xml.enc"
+    error_message = "ECS S3 태스크는 임시 런타임 볼륨과 지정된 보고서 경로만 사용해야 합니다."
+  }
+}
+
+run "reject_bucket_path" {
+  command = plan
+  variables { report_bucket = "bucket/*" }
+  expect_failures = [var.report_bucket]
 }

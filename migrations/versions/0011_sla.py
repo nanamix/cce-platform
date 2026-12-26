@@ -1,4 +1,6 @@
-"""Preserve SLA deadlines and completed-month summaries."""
+"""Preserve SLA deadlines and completed-month summaries.
+
+SLA 기한과 마감된 월별 집계를 보존한다."""
 
 import sqlalchemy as sa
 from alembic import op

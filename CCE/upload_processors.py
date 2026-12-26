@@ -1,9 +1,12 @@
-"""Validate a report before creating files or database rows."""
+"""Validate a report before creating files or database rows.
+
+파일이나 DB 행을 만들기 전에 보고서를 검증한다."""
 
 import re
 from ipaddress import ip_address
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from uuid import uuid4
 from xml.etree.ElementTree import ParseError
 
 from defusedxml import ElementTree
@@ -15,9 +18,11 @@ from .inventory import match_asset, normalize_host
 from .models import Checklist, IPAddress, UploadFile, UploadRecord, db
 from .protection import redact
 from .remediation import detect
+from .report_storage import report_store
 from .security import stage_audit
 
 # The collectors differ in the capitalization of element and attribute names.
+# Collector마다 요소와 속성 이름의 대소문자가 다르다.
 FORMATS = {
     "linux": ("Code", "id", "U"),
     "nginx": ("Code", "id", "WM"),
@@ -87,6 +92,7 @@ def parse_report(stream, system):
     addresses = extract_addresses(root, system)
     records = []
     # MariaDB collectors emit both CODE/id and Code/Id depending on version.
+    # MariaDB Collector는 버전에 따라 CODE/id 또는 Code/Id를 출력한다.
     for node in root.iter():
         if system == "db" and node.tag in ("CODE", "Code"):
             item = node.get("id") or node.get("Id", "")
@@ -166,7 +172,9 @@ def persist_report(
     *,
     agent=None,
 ):
-    """Requires the caller to hold the write lock."""
+    """Requires the caller to hold the write lock.
+
+    호출자가 쓰기 잠금을 보유해야 한다."""
     addresses, records, host, profile = parsed
     applied = False
     if checklist_id:
@@ -180,15 +188,21 @@ def persist_report(
         else match_asset(system, addresses, hostname=host)
     )
     encrypted = current_app.extensions["reports"].encrypt(body)
-    path = None
+    store = report_store()
+    path = etag = None
     try:
-        with NamedTemporaryFile(
-            dir=directory, prefix="report_", suffix=".xml.enc", delete=False
-        ) as output:
-            path = Path(output.name)
-            output.write(encrypted)
+        if store:
+            name = f"report_{uuid4().hex}.xml.enc"
+            etag = store.write(name, encrypted)
+        else:
+            with NamedTemporaryFile(
+                dir=directory, prefix="report_", suffix=".xml.enc", delete=False
+            ) as output:
+                path = Path(output.name)
+                output.write(encrypted)
+            name = path.name
         report = UploadFile(
-            filename=path.name,
+            filename=name,
             hostname=host,
             profile=profile,
             checklist_id=checklist_id,
@@ -211,6 +225,8 @@ def persist_report(
         db.session.commit()
     except Exception:
         db.session.rollback()
+        if etag is not None:
+            store.delete(name, etag)
         if path is not None:
             path.unlink(missing_ok=True)
         raise

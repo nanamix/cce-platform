@@ -1,4 +1,6 @@
-"""Preserve the exact checklist version chosen by the operator."""
+"""Preserve the exact checklist version chosen by the operator.
+
+운영자가 선택한 점검 기준의 정확한 버전을 보존한다."""
 
 import sqlalchemy as sa
 from alembic import op

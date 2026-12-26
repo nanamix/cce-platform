@@ -1,4 +1,6 @@
-"""Freeze control mappings per checklist before applying them to new uploads."""
+"""Freeze control mappings per checklist before applying them to new uploads.
+
+새 업로드에 적용하기 전에 점검 기준별 통제 항목 매핑을 고정한다."""
 
 import sqlalchemy as sa
 from alembic import op

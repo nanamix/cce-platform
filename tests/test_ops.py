@@ -49,6 +49,7 @@ def test_ops_channels(app, client):
             db.session.add(
                 Finding(
                     # seed() assigns 1 and 2 explicitly, without advancing PostgreSQL's sequence.
+                    # seed()는 ID 1과 2를 직접 지정하므로 PostgreSQL 시퀀스가 증가하지 않는다.
                     id=n + 3,
                     asset_id=1,
                     checklist_id=1,

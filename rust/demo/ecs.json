@@ -5,5 +5,11 @@
   "cost":{"currency":"USD","estimated":true,"daily_micro":[29000000,30000000,32000000,29000000,30000000,30000000,30000000,30000000,32000000,31000000,33000000,36000000,42000000,41000000]},
   "cpu":{"hours":168,"p95_bp":2210,"peak_bp":5200},
   "memory":{"hours":168,"p95_bp":4370,"peak_bp":6125},
+  "savings_plans":{
+    "commitment":{"used_micro":190000000,"total_micro":200000000},
+    "coverage":{"covered_micro":300000000,"on_demand_micro":100000000},
+    "target_percent":90,
+    "purchase":{"generated":"2026-12-19","hourly_micro":320000,"before_micro":400000000,"after_micro":120000000}
+  },
   "optimizer":{"finding":"Overprovisioned","current_cpu_units":1024,"current_memory_mib":2048,"cpu_units":512,"memory_mib":2048,"monthly_savings_cents":4835,"refreshed":"2026-12-19"}
 }

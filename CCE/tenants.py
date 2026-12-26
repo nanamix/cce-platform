@@ -1,4 +1,6 @@
-"""Isolate organization/department deployments without mutating process settings."""
+"""Isolate organization/department deployments without mutating process settings.
+
+프로세스 설정을 변경하지 않고 조직과 부서별 배포를 격리한다."""
 
 import base64
 import json

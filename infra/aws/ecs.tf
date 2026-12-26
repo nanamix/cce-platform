@@ -87,7 +87,7 @@ resource "aws_vpc_security_group_egress_rule" "layers" {
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
-  description       = "ECR layers through the regional S3 gateway endpoint"
+  description       = "ECR layers and optional reports through the regional S3 gateway endpoint"
 }
 
 output "ecs_task_sg" { value = try(aws_security_group.task[0].id, null) }
@@ -154,12 +154,12 @@ resource "aws_iam_role_policy" "execution" {
 resource "aws_iam_role_policy" "task" {
   count = local.ecs ? 1 : 0
   role  = aws_iam_role.ecs["task"].id
-  policy = jsonencode({
+  policy = local.s3 ? local.reports_policy : jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow", Action = ["elasticfilesystem:ClientMount", "elasticfilesystem:ClientWrite"]
-      Resource  = aws_efs_file_system.app.arn
-      Condition = { StringEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.app.arn } }
+      Resource  = aws_efs_file_system.app[0].arn
+      Condition = { StringEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.app[0].arn } }
     }]
   })
 }
@@ -190,14 +190,17 @@ resource "aws_ecs_task_definition" "app" {
   task_role_arn            = aws_iam_role.ecs["task"].arn
 
   volume { name = "runtime" }
-  volume {
-    name = "reports"
-    efs_volume_configuration {
-      file_system_id     = aws_efs_file_system.app.id
-      transit_encryption = "ENABLED"
-      authorization_config {
-        access_point_id = aws_efs_access_point.app.id
-        iam             = "ENABLED"
+  dynamic "volume" {
+    for_each = local.s3 ? [] : [1]
+    content {
+      name = "reports"
+      efs_volume_configuration {
+        file_system_id     = aws_efs_file_system.app[0].id
+        transit_encryption = "ENABLED"
+        authorization_config {
+          access_point_id = aws_efs_access_point.app[0].id
+          iam             = "ENABLED"
+        }
       }
     }
   }
@@ -208,10 +211,10 @@ resource "aws_ecs_task_definition" "app" {
     linuxParameters        = { capabilities = { drop = ["ALL"] } }
     stopTimeout            = 60
     portMappings           = [{ containerPort = 8443, protocol = "tcp" }]
-    mountPoints = [
-      { sourceVolume = "runtime", containerPath = "/run/cce", readOnly = false },
+    mountPoints = concat([
+      { sourceVolume = "runtime", containerPath = "/run/cce", readOnly = false }], local.s3 ? [] : [
       { sourceVolume = "reports", containerPath = "/var/lib/cce", readOnly = false }
-    ]
+    ])
     environment = [for k, v in local.app_env : { name = k, value = v }]
     secrets     = [for k in local.secret_keys : { name = k, valueFrom = "${var.ecs_secret_arn}:${k}::" }]
     healthCheck = {

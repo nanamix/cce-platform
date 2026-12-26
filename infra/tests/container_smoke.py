@@ -1,4 +1,6 @@
-"""Run via stdin inside an isolated CCE image with tmpfs and no network."""
+"""Run via stdin inside an isolated CCE image with tmpfs and no network.
+
+네트워크가 차단된 격리 이미지에서 tmpfs와 표준 입력을 사용해 실행한다."""
 
 import http.client
 import os
@@ -62,6 +64,16 @@ def configure():
 def main():
     assert os.getuid() == 10001
     configure()
+    if os.environ.get("CCE_REPORT_STORAGE") == "s3":
+        import boto3
+
+        assert boto3.__version__
+        os.environ.update(
+            CCE_REPORT_BUCKET="cce-test-private-reports",
+            CCE_REPORT_BUCKET_OWNER="123456789012",
+            CCE_REPORT_REGION="ap-northeast-2",
+            CCE_DATA_DIR="/run/cce/data",
+        )
     with create_app(bootstrap=True).app_context():
         upgrade_database()
     server = subprocess.Popen(["python", "start_aws.py"])
@@ -79,7 +91,7 @@ def main():
             assert Path(os.environ[name]).stat().st_mode & 0o777 == 0o600
         assert Path(os.environ["CCE_DATA_DIR"]).stat().st_mode & 0o777 == 0o700
         context = ssl.create_default_context(cafile=os.environ["CCE_TLS_CERT"])
-        context.check_hostname = False  # local IP, pinned synthetic certificate
+        context.check_hostname = False  # local IP, pinned synthetic certificate / 로컬 IP 및 고정된 테스트 인증서
         for path, expected in [("/healthz", 200), ("/login", 400)]:
             conn = http.client.HTTPSConnection(
                 "127.0.0.1", 8443, context=context, timeout=5

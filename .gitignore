@@ -33,6 +33,7 @@ __pycache__/
 *.finops.json
 
 # Terraform state, generated deployment values and plans
+# Terraform 상태 파일, 생성된 배포 설정과 실행 계획
 **/.terraform/
 *.tfstate*
 *.tfvars

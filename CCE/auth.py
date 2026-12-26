@@ -30,11 +30,13 @@ def authenticate(username, password):
         return user if check_password_hash(user.passwd, password) else None
     except (ValueError, TypeError, OverflowError):
         # A legacy value is never accepted or silently converted on login.
+        # 로그인 시 이전 형식의 값을 허용하거나 자동 변환하지 않는다.
         return None
 
 
 def session_version(user):
     # Invalidate old sessions on password, enrollment or role changes.
+    # 비밀번호, 인증기 등록 상태 또는 역할이 바뀌면 기존 세션을 무효화한다.
     key = current_app.secret_key
     if isinstance(key, str):
         key = key.encode()

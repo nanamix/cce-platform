@@ -32,6 +32,8 @@ jobs:
           docker run --rm -i --network none --read-only --cap-drop ALL \
             --tmpfs /var/lib/cce:uid=10001,gid=10001,mode=0700 \
             cce-platform:ci python - < infra/tests/container_smoke.py
+          docker run --rm -i --network none --read-only --cap-drop ALL \
+            -e CCE_REPORT_STORAGE=s3 cce-platform:ci python - < infra/tests/container_smoke.py
   infrastructure:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

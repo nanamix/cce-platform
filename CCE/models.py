@@ -83,14 +83,18 @@ class AssetInfo(db.Model):
     __tablename__ = "asset_info"
     __table_args__ = (db.Index("ix_asset_match", "platform", "ip_address"),)
     hostname = db.Column(db.String(253))
-    id = db.Column(db.Integer, primary_key=True, autoincrement=True)  # 순번 (자동)
-    asset_type = db.Column(db.String(20), nullable=False)  # 자산종류 (server/cloud)
-    ip_address = db.Column(db.String(45), nullable=False)  # IP
-    platform = db.Column(db.String(20), nullable=False)  # 플렛폼
-    purpose = db.Column(db.String(100))  # 용도
-    manager_main = db.Column(db.String(50))  # 관리자(정)
-    manager_sub = db.Column(db.String(50))  # 관리자(부)
-    memo = db.Column(LONG_TEXT)  # 메모
+    id = db.Column(
+        db.Integer, primary_key=True, autoincrement=True
+    )  # Sequence number (automatic) / 순번 (자동)
+    asset_type = db.Column(
+        db.String(20), nullable=False
+    )  # Asset type (server or cloud) / 자산종류 (server/cloud)
+    ip_address = db.Column(db.String(45), nullable=False)  # IP address / IP 주소
+    platform = db.Column(db.String(20), nullable=False)  # Platform / 플랫폼
+    purpose = db.Column(db.String(100))  # Purpose / 용도
+    manager_main = db.Column(db.String(50))  # Primary administrator / 관리자(정)
+    manager_sub = db.Column(db.String(50))  # Backup administrator / 관리자(부)
+    memo = db.Column(LONG_TEXT)  # Notes / 메모
 
 
 class LoginAttempt(db.Model):
@@ -260,7 +264,9 @@ class CVE(db.Model):
     published = db.Column(TIMESTAMP, nullable=False)
     modified = db.Column(TIMESTAMP, nullable=False, index=True)
     cvss = db.Column(db.String(8))
-    score = db.Column(db.Integer)  # integer tenths, identical across DB engines
+    score = db.Column(
+        db.Integer
+    )  # integer tenths, identical across DB engines / DB 엔진과 무관하게 소수점 첫째 자리까지의 값을 정수로 저장한다.
     severity = db.Column(db.String(12), nullable=False, index=True)
     kev = db.Column(db.Date)
     priority = column_property(
@@ -297,6 +303,7 @@ class PatchRequest(db.Model):
     requester = db.Column(STRING, db.ForeignKey("user.id"), nullable=False, index=True)
     state = db.Column(db.String(16), nullable=False)
     # NULL releases the unique slot without removing closed requests.
+    # 종료한 요청은 보존하고 NULL로 고유 키를 해제한다.
     active = db.Column(db.Boolean)
     reviewed_revision = db.Column(TIMESTAMP, nullable=False)
     first_approver = db.Column(STRING)

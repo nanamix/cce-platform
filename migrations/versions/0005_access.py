@@ -1,4 +1,6 @@
-"""Opt-in TOTP enrollment and session invalidation for role changes."""
+"""Opt-in TOTP enrollment and session invalidation for role changes.
+
+선택적 TOTP 등록과 역할 변경 시 세션 무효화를 지원한다."""
 
 import sqlalchemy as sa
 from alembic import op

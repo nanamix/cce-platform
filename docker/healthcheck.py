@@ -1,4 +1,6 @@
-"""Verify the local TLS endpoint using the configured certificate and host."""
+"""Verify the local TLS endpoint using the configured certificate and host.
+
+지정한 인증서와 호스트로 로컬 TLS 엔드포인트를 검증한다."""
 
 import os
 import socket

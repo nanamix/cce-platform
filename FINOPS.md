@@ -33,7 +33,7 @@ python -m CCE.ecs_finops | target/release/cce-ops --finops -
 - 기본 경로는 호출 계정을 검증한 후 `ecs:DescribeServices`와 `cloudwatch:GetMetricStatistics`를 사용합니다. 실행·목표 태스크 수는 조회 시점의 값입니다. Spot 전략은 설정 여부를 나타내며 실제 사용 비중은 포함하지 않습니다.
 - `--cost-scope tag`는 지정한 비용 할당 태그의 합계를 조회합니다. [ECS 태그](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-using-tags.html)가 태스크에 전파되었는지, 비용 할당 태그가 활성화되었는지, 다른 서비스가 같은 값을 공유하는지 확인합니다. 이 저장소의 Terraform은 신규 태스크에 `CCEWorkload` 키와 환경 이름을 전파합니다. 기존 환경의 키와 값은 직접 지정합니다.
 - `--cost-scope regional`은 지정 계정과 리전의 전체 ECS 비용을 조회합니다. 서비스별 보고서를 합산하면 동일 비용이 중복됩니다. ECS on EC2의 공유 호스트 비용 배분에는 별도의 CUR 분할 비용 할당 데이터가 필요합니다.
-- 두 비용 옵션은 `ce:GetCostAndUsage`로 [일별 AmortizedCost](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetCostAndUsage.html)를 조회합니다. [Cost Explorer API 요금](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/)이 발생합니다. 호출당 최대 10페이지까지 처리합니다. 기본값 `usage-only`에서는 Cost Explorer를 호출하지 않습니다.
+- 두 비용 옵션은 `ce:GetCostAndUsage`로 [일별 AmortizedCost](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetCostAndUsage.html)를 조회합니다. [Cost Explorer API 요금](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/)이 발생합니다. 호출당 최대 10페이지까지 처리합니다. 기본값 `usage-only`에서 `--savings-plans`를 생략하면 Cost Explorer를 호출하지 않습니다.
 - Fargate의 `--optimizer`는 [Compute Optimizer 권고](https://docs.aws.amazon.com/compute-optimizer/latest/APIReference/API_GetECSServiceRecommendations.html)를 조회합니다. `compute-optimizer:GetECSServiceRecommendations` 권한과 기존 활성화가 필요합니다. 현재 태스크 정의와 일치하는 첫 번째 권고의 CPU·메모리 및 제공되는 경우 할인 반영 월 예상 절감액을 표시합니다. 절감 실적은 변경 후 비용으로 검증합니다.
 
 ```sh
@@ -42,6 +42,27 @@ set -o pipefail
 python -m CCE.ecs_finops --cost-scope tag --optimizer | \
   target/release/cce-ops --finops --format html -o ecs.ops.html -
 ```
+
+### Savings Plans
+
+앞에서 설정한 ECS 환경 변수를 사용합니다. `--savings-plans`는 유료 Cost Explorer API를 호출합니다. 추가로 필요한 읽기 권한은 `ce:GetSavingsPlansUtilization`, `ce:GetSavingsPlansCoverage`, `ce:GetSavingsPlansPurchaseRecommendation`입니다. `--target-coverage`에는 목표 충당률을 1~100 사이 정수로 입력합니다.
+
+```sh
+set -o pipefail
+python -m CCE.ecs_finops --savings-plans --target-coverage 90 | \
+  target/release/cce-ops --finops -
+```
+
+**연결 계정 전체**를 조회합니다. 리전·서비스·비용 할당 태그별 ECS 비용과 범위가 다릅니다. 동일한 계정의 여러 서비스 보고서에서 이 수치를 합산하지 마세요.
+
+| 표시 항목 | 계산과 해석 |
+|---|---|
+| [약정 이용률](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetSavingsPlansUtilization.html) | 최근 7일 사용 약정액 ÷ 총약정액 × 100 |
+| [비용 충당률](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetSavingsPlansCoverage.html) | 최근 7일의 충당 비용 ÷ (충당 비용 + 미충당 온디맨드 비용) × 100. 일별 금액을 먼저 합산합니다. |
+| 목표 충당 시나리오 | 목표와 현재 충당률 차이의 양수 부분을 %p로 표시합니다. 이를 미충당률로 나눠 현재 미충당 비용 중 필요한 전환 비율을 계산합니다. |
+| [추가 구매 검토 비율](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_SavingsPlansPurchaseRecommendationDetail.html) | (기존 약정 기준 예상 온디맨드 비용 − 권고 적용 후 예상 온디맨드 비용) ÷ 기존 약정 기준 예상 온디맨드 비용 × 100. AWS 응답으로 계산한 지표입니다. 전체 비용 절감률과 구분합니다. |
+
+예를 들어 현재 충당률이 75%이고 목표가 90%라면 차이는 15%p입니다. 현재 미충당분 25% 중 60%를 전환하는 시나리오입니다. 실제 시간당 약정액은 [Compute Savings Plans 권고](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetSavingsPlansPurchaseRecommendation.html)에서 별도로 가져옵니다. 조건은 1년, 선결제 없음, 30일 분석입니다. 권고 생성일과 시간별 수요, 예정된 용량 변경을 함께 검토합니다. 권고가 비어 있거나 분모가 0이면 해당 비율을 `산정 불가`로 표시합니다. 일별 충당 데이터가 불완전하면 충당률과 목표 계산을 보류합니다. 구매는 실행하지 않습니다.
 
 ## Google Cloud Run 및 GKE
 

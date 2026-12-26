@@ -2,7 +2,7 @@ FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae78
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 CCE_DATA_DIR=/var/lib/cce
 WORKDIR /opt/cce
-COPY requirements.txt requirements-prod.txt ./
+COPY requirements.txt requirements-prod.txt requirements-aws.txt ./
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-prod.txt \
     && python -m pip check \
     && groupadd --gid 10001 cce \

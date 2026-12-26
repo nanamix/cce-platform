@@ -1,4 +1,6 @@
-"""One database per environment prefix. No credential-bearing connection strings."""
+"""One database per environment prefix. No credential-bearing connection strings.
+
+환경별 접두사마다 별도 DB를 사용하며 연결 문자열에 자격증명을 넣지 않는다."""
 
 import os
 import re
@@ -14,7 +16,9 @@ WRITER = re.compile(
 
 
 class DatabaseConfigError(ValueError):
-    """Safe operator-facing message without connection details."""
+    """Safe operator-facing message without connection details.
+
+    연결 세부 정보를 제외한 운영자용 메시지."""
 
 
 def aurora_configured(prefix):
@@ -111,6 +115,7 @@ def guard_writer(engine, prefix="CCE_"):
     @event.listens_for(engine, "checkout")
     def check_writer(connection, record, proxy):
         # A connection from before a failover can still respond to SELECT 1.
+        # 장애 전환 이전의 연결도 SELECT 1에 응답할 수 있다.
         try:
             with connection.cursor() as cursor:
                 cursor.execute(

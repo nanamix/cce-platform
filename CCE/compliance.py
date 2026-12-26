@@ -1,4 +1,6 @@
-"""User-defined crosswalks. A mapped result is not a compliance certification."""
+"""User-defined crosswalks. A mapped result is not a compliance certification.
+
+사용자가 정의한 통제 항목 매핑이며 결과 자체가 준수 인증을 의미하지 않는다."""
 
 import re
 from collections import defaultdict

@@ -1,4 +1,6 @@
-"""Asset-specific change approvals and channel-specific critical CVE deliveries."""
+"""Asset-specific change approvals and channel-specific critical CVE deliveries.
+
+자산별 변경 승인과 채널별 긴급 CVE 전송을 관리한다."""
 
 import sqlalchemy as sa
 from alembic import op

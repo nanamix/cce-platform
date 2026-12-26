@@ -31,7 +31,7 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 
 ### 보안 운영과 AWS 배포
 
-내부 ALB[^alb]에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. RDS PostgreSQL[^rds]은 점검·조치 이력을 저장하고 EFS[^efs]는 암호화된 보고서를 보관합니다. Rust 앱은 내보낸 지표 파일을 읽습니다.
+내부 ALB[^alb]에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. RDS PostgreSQL[^rds]은 점검·조치 이력을 저장하고 암호화된 XML 보고서는 기본적으로 EFS[^efs]에 보관합니다. [S3 저장소 설정](infra/README.md#보고서-저장소)을 선택하면 `report_bucket`으로 지정한 S3[^s3] 버킷에 HTTPS로 직접 저장합니다. Rust 앱은 내보낸 지표 파일을 읽습니다.
 
 ![CCE의 AWS 사설망 웹 서비스와 운영 지표 처리 경로](docs/architecture/platform.png)
 
@@ -53,10 +53,14 @@ AWS와 GCP의 Collector가 각 환경의 권한으로 사용률과 선택한 청
 
 [FinOps 분석](FINOPS.md)[^finops]은 Amazon ECS, Cloud Run, GKE[^gke]의 주간 비용 변동과 CPU·메모리 사용률의 P95[^p95]를 평가합니다. Collector가 생성한 집계 파일만 Rust 앱에 전달합니다.
 
+ECS 분석에서 `--savings-plans`를 지정하면 연결 계정 전체의 [Savings Plans 지표](FINOPS.md#savings-plans)[^sp]를 함께 확인할 수 있습니다. 약정 이용률, 비용 충당률, AWS 권고에 따른 추가 구매 검토 비율을 표시합니다. `--target-coverage 90`을 추가하면 충당률 90%를 달성하려면 현재 미충당 비용 중 얼마를 전환해야 하는지 계산합니다.
+
 ```sh
+# Start with synthetic data without a server or credentials
 # 서버와 자격증명 없이 합성 데이터로 시작
 cargo run --locked -- --demo
 cargo run --locked -- --finops --demo
+# Build the Finder app and sample HTML on macOS
 # macOS에서는 Finder용 앱과 HTML 예시를 함께 생성
 sh scripts/build_macos_app.sh
 ```
@@ -178,6 +182,7 @@ ISMS-P 또는 ISO 27001 연결을 확정한 뒤 등록한 보고서는 관리자
 python -m pip install -r requirements-dev.txt -r requirements-prod.txt
 python -m pip check
 python -m pytest -q -W error
+# Test isolated PostgreSQL 17, MySQL 8.4 and MariaDB 11.8 containers
 # Docker로 격리된 PostgreSQL 17, MySQL 8.4, MariaDB 11.8 검증
 python -m pytest -q -W error --postgres
 python -m pytest -q -W error --mysql
@@ -187,7 +192,7 @@ ruff format --check .
 node --check static/js/main.js
 python scripts/check_git_data.py
 python scripts/check_git_data.py --history
-# Rust 앱과 Flask 연동 검사
+# Verify the Rust and Flask integration / Rust 앱과 Flask 연동 검사
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
@@ -214,6 +219,8 @@ TEST_CCE_OPS=1 python -m pytest -q -W error tests/test_ops.py
 [^sla]: **Service Level Agreement**는 서비스 수준 협약입니다. CCE에서는 [위험도별 조치 기한](MONTHLY.md)을 계산하는 기준입니다. 담당자가 지정한 예정일과 따로 추적합니다.
 [^alb]: **Application Load Balancer**는 승인된 네트워크에서 들어오는 웹 요청을 애플리케이션으로 전달합니다.
 [^rds]: **Amazon Relational Database Service**는 관리형 관계형 데이터베이스 서비스입니다. AWS 배포 구성에서는 PostgreSQL을 사용합니다.
+[^s3]: **Amazon Simple Storage Service**는 객체 단위로 데이터를 저장합니다. CCE는 전용 비공개 버킷에서 보고서 암호문을 관리합니다.
+[^sp]: **Savings Plans**는 일정 기간 시간당 사용 금액을 약정하는 AWS 할인 제도입니다. 이용률은 약정 중 사용한 비율이고 충당률은 적용 대상 비용 중 약정으로 충당한 비율입니다.
 [^efs]: **Amazon Elastic File System**은 여러 태스크나 Pod에서 같은 보고서 파일을 읽을 수 있도록 연결하는 공유 파일 시스템입니다.
 [^scope]: **비용 귀속 범위**는 집계에 포함한 청구 항목의 범위입니다. 여러 서비스가 하나의 태그를 공유하면 해당 태그의 합계에는 다른 서비스의 비용도 포함됩니다.
 [^finops]: **FinOps**는 운영·개발·재무 담당자가 사용량과 비용을 함께 살펴 리소스 변경을 결정하는 방식입니다. CCE Ops는 주간 비용과 사용률을 함께 표시합니다.
