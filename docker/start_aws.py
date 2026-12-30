@@ -6,12 +6,15 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+RUNTIME_DIR = Path("/run/cce")
+
 
 def prepare():
-    for name in ("CCE_TLS_CERT", "CCE_TLS_KEY", "CCE_PG_CA"):
+    ca = "CCE_AURORA_CA" if os.environ.get("CCE_AURORA_ENGINE") else "CCE_PG_CA"
+    for name in ("CCE_TLS_CERT", "CCE_TLS_KEY", ca):
         path = Path(os.environ[name])
         pem = os.environ.pop(name + "_PEM")
-        if not pem.strip() or path.parent != Path("/run/cce"):
+        if not pem.strip() or path.parent != RUNTIME_DIR:
             raise RuntimeError(f"{name} 런타임 파일 설정을 확인하세요.")
         with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
             tmp.write(pem.encode())

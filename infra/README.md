@@ -8,15 +8,35 @@
 |---|---|---|
 | EKS 관리형 노드 그룹 | `runtime = "eks"`, `eks.mode` 생략 또는 `"managed"` | AL2023 x86_64 온디맨드 2대, 상한 4대. AMI 업데이트, AWS Load Balancer Controller와 필요 시 노드 자동 확장 도구를 관리한다. |
 | EKS Auto Mode | 같은 EKS 설정에 `mode = "auto"` 추가 | AWS가 기본 노드 풀과 ALB 컨트롤러를 운영한다. 팀은 Pod 요청량, 중단 허용 범위와 비용을 관리한다. |
-| ECS Fargate | `runtime = "ecs"`, `eks` 블록 제거 | 전용 태스크·실행 역할과 내부 ALB를 생성한다. 초기 태스크 수는 0이며 DB 준비 후 `ecs_start = true`로 시작한다. |
+| ECS Fargate | `runtime = "ecs"`, `eks` 블록 제거 | 전용 태스크·실행 역할을 생성한다. 클러스터·내부 ALB·DB는 [기존 자원](#ecs-기존-자원-재사용)을 선택할 수 있다. 초기 태스크 수는 0이며 DB 준비 후 `ecs_start = true`로 시작한다. |
 
-[관리형 노드 그룹](https://docs.aws.amazon.com/eks/latest/userguide/managed-node-groups.html)의 최대 노드 수 설정만으로 부하에 따라 노드가 늘어나지는 않는다. [Auto Mode 요금](https://aws.amazon.com/eks/pricing/)은 EC2 비용에 추가된다. EKS 제어 영역, Fargate 실행 시간, ALB, Multi-AZ RDS, EFS 또는 S3, 백업, 로그, KMS, VPC 엔드포인트 및 전송 비용도 검토한다. ECS 태스크가 0이어도 RDS와 ALB 등은 과금된다.
+[관리형 노드 그룹](https://docs.aws.amazon.com/eks/latest/userguide/managed-node-groups.html)의 최대 노드 수 설정만으로 부하에 따라 노드가 늘어나지는 않는다. [Auto Mode 요금](https://aws.amazon.com/eks/pricing/)은 EC2 비용에 추가된다. EKS 제어 영역, Fargate 실행 시간, ALB, Multi-AZ RDS, EFS 또는 S3, 백업, 로그, KMS, VPC 엔드포인트 및 전송 비용도 검토한다. 태스크가 0개여도 새로 만든 RDS와 ALB는 과금된다. 공유 환경은 ALB 처리량, Aurora 부하·스토리지·백업과 전송량 증가분을 확인한다.
 
-**환경별로 별도 이름과 state를 쓴다.** 기존 클러스터 편입이나 데이터 복사는 포함하지 않는다. 동일 state에서 런타임 또는 EKS 모드를 바꾸면 `terraform_data.guard` 교체가 차단된다. 전환 시 별도 환경을 검증하고 DB와 보고서를 같은 시점에 이관한 뒤 DNS를 전환한다. 두 환경의 동시 쓰기를 막는다.
+**환경별로 별도 이름과 state를 쓴다.** 공유 자원의 소유권 이전과 데이터 복사는 자동화하지 않는다. 동일 state에서 런타임 또는 EKS 모드를 바꾸면 `terraform_data.guard` 교체가 차단된다. 전환 시 별도 환경을 검증하고 DB와 보고서를 같은 시점에 이관한 뒤 DNS를 전환한다. 두 환경의 동시 쓰기를 막는다.
+
+## ECS 기존 자원 재사용
+
+[ECS 설정 예시](aws/ecs-reuse.tfvars.example)를 저장소 밖에 복사하고 가상 값을 교체한다. 세 입력은 독립적으로 선택할 수 있다. 생략한 자원은 CCE 전용으로 생성한다. EKS에는 이 입력을 지정할 수 없다.
+
+| 구성 | 입력 | 새로 생성하는 주요 자원 |
+|---|---|---|
+| A안 · 기존 Aurora 활용 | 예시의 `existing_ecs_cluster_name`, `existing_alb`, `existing_aurora` 모두 유지 | ECS 서비스·태스크 정의, 태스크 SG, IAM 역할, 로그 그룹, 대상 그룹과 리스너 규칙 |
+| B안 · DB 격리 | 예시에서 `existing_aurora` 블록만 삭제 | A안의 공통 자원과 전용 Multi-AZ RDS PostgreSQL |
+| 전용 환경 · 기본값 | 세 입력을 모두 생략하고 `certificate_arn` 지정 | 전용 ECS 클러스터, 내부 ALB·리스너와 Multi-AZ RDS PostgreSQL 등 |
+
+세 구성 모두 기본 보고서 저장소는 새 EFS다. 기존 전용 S3 버킷을 사용하려면 `report_bucket`을 지정한다.
+
+1. **클러스터** — 동일 계정·리전의 ACTIVE 클러스터 이름과 기존 서비스와 겹치지 않는 `name`을 지정한다. 사설 서브넷에서 Fargate를 실행할 수 있어야 한다.
+2. **내부 ALB** — 같은 VPC의 HTTPS 443 리스너에 `host`를 포함한 인증서가 연결되어 있는지 확인하고 `certificate_arn`을 생략한다. 기존 규칙과 겹치지 않는 호스트와 빈 `priority`를 선택한다. 새 규칙은 호스트와 ALB가 본 출발지 IP(`client_cidr`)가 모두 일치할 때만 CCE로 전달한다. 프록시 경유 시 실제 출발지와 선순위 규칙을 확인한다. 나머지 요청에는 기존 규칙과 기본 동작이 적용된다.
+3. **기존 Aurora** — 같은 VPC의 암호화된 Aurora PostgreSQL 또는 MySQL에 CCE 전용 DB와 마스터가 아닌 전용 사용자를 준비한다. MySQL은 `utf8mb4_0900_bin`을 사용한다. Terraform은 Writer 주소와 포트를 조회해 `db_host`, `db_port`로 출력한다. `maintenance_sg`는 생략한다. DB 소유자가 초기화 권한, 백업, 복구와 용량을 관리한다.
+4. **보안 그룹** — 기존 SG 규칙은 소유자가 관리한다. ALB SG에서 `ecs_task_sg`로 TCP 8443 송신, Aurora SG에서 `ecs_task_sg`로부터 TCP `db_port` 수신을 허용한다. 엔드포인트 SG의 TCP 443 수신도 확인한다. 각 입력에는 해당 자원에만 연결된 전용 SG를 사용한다.
+5. **트래픽 전환** — `ecs_start = false`에서도 공유 리스너에 규칙이 추가된다. 대상이 비어 있으면 503이 발생할 수 있다. 새 호스트를 사용하고 초기화 후 태스크와 대상 그룹이 정상일 때 DNS를 연결한다.
+
+공유 클러스터·ALB·Aurora를 CCE state로 import하지 않는다. 기존 전용 환경은 `moved` 블록으로 DB와 서브넷 그룹 주소를 `app[0]`으로 옮긴다. 업그레이드 계획에서 삭제·교체가 없는지 확인한다. 공유 대상이나 DB를 바꿀 때는 별도 state와 고유한 이름으로 환경을 준비하고 데이터 이관과 복구를 검증한다.
 
 ## 보고서 저장소
 
-ECS Fargate, EKS 관리형 노드 그룹, Auto Mode에서 동일하게 선택한다. RDS PostgreSQL에는 점검 결과와 파일 이름을 저장한다.
+ECS Fargate, EKS 관리형 노드 그룹, Auto Mode에서 동일하게 선택한다. 선택한 DB에 점검 결과와 파일 이름을 저장한다.
 
 | 선택 | Terraform 입력 | 실행 방식 |
 |---|---|---|
@@ -50,11 +70,11 @@ docker run --rm -i --network none --read-only --cap-drop ALL \
   cce-platform:check python - < infra/tests/container_smoke.py
 ```
 
-[Terraform 테스트](aws/tests/runtime.tftest.hcl)는 mock provider와 plan만 쓴다. [Helm 검사](tests/check_chart.py)는 그 plan의 EFS·S3와 관리형·Auto Mode를 조합한 네 가지 `helm_values` 출력을 직접 사용한다. [컨테이너 검사](tests/container_smoke.py)는 임시 SQLite와 합성 인증서로 Gunicorn, 파일 권한, TLS와 Host 제한을 확인한다. 실제 IAM, 네트워크, CSI 마운트, ALB 프로비저닝, RDS 장애 전환은 테스트 계정에서 검증해야 한다.
+[런타임 테스트](aws/tests/runtime.tftest.hcl)와 [공유 자원 테스트](aws/tests/reuse.tftest.hcl)는 mock provider와 plan만 쓴다. [Helm 검사](tests/check_chart.py)는 그 plan의 EFS·S3와 관리형·Auto Mode를 조합한 네 가지 `helm_values` 출력을 직접 사용한다. [컨테이너 검사](tests/container_smoke.py)는 임시 SQLite와 합성 인증서로 Gunicorn, 파일 권한, TLS와 Host 제한을 확인한다. 실제 IAM, 네트워크, CSI 마운트, ALB 프로비저닝, RDS 장애 전환은 테스트 계정에서 검증해야 한다.
 
 ## 승인 전 준비
 
-1. [예제](aws/eks.tfvars.example)의 가상 값을 환경에 맞게 바꾼다. 운영용 state는 접근 제어, 암호화, 버전 관리와 잠금이 설정된 전용 원격 backend를 별도로 구성한다. 저장소에는 backend와 계정 접속 정보가 없다. state, plan, 실제 tfvars와 렌더링 결과를 Git이나 로그에 남기지 않는다.
+1. [EKS 예제](aws/eks.tfvars.example) 또는 [ECS 예제](aws/ecs-reuse.tfvars.example)의 가상 값을 환경에 맞게 바꾼다. 운영용 state는 접근 제어, 암호화, 버전 관리와 잠금이 설정된 전용 원격 backend를 별도로 구성한다. 저장소에는 backend와 계정 접속 정보가 없다. state, plan, 실제 tfvars와 렌더링 결과를 Git이나 로그에 남기지 않는다.
 2. VPC DNS와 서로 다른 AZ의 사설 서브넷을 준비한다. AZ당 하나를 선택한다. Terraform은 VPC, AZ와 공인 IP 자동 할당 여부를 검사한다. 라우팅 테이블, NACL, 여유 IP와 프라이빗 DNS는 별도로 확인한다. `client_cidr`는 VPN 등 승인된 최소 IPv4 대역으로 제한한다.
 3. 같은 계정·리전의 ECR에 linux/amd64 이미지가 포함된 digest와 `host`에 맞는 ACM 인증서를 준비한다. ALB와 별도로 Gunicorn도 해당 DNS 이름의 인증서와 개인 키를 사용한다. 사설 DNS 레코드 생성과 인증서 발급은 외부에서 관리한다.
 4. 비밀 값은 Terraform과 Helm에 넣지 않는다. 비밀을 사용하는 관리 명령에는 저장소 외부의 `op://` 참조와 `op run --env-file`을 쓴다. 두 복제본에 같은 독립 키를 공급하고 [키 관리 및 MFA 절차](../SECURITY.md)를 따른다.
@@ -83,14 +103,15 @@ ecs_start       = false
 
 ## 초기화와 서비스 확인
 
-1. 비용과 변경 계획 승인 후 인프라를 준비한다. RDS PostgreSQL 17은 관리 계정 `cce_owner`의 암호를 자체 관리한다. 초기화가 필요할 때만 `maintenance_sg`에 전용 관리 호스트 SG를 지정한다. 사설망에서 `db_host`에 연결해 `cce` DB에 전용 로그인 역할 `cce`를 만들고 해당 스키마의 사용 및 마이그레이션 권한을 부여한다. 웹 서비스에 관리 계정을 사용하지 않는다.
-2. [외부 DB 설정](../DEPLOYMENT.md#외부-postgresql)대로 같은 앱 버전과 키, 전용 DB 계정, `verify-full`, 리전 RDS CA 파일을 관리 호스트에서 설정한다. `python init_db.py`로 한 번만 초기화하고 `python -m flask --app app:create_app enroll-mfa admin`으로 MFA를 등록한다. 작업 후 임시 SG 허용을 해제한다.
-3. ECS의 JSON 객체 또는 EKS 전용 네임스페이스의 기존 `cce-runtime` Secret에 아래 8개 키를 주입한다. EKS Secret 동기화와 회전은 외부에서 관리한다. PEM 값은 실제 개행을 포함해야 한다. 런타임은 PEM을 `/run/cce`에 권한 0600으로 만들고 EFS의 `/var/lib/cce/data`는 0700으로 사용한다.
+1. 비용과 변경 계획 승인 후 인프라를 준비한다. 기존 Aurora를 사용하면 [Aurora 연결 점검](../AURORA.md)에 따라 관리 호스트에서 `aurora-check`로 Writer와 TLS를 검증한다. 전용 RDS PostgreSQL 17은 관리 계정 `cce_owner`의 암호를 자체 관리한다. 전용 RDS 초기화가 필요할 때만 `maintenance_sg`에 전용 관리 호스트 SG를 지정한다. 사설망에서 `db_host`에 연결해 `cce` DB에 전용 로그인 역할 `cce`를 만들고 해당 스키마의 사용 및 마이그레이션 권한을 부여한다. 웹 서비스에 관리 계정을 사용하지 않는다.
+2. [PostgreSQL](../DEPLOYMENT.md#외부-postgresql) 또는 [Aurora](../AURORA.md) 설정에 따라 같은 앱 버전과 키, 전용 DB 계정, `verify-full`, 리전 RDS CA 파일을 관리 호스트에서 설정한다. `python init_db.py`로 한 번만 초기화하고 `python -m flask --app app:create_app enroll-mfa admin`으로 MFA를 등록한다. 작업 후 임시 SG 허용을 해제한다.
+3. ECS의 JSON 객체 또는 EKS 전용 네임스페이스의 기존 `cce-runtime` Secret에 아래 공통 키 6개와 해당 DB의 키 2개만 주입한다. EKS Secret 동기화와 회전은 외부에서 관리한다. PEM 값은 실제 개행을 포함해야 한다. 런타임은 PEM을 `/run/cce`에 권한 0600으로 만들고 EFS의 `/var/lib/cce/data`는 0700으로 사용한다.
 
    | 용도 | 필수 키 |
    |---|---|
    | 세션, 보고서, MFA, 감사 | `CCE_SECRET_KEY`, `CCE_REPORT_KEY`, `CCE_MFA_KEY`, `CCE_AUDIT_KEY` |
-   | DB | `CCE_PG_PASSWORD`, `CCE_PG_CA_PEM` |
+   | 전용 RDS | `CCE_PG_PASSWORD`, `CCE_PG_CA_PEM` |
+   | 기존 Aurora | `CCE_AURORA_PASSWORD`, `CCE_AURORA_CA_PEM` |
    | 웹 TLS | `CCE_TLS_CERT_PEM`, `CCE_TLS_KEY_PEM` |
 
 4. ECS는 `ecs_start = true` 변경 계획을 검토한다. EKS는 전용 네임스페이스와 Secret을 준비한 뒤 아래 명령으로 배포 입력을 검토한다. 배포 시에도 같은 릴리스 이름과 네임스페이스를 사용한다.

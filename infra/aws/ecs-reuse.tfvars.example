@@ -1,0 +1,36 @@
+# Replace all sample values outside the repository. Never put secret values in this file.
+# 저장소 밖에서 예시 값을 교체한다. 비밀 값은 이 파일에 넣지 않는다.
+runtime         = "ecs"
+name            = "cce-dev"
+region          = "ap-northeast-2"
+account_id      = "123456789012"
+vpc_id          = "vpc-0123456789abcdef0"
+private_subnets = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1"]
+client_cidr     = "10.42.1.0/24"
+host            = "cce.example.org"
+image           = "123456789012.dkr.ecr.ap-northeast-2.amazonaws.com/cce@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+ecs_endpoint_sg = "sg-0123456789abcdef1"
+ecs_secret_arn  = "arn:aws:secretsmanager:ap-northeast-2:123456789012:secret:cce-dev-abc123"
+ecs_start       = false
+
+# Use an unused host and priority on an internal HTTPS listener.
+# 내부 HTTPS 리스너에 새 호스트와 사용하지 않는 우선순위를 지정한다.
+existing_ecs_cluster_name = "shared"
+existing_alb = {
+  listener_arn      = "arn:aws:elasticloadbalancing:ap-northeast-2:123456789012:listener/app/shared/1234567890abcdef/1234567890abcdef"
+  security_group_id = "sg-0123456789abcdef2"
+  priority          = 310
+}
+
+# A uses a pre-provisioned Aurora database. Omit this block for B (dedicated Multi-AZ PostgreSQL).
+# A안은 미리 준비한 Aurora DB를 사용한다. B안은 이 블록을 생략해 전용 Multi-AZ PostgreSQL을 생성한다.
+existing_aurora = {
+  cluster_identifier = "shared-db"
+  security_group_id  = "sg-0123456789abcdef3"
+  database           = "cce_dev"
+  username           = "cce_app"
+}
+
+# Omit for EFS or specify an existing private, versioned S3 bucket.
+# 기본값은 EFS다. S3를 선택하면 버전 관리가 활성화된 기존 비공개 버킷을 지정한다.
+# report_bucket = "example-cce-private-reports"

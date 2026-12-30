@@ -5,7 +5,7 @@ variable "maintenance_sg" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "maintenance" {
-  count                        = var.maintenance_sg == null ? 0 : 1
+  count                        = var.maintenance_sg == null || local.shared_db ? 0 : 1
   security_group_id            = aws_security_group.storage["db"].id
   referenced_security_group_id = var.maintenance_sg
   description                  = "Temporary database bootstrap"
@@ -15,12 +15,15 @@ resource "aws_vpc_security_group_ingress_rule" "maintenance" {
 }
 
 locals {
-  storage_ports = merge({ db = 5432 }, local.s3 ? {} : { reports = 2049 })
-  compute_sg    = local.ecs ? aws_security_group.task[0].id : try(aws_eks_cluster.app["main"].vpc_config[0].cluster_security_group_id, null)
+  db_host             = local.shared_db ? data.aws_rds_cluster.existing[0].endpoint : aws_db_instance.app[0].address
+  db_port             = local.shared_db ? data.aws_rds_cluster.existing[0].port : 5432
+  owned_storage_ports = { for name, port in local.storage_ports : name => port if name != "db" || !local.shared_db }
+  storage_ports       = merge({ db = local.db_port }, local.s3 ? {} : { reports = 2049 })
+  compute_sg          = local.ecs ? aws_security_group.task[0].id : try(aws_eks_cluster.app["main"].vpc_config[0].cluster_security_group_id, null)
 }
 
 resource "aws_security_group" "storage" {
-  for_each    = local.storage_ports
+  for_each    = local.owned_storage_ports
   name_prefix = "${var.name}-${each.key}-"
   description = "CCE ${each.key} private storage"
   vpc_id      = var.vpc_id
@@ -28,7 +31,7 @@ resource "aws_security_group" "storage" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "storage" {
-  for_each                     = local.storage_ports
+  for_each                     = local.owned_storage_ports
   security_group_id            = aws_security_group.storage[each.key].id
   referenced_security_group_id = local.compute_sg
   description                  = "Selected CCE compute only"
@@ -37,12 +40,25 @@ resource "aws_vpc_security_group_ingress_rule" "storage" {
   to_port                      = each.value
 }
 
+# Preserve existing dedicated DB addresses when enabling conditional creation.
+# 전용 DB의 조건부 생성 전환 시 기존 state를 보존한다.
+moved {
+  from = aws_db_subnet_group.app
+  to   = aws_db_subnet_group.app[0]
+}
+moved {
+  from = aws_db_instance.app
+  to   = aws_db_instance.app[0]
+}
+
 resource "aws_db_subnet_group" "app" {
+  count      = local.shared_db ? 0 : 1
   name       = var.name
   subnet_ids = var.private_subnets
 }
 
 resource "aws_db_instance" "app" {
+  count                           = local.shared_db ? 0 : 1
   identifier                      = var.name
   engine                          = "postgres"
   engine_version                  = "17"
@@ -53,7 +69,7 @@ resource "aws_db_instance" "app" {
   db_name                         = "cce"
   username                        = "cce_owner"
   manage_master_user_password     = true
-  db_subnet_group_name            = aws_db_subnet_group.app.name
+  db_subnet_group_name            = aws_db_subnet_group.app[0].name
   vpc_security_group_ids          = [aws_security_group.storage["db"].id]
   publicly_accessible             = false
   multi_az                        = true
@@ -133,26 +149,42 @@ resource "aws_efs_file_system_policy" "app" {
 }
 
 locals {
-  app_env = merge({
-    CCE_HOST        = var.host
-    CCE_PG_HOST     = aws_db_instance.app.address
+  db_env = local.shared_db ? tomap({
+    CCE_AURORA_ENGINE   = data.aws_rds_cluster.existing[0].engine
+    CCE_AURORA_HOST     = local.db_host
+    CCE_AURORA_PORT     = tostring(local.db_port)
+    CCE_AURORA_DATABASE = var.existing_aurora.database
+    CCE_AURORA_USER     = var.existing_aurora.username
+    CCE_AURORA_SSLMODE  = "verify-full"
+    CCE_AURORA_CA       = "/run/cce/aurora-ca.pem"
+    }) : tomap({
+    CCE_PG_HOST     = local.db_host
     CCE_PG_DATABASE = "cce"
     CCE_PG_USER     = "cce"
     CCE_PG_SSLMODE  = "verify-full"
     CCE_PG_CA       = "/run/cce/pg-ca.pem"
-    CCE_TLS_CERT    = "/run/cce/tls.crt"
-    CCE_TLS_KEY     = "/run/cce/tls.key"
-    CCE_DATA_DIR    = local.s3 ? "/run/cce/data" : "/var/lib/cce/data"
-    CCE_ALB_HEALTH  = "1"
-    TMPDIR          = "/run/cce"
+  })
+  app_env = merge(local.db_env, {
+    CCE_HOST       = var.host
+    CCE_TLS_CERT   = "/run/cce/tls.crt"
+    CCE_TLS_KEY    = "/run/cce/tls.key"
+    CCE_DATA_DIR   = local.s3 ? "/run/cce/data" : "/var/lib/cce/data"
+    CCE_ALB_HEALTH = "1"
+    TMPDIR         = "/run/cce"
     }, local.s3 ? {
     CCE_REPORT_STORAGE      = "s3"
     CCE_REPORT_BUCKET       = var.report_bucket
     CCE_REPORT_REGION       = var.region
     CCE_REPORT_BUCKET_OWNER = var.account_id
   } : {})
-  secret_keys = ["CCE_SECRET_KEY", "CCE_REPORT_KEY", "CCE_MFA_KEY", "CCE_AUDIT_KEY", "CCE_PG_PASSWORD", "CCE_PG_CA_PEM", "CCE_TLS_CERT_PEM", "CCE_TLS_KEY_PEM"]
+  secret_keys = concat(
+    ["CCE_SECRET_KEY", "CCE_REPORT_KEY", "CCE_MFA_KEY", "CCE_AUDIT_KEY"],
+    local.shared_db ? ["CCE_AURORA_PASSWORD", "CCE_AURORA_CA_PEM"] : ["CCE_PG_PASSWORD", "CCE_PG_CA_PEM"],
+    ["CCE_TLS_CERT_PEM", "CCE_TLS_KEY_PEM"]
+  )
 }
 
-output "db_host" { value = aws_db_instance.app.address }
+output "db_host" { value = local.db_host }
 output "reports_access_point" { value = local.s3 ? null : aws_efs_access_point.app[0].id }
+
+output "db_port" { value = local.db_port }

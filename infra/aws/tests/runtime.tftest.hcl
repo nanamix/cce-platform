@@ -35,7 +35,7 @@ run "managed_default" {
     error_message = "기본값으로 관리형 노드 그룹만 생성해야 합니다."
   }
   assert {
-    condition     = !aws_eks_cluster.app["main"].vpc_config[0].endpoint_public_access && !aws_db_instance.app.publicly_accessible && aws_db_instance.app.multi_az && aws_efs_file_system.app[0].encrypted && length(aws_vpc_security_group_ingress_rule.maintenance) == 0
+    condition     = !aws_eks_cluster.app["main"].vpc_config[0].endpoint_public_access && !aws_db_instance.app[0].publicly_accessible && aws_db_instance.app[0].multi_az && aws_efs_file_system.app[0].encrypted && length(aws_vpc_security_group_ingress_rule.maintenance) == 0
     error_message = "기본 사설망과 저장소 보호 설정이 필요합니다."
   }
 }
@@ -168,4 +168,10 @@ run "reject_bucket_path" {
   command = plan
   variables { report_bucket = "bucket/*" }
   expect_failures = [var.report_bucket]
+}
+
+run "reject_eks_reuse" {
+  command = plan
+  variables { existing_ecs_cluster_name = "shared" }
+  expect_failures = [terraform_data.guard]
 }

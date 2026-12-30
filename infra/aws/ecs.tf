@@ -19,14 +19,14 @@ resource "aws_security_group" "task" {
 }
 
 resource "aws_security_group" "alb" {
-  count       = local.ecs ? 1 : 0
+  count       = local.create_alb ? 1 : 0
   name_prefix = "${var.name}-alb-"
   vpc_id      = var.vpc_id
   description = "CCE internal ALB"
 }
 
 resource "aws_vpc_security_group_ingress_rule" "client" {
-  count             = local.ecs ? 1 : 0
+  count             = local.create_alb ? 1 : 0
   security_group_id = aws_security_group.alb[0].id
   cidr_ipv4         = var.client_cidr
   ip_protocol       = "tcp"
@@ -36,7 +36,7 @@ resource "aws_vpc_security_group_ingress_rule" "client" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "backend" {
-  count                        = local.ecs ? 1 : 0
+  count                        = local.create_alb ? 1 : 0
   security_group_id            = aws_security_group.alb[0].id
   referenced_security_group_id = aws_security_group.task[0].id
   ip_protocol                  = "tcp"
@@ -48,7 +48,7 @@ resource "aws_vpc_security_group_egress_rule" "backend" {
 resource "aws_vpc_security_group_ingress_rule" "task" {
   count                        = local.ecs ? 1 : 0
   security_group_id            = aws_security_group.task[0].id
-  referenced_security_group_id = aws_security_group.alb[0].id
+  referenced_security_group_id = local.shared_alb ? var.existing_alb.security_group_id : aws_security_group.alb[0].id
   ip_protocol                  = "tcp"
   from_port                    = 8443
   to_port                      = 8443
@@ -58,7 +58,7 @@ resource "aws_vpc_security_group_ingress_rule" "task" {
 resource "aws_vpc_security_group_egress_rule" "storage" {
   for_each                     = local.ecs ? local.storage_ports : {}
   security_group_id            = aws_security_group.task[0].id
-  referenced_security_group_id = aws_security_group.storage[each.key].id
+  referenced_security_group_id = each.key == "db" && local.shared_db ? var.existing_aurora.security_group_id : aws_security_group.storage[each.key].id
   ip_protocol                  = "tcp"
   from_port                    = each.value
   to_port                      = each.value
@@ -93,7 +93,7 @@ resource "aws_vpc_security_group_egress_rule" "layers" {
 output "ecs_task_sg" { value = try(aws_security_group.task[0].id, null) }
 
 resource "aws_lb" "app" {
-  count                      = local.ecs ? 1 : 0
+  count                      = local.create_alb ? 1 : 0
   name                       = var.name
   internal                   = true
   load_balancer_type         = "application"
@@ -101,6 +101,7 @@ resource "aws_lb" "app" {
   subnets                    = var.private_subnets
   drop_invalid_header_fields = true
   enable_deletion_protection = true
+  lifecycle { prevent_destroy = true }
 }
 
 resource "aws_lb_target_group" "app" {
@@ -119,7 +120,7 @@ resource "aws_lb_target_group" "app" {
 }
 
 resource "aws_lb_listener" "app" {
-  count             = local.ecs ? 1 : 0
+  count             = local.create_alb ? 1 : 0
   load_balancer_arn = aws_lb.app[0].arn
   port              = 443
   protocol          = "HTTPS"
@@ -171,12 +172,13 @@ resource "aws_cloudwatch_log_group" "ecs" {
 }
 
 resource "aws_ecs_cluster" "app" {
-  count = local.ecs ? 1 : 0
+  count = local.ecs && !local.shared_cluster ? 1 : 0
   name  = var.name
   setting {
     name  = "containerInsights"
     value = "enabled"
   }
+  lifecycle { prevent_destroy = true }
 }
 
 resource "aws_ecs_task_definition" "app" {
@@ -235,7 +237,7 @@ resource "aws_ecs_task_definition" "app" {
 resource "aws_ecs_service" "app" {
   count                             = local.ecs_enabled ? 1 : 0
   name                              = var.name
-  cluster                           = aws_ecs_cluster.app[0].id
+  cluster                           = local.shared_cluster ? data.aws_ecs_cluster.existing[0].arn : aws_ecs_cluster.app[0].id
   launch_type                       = "FARGATE"
   platform_version                  = "1.4.0"
   enable_ecs_managed_tags           = true
@@ -258,7 +260,7 @@ resource "aws_ecs_service" "app" {
     container_name   = "web"
     container_port   = 8443
   }
-  depends_on = [aws_lb_listener.app, aws_efs_mount_target.app, aws_efs_file_system_policy.app, aws_iam_role_policy.execution, aws_iam_role_policy.task, aws_vpc_security_group_ingress_rule.storage, aws_vpc_security_group_egress_rule.storage, aws_vpc_security_group_egress_rule.https, aws_vpc_security_group_egress_rule.layers]
+  depends_on = [terraform_data.guard, aws_lb_listener_rule.app, data.aws_db_subnet_group.existing, aws_lb_listener.app, aws_efs_mount_target.app, aws_efs_file_system_policy.app, aws_iam_role_policy.execution, aws_iam_role_policy.task, aws_vpc_security_group_ingress_rule.storage, aws_vpc_security_group_egress_rule.storage, aws_vpc_security_group_egress_rule.https, aws_vpc_security_group_egress_rule.layers]
 }
 
-output "ecs_alb_dns" { value = try(aws_lb.app[0].dns_name, null) }
+output "ecs_alb_dns" { value = local.shared_alb ? data.aws_lb.existing[0].dns_name : try(aws_lb.app[0].dns_name, null) }

@@ -37,7 +37,7 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 
 ### 보안 운영과 AWS 배포
 
-내부 ALB[^alb]에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. RDS PostgreSQL[^rds]은 점검·조치 이력을 저장하고 암호화된 XML 보고서는 기본적으로 EFS[^efs]에 보관합니다. [S3 저장소 설정](infra/README.md#보고서-저장소)을 선택하면 `report_bucket`으로 지정한 S3[^s3] 버킷에 HTTPS로 직접 저장합니다. Rust 앱은 HTTPS로 지표를 조회하거나 내보낸 파일을 읽습니다.
+내부 ALB[^alb]에서 HTTPS 요청을 받아 ECS Fargate 또는 EKS에서 Flask를 실행합니다. 점검·조치 이력은 기본적으로 전용 Multi-AZ RDS PostgreSQL[^rds]에 저장합니다. ECS에서는 [기존 클러스터·내부 ALB·Aurora 재사용](infra/README.md#ecs-기존-자원-재사용)을 각각 선택할 수 있습니다. 암호화된 XML 보고서는 기본적으로 EFS[^efs]에 보관합니다. [S3 저장소 설정](infra/README.md#보고서-저장소)을 선택하면 `report_bucket`으로 지정한 S3[^s3] 버킷에 HTTPS로 직접 저장합니다. Rust 앱은 HTTPS로 지표를 조회하거나 내보낸 파일을 읽습니다.
 
 ![CCE의 AWS 사설망 웹 서비스와 운영 지표 처리 경로](docs/architecture/platform.png)
 

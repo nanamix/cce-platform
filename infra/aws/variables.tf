@@ -56,7 +56,11 @@ variable "image" {
     error_message = "ECR 이미지를 SHA-256 digest로 고정하세요."
   }
 }
-variable "certificate_arn" { type = string }
+variable "certificate_arn" {
+  type        = string
+  default     = null
+  description = "새 리스너 또는 EKS에서 사용하는 ACM 인증서입니다. 공유 리스너에서는 생략합니다."
+}
 variable "ecs_endpoint_sg" {
   type        = string
   default     = null
@@ -132,8 +136,20 @@ resource "terraform_data" "guard" {
       error_message = "같은 계정·리전의 EKS KMS 키 ARN 또는 와일드카드 없는 전체 ECS Secret ARN을 지정하세요."
     }
     precondition {
-      condition     = startswith(var.certificate_arn, "arn:aws:acm:${var.region}:${var.account_id}:certificate/") && startswith(var.image, "${var.account_id}.dkr.ecr.${var.region}.amazonaws.com/")
-      error_message = "이미지와 ACM 인증서는 같은 계정·리전이어야 합니다."
+      condition     = local.ecs || (var.existing_alb == null && var.existing_ecs_cluster_name == null && var.existing_aurora == null)
+      error_message = "기존 클러스터·ALB·Aurora 재사용은 ECS에서만 지원합니다."
+    }
+    precondition {
+      condition     = !local.shared_db || var.maintenance_sg == null
+      error_message = "공유 DB의 관리 접속은 소유자가 허용합니다. maintenance_sg를 생략하세요."
+    }
+    precondition {
+      condition     = local.shared_alb ? var.certificate_arn == null : try(startswith(var.certificate_arn, "arn:aws:acm:${var.region}:${var.account_id}:certificate/"), false)
+      error_message = "기존 리스너에서는 certificate_arn을 생략하고 새 리스너·EKS에서는 같은 계정과 리전의 ACM 인증서를 지정하세요."
+    }
+    precondition {
+      condition     = startswith(var.image, "${var.account_id}.dkr.ecr.${var.region}.amazonaws.com/")
+      error_message = "이미지는 같은 계정·리전이어야 합니다."
     }
     precondition {
       condition     = alltrue([for s in data.aws_subnet.private : s.vpc_id == var.vpc_id && !s.map_public_ip_on_launch]) && length(toset([for s in data.aws_subnet.private : s.availability_zone_id])) == length(var.private_subnets)

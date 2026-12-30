@@ -13,6 +13,8 @@
 
 ### 추가
 
+- [ECS 배포 모듈](infra/README.md#ecs-기존-자원-재사용)에서 기존 클러스터, 내부 ALB의 HTTPS 리스너와 Aurora MySQL·PostgreSQL을 각각 선택할 수 있습니다. 공유 리스너에는 호스트와 접근 대역을 제한한 규칙을 추가합니다. Aurora 사용 시 태스크별 CA 파일로 Writer의 TLS 인증서를 검증합니다.
+
 - [사용자 가이드](docs/USER_GUIDE.md)에 Linux 점검 결과 등록부터 재점검 승인까지의 실습을, [개발자 가이드](docs/DEVELOPER_GUIDE.md)에 로컬 실행과 변경 범위별 검증 절차를 추가했습니다.
 - [보고서 저장소](infra/README.md#보고서-저장소)에 S3를 추가했습니다. ECS와 EKS 모두 EFS가 기본입니다. S3 선택 시 업로드, 백업 검증, 키 교체와 보존 기간 정리에 같은 버킷을 사용합니다.
 - [Savings Plans](FINOPS.md#savings-plans)의 이용률·충당률, 목표 대비 전환 비율과 Compute 구매 권고를 Rust 보고서에 표시합니다.
