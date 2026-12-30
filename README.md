@@ -8,6 +8,7 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 
 | 하려는 작업 | 시작할 문서 |
 |---|---|
+| PC에 대시보드 설치 및 실행 | [macOS · Ubuntu · Windows 설치 가이드](docs/DESKTOP.md) |
 | 첫 XML 등록, 담당자 배정, 재점검 승인, 운영·비용 보고서 확인 | [사용자 가이드](docs/USER_GUIDE.md) |
 | 로컬 환경 구성, 코드 탐색, 기능 변경과 테스트 | [개발자 가이드](docs/DEVELOPER_GUIDE.md) |
 

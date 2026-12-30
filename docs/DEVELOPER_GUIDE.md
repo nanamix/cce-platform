@@ -4,6 +4,36 @@
 
 처음 기여한다면 **합성 데이터로 테스트를 실행한 뒤**, 변경할 기능의 진입점과 검증 기준을 찾으세요. 웹 화면을 직접 확인할 때만 로컬 DB와 로그인 계정을 준비합니다. 아래 명령은 저장소 루트의 Bash 또는 zsh에서 실행합니다.
 
+## 설치형 앱 빌드와 검증
+
+[설치 안내](DESKTOP.md)의 OS별 도구와 Python 3.12를 준비하세요. 서버 개발 환경과 분리된 가상환경을 사용합니다. 아래는 macOS와 Ubuntu 예시입니다.
+
+```sh
+python3.12 -m venv target/desktop-env
+source target/desktop-env/bin/activate
+python -m pip install -r requirements-desktop.txt
+python desktop.py --smoke-test
+python scripts/package_desktop.py
+```
+
+Windows PowerShell에서는 처음 두 줄을 다음 명령으로 바꾸세요. 나머지 세 줄은 같습니다.
+
+```powershell
+py -3.12 -m venv target/desktop-env
+.\\target\\desktop-env\\Scripts\\Activate.ps1
+```
+
+| 변경 위치 | 확인할 동작 |
+|---|---|
+| `desktop.py` | 서버용 환경 변수 분리, 키 잠금 해제, SQLite 초기화, Waitress의 127.0.0.1 바인딩 |
+| `scripts/package_desktop.py` | PyInstaller가 설정·템플릿·정적 파일·마이그레이션을 포함하는지 확인 |
+| `scripts/desktop.iss` | Windows 사용자별 설치 경로와 시작 메뉴 바로가기 확인 |
+| `.github/workflows/desktop.yml` | 수동 실행 또는 desktop-v 태그로 대상 OS별 설치 파일과 체크섬 생성 |
+
+**검증 순서**는 소스 실행 → 번들 실행 → 설치 후 실사용입니다. 빌드 스크립트는 번들로 임시 DB를 두 번 열고 `/healthz`, `/login`, `/static/js/main.js`의 HTTP 200을 검사합니다. 소스만 통과하면 빌드 로그에서 누락된 모듈과 리소스 경로를 확인하세요.
+
+최종 확인은 별도 OS 계정에서 `target/desktop/`의 설치 파일로 진행하세요. 관리자 생성, 합성 XML 등록, 종료 후 재실행, 기존 보고서 열기까지 확인합니다. 자동 검사 범위에 설치 마법사와 브라우저 조작은 포함되지 않습니다. 패키지 버전은 빌드 스크립트의 `VERSION`으로 결정되므로 태그와 맞춰 확인하세요.
+
 ## 1. 첫 빌드와 테스트
 
 ### Rust CLI와 Collector
