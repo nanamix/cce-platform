@@ -1,0 +1,153 @@
+/* Color Hunt dark blue palettes, adapted for the CCE console. */
+:root {
+  --ink: #070f2b;
+  --cyan: #79e3ff;
+  --text: #f1f5ff;
+  --muted: #becbe7;
+  --edge: 1px solid rgb(184 203 255 / 19%);
+  --panel: linear-gradient(125deg, rgb(44 65 115 / 64%), rgb(15 23 56 / 85%));
+  --action: linear-gradient(110deg, #71e2f8, #90b5ff);
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  min-height: 100vh;
+  background:
+    linear-gradient(#a5d7e80a 1px, transparent 1px) 0 0 / 36px 36px,
+    linear-gradient(90deg, #a5d7e80a 1px, transparent 1px) 0 0 / 36px 36px,
+    radial-gradient(ellipse at 0 0, #223e78, transparent 60%),
+    radial-gradient(ellipse at 100% 90%, #33296d, transparent 60%), var(--ink);
+  background-attachment: scroll;
+  background-repeat: repeat, repeat, no-repeat, no-repeat;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.brand { display: flex; align-items: center; gap: 13px; font-size: 18px; font-weight: 700; letter-spacing: -.03em; }
+.brand::before {
+  content: ""; width: 28px; height: 14px; flex: none; margin-bottom: 12px;
+  background: #67e4ff;
+  clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+.brand { position: relative; }
+.brand::after {
+  content: ""; position: absolute; left: 0; top: calc(50% - 5px); width: 28px; height: 18px;
+  background: linear-gradient(#4b70f5 50%, #8483ff 50%);
+  clip-path: polygon(0 0,50% 39%,100% 0,100% 24%,50% 63%,0 24%,0 37%,50% 76%,100% 37%,100% 61%,50% 100%,0 61%);
+}
+.login-container, header, #left-menu, .dashboard article, .dashboard .first-report, .dashboard button.metric {
+  background: var(--panel);
+  border: var(--edge);
+  box-shadow: inset 0 1px #ffffff0d, 0 12px 35px #03091c26;
+  border-radius: 18px;
+  color: var(--text);
+  backdrop-filter: blur(22px);
+}
+.sign-in body { display: grid; place-items: center; padding: 20px; }
+.login-container { width: min(100%, 440px); padding: clamp(24px, 5vw, 38px); border-radius: 24px; }
+.login-container .brand { border-bottom: var(--edge); padding-bottom: 22px; margin-bottom: 24px; }
+.login-container .brand::after { top: 9px; }
+.login-container h1 { font-size: 1.65rem; margin: 0 0 20px; letter-spacing: -.04em; }
+.login-container form { display: grid; gap: 9px; }
+.login-container label { font-size: .9rem; font-weight: 600; }
+.login-container input:not([type=hidden]), .dashboard input {
+  background: #080f2bc9; border: 1px solid #617198; color: var(--text);
+  border-radius: 10px; padding: 12px; margin-bottom: 9px; width: 100%; font: inherit;
+  color-scheme: dark;
+}
+.login-container input::placeholder { color: #99aacb; }
+.login-container button, .dashboard button, header button {
+  background: #273960; color: var(--text); border: var(--edge); border-radius: 9px;
+  height: auto; line-height: 1.5; font-family: inherit; font-size: .9rem; font-weight: 600; padding: 10px 14px; cursor: pointer;
+}
+.login-container button[type=submit], #left-menu #btn-xml-upload, .dashboard .work-head > div > button {
+  background: var(--action); color: var(--ink); font-weight: 700; text-align: center;
+}
+.login-container button[type=submit] { padding: 14px; font-size: 1rem; }
+.login-container button:hover, header button:hover, #left-menu #btn-xml-upload:hover,
+.dashboard .work-head button:hover { filter: brightness(1.13); }
+.login-container .desktop-tip, .dashboard .notice, .sso-login p {
+  background: #0a163954; border: var(--edge); color: var(--muted); font-size: .91rem; padding: 12px 15px;
+}
+.login-container strong, .dashboard a, .dashboard summary { color: var(--cyan); }
+.login-container [role=alert] { color: #ffbbc8; }
+.sso-login h2 { font-size: 1rem; }
+.console { background-attachment: fixed; padding: clamp(12px, 2vw, 32px); }
+header, #content { max-width: 1640px; margin-inline: auto; }
+header { padding: 15px 22px; gap: 12px; }
+header > :last-child { color: var(--muted); font-size: .88rem; }
+#left-menu { flex-basis: 216px; padding: 14px; align-self: flex-start; }
+#left-menu h2, #left-menu h3 { font-size: .78rem; color: #b5c6ed; margin: 6px 12px 10px; }
+#left-menu hr { border: 0; border-top: var(--edge); margin: 16px 0; }
+#left-menu button { text-align: left; color: #cfdbf4; margin: 2px 0; border-radius: 9px; background: transparent; }
+#left-menu button:hover, .dashboard button:hover { background: #364b80; }
+#left-menu [aria-current=page] { color: var(--cyan); background: #3dc2ec1f; box-shadow: inset 3px 0 var(--cyan); }
+#right-content {
+  border-radius: 18px;
+  background: rgb(246 249 255 / 96%);
+  box-shadow: inset 0 1px 0 white, 0 12px 35px #03091c26;
+}
+#right-content:not(:has(> .dashboard)) .work article { border-color: #d5def2; }
+#right-content:not(:has(> .dashboard)) :focus-visible { outline: 2px solid #304cbd; outline-offset: 2px; }
+#right-content:has(> .dashboard) { background: transparent; box-shadow: none; padding: 0 2px; overflow: visible; }
+.dashboard { color: var(--text); }
+.dashboard small, .dashboard label { color: var(--muted); }
+.dashboard .work-head { margin: 2px 0 20px; gap: 10px; }
+.dashboard .work-head h2 { font-size: 1.65rem; margin: 3px 0 0; }
+.dashboard .work-head small { color: var(--cyan); letter-spacing: .04em; font-family: var(--mono); }
+.dashboard .first-report { padding: 20px; }
+.dashboard .first-report p { color: var(--muted); font-size: .92rem; }
+.dashboard .first-report button, .dashboard button:is(.bar,.breakdown) {
+  background: #08153350; color: var(--muted); border: var(--edge); font-size: .89rem;
+}
+.dashboard .first-report strong, .dashboard button.breakdown b { color: var(--cyan); }
+.dashboard .first-report button:hover, .dashboard button:is(.bar,.breakdown):hover { background: #324775; }
+.dashboard .metrics .metric {
+  color: #d0dcf6; background: linear-gradient(125deg, #31497bb3, #161e44db);
+  border: var(--edge); border-radius: 15px; position: relative; padding: 18px;
+}
+.dashboard .metric { --status: var(--cyan); }
+.dashboard .overdue { --status: #ffa39a; }
+.dashboard .review { --status: #c0b4ff; }
+.dashboard .closed { --status: #75efd0; }
+.dashboard .metric::after {
+  content: ""; position: absolute; right: 20px; top: 24px; width: 8px; height: 8px;
+  background: var(--status); border-radius: 50%; box-shadow: 0 0 14px var(--status);
+}
+.dashboard .metrics .metric:hover { border-color: var(--status); }
+.dashboard .metric strong { color: var(--status); font-family: var(--mono); }
+.dashboard .metric strong small { font-size: .85rem; }
+.dashboard .work-grid article { margin: 0; min-width: 0; }
+.dashboard article h3 { font-size: 1.08rem; }
+.dashboard button:is(.bar,.breakdown) { background: transparent; border-color: transparent; padding: 8px 4px; }
+.dashboard button.breakdown b.late { color: #ffacac; background: none; }
+.dashboard .track { background: #33436a; }
+.dashboard .monthly :is(th,td), .dashboard .report-links { color: var(--text); border-color: #415175; background: transparent; }
+.dashboard .trend-bar span { background: #82513f; }
+.dashboard .trend-bar.close span { background: #186659; }
+.dashboard progress { accent-color: var(--cyan); }
+:is(.dashboard, #left-menu, .login-container, header) :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+#menu-toggle { display: none; }
+@media (max-width: 760px) {
+  #menu-toggle {
+    display: block; width: 100%; color: var(--text); background: #192853; font-size: .94rem;
+    text-align: left; border: var(--edge); padding: 10px 16px; line-height: 1.5; height: auto; box-shadow: none; border-radius: 12px;
+  }
+  #menu-toggle::after { content: "+"; float: right; color: var(--cyan); }
+  #menu-toggle[aria-expanded=true]::after { content: "−"; }
+  #menu-toggle[aria-expanded=false] + #left-menu { display: none; }
+  header > :last-child { margin-left: auto; }
+  .dashboard .first-report { padding: 14px; }
+  .dashboard .first-report button { padding: 10px; }
+  #left-menu { width: 100%; flex-basis: auto; padding: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #left-menu button { text-align: center; padding: 8px 4px; margin: 0; }
+  .dashboard .work-head > div:last-child { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dashboard .work-head button { padding: 9px; font-size: .81rem; }
+  .dashboard .metrics .metric { padding: 12px; }
+  .dashboard .metric::after { top: 19px; right: 12px; }
+  header { padding: 14px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .login-container, header, #left-menu, .dashboard article, .dashboard .first-report, .dashboard .metrics .metric {
+    backdrop-filter: none; background: #16234b;
+  }
+}

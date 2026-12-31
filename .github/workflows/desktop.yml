@@ -30,6 +30,7 @@ jobs:
             "${env:ProgramFiles(x86)}\Inno Setup 6" >> $env:GITHUB_PATH
           }
       - run: python -m pip install -r requirements-desktop.txt
+      - run: python -m scripts.test_desktop_gui
       - run: python scripts/package_desktop.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

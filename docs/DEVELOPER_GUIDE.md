@@ -13,10 +13,11 @@ python3.12 -m venv target/desktop-env
 source target/desktop-env/bin/activate
 python -m pip install -r requirements-desktop.txt
 python desktop.py --smoke-test
+python -m scripts.test_desktop_gui
 python scripts/package_desktop.py
 ```
 
-Windows PowerShell에서는 처음 두 줄을 다음 명령으로 바꾸세요. 나머지 세 줄은 같습니다.
+Windows PowerShell에서는 처음 두 줄을 다음 명령으로 바꾸세요. 나머지 네 줄은 같습니다.
 
 ```powershell
 py -3.12 -m venv target/desktop-env
@@ -25,10 +26,13 @@ py -3.12 -m venv target/desktop-env
 
 | 변경 위치 | 확인할 동작 |
 |---|---|
-| `desktop.py` | 서버용 환경 변수 분리, 키 잠금 해제, SQLite 초기화, Waitress의 127.0.0.1 바인딩 |
+| `desktop.py` | 서버용 환경 변수 분리, 키 잠금 해제, SQLite 초기화 |
+| `desktop_ui.py` | PySide6 설정 창, 중복 실행 방지, Waitress의 127.0.0.1 바인딩과 종료 |
 | `scripts/package_desktop.py` | PyInstaller가 설정·템플릿·정적 파일·마이그레이션을 포함하는지 확인 |
 | `scripts/desktop.iss` | Windows 사용자별 설치 경로와 시작 메뉴 바로가기 확인 |
 | `.github/workflows/desktop.yml` | 수동 실행 또는 desktop-v 태그로 대상 OS별 설치 파일과 체크섬 생성 |
+
+`python desktop.py`로 실제 창을 엽니다. `scripts.test_desktop_gui`는 임시 데이터로 잘못된 입력과 잠금 해제, 관리자 로그인, 첫 보고서 안내, 앱 종료를 검사합니다. 브라우저 실행은 모의 처리하고 실제 로컬 HTTP 요청을 보냅니다.
 
 **검증 순서**는 소스 실행 → 번들 실행 → 설치 후 실사용입니다. 빌드 스크립트는 번들로 임시 DB를 두 번 열고 `/healthz`, `/login`, `/static/js/main.js`의 HTTP 200을 검사합니다. 소스만 통과하면 빌드 로그에서 누락된 모듈과 리소스 경로를 확인하세요.
 

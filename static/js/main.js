@@ -3,6 +3,18 @@
 const panel = document.getElementById('right-content');
 let latestRequest = 0;
 
+const menuToggle = document.getElementById('menu-toggle');
+menuToggle.addEventListener('click', () => {
+  const open = menuToggle.getAttribute('aria-expanded') === 'true';
+  menuToggle.setAttribute('aria-expanded', String(!open));
+});
+document.getElementById('left-menu').addEventListener('click', event => {
+  if (event.target.closest('button') && menuToggle.offsetWidth) {
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.focus();
+  }
+});
+
 async function loadContent(url, formData) {
   const requestId = ++latestRequest;
   panel.inert = true;
@@ -24,6 +36,14 @@ async function loadContent(url, formData) {
       return;
     }
     panel.innerHTML = html;
+    const current = new URL(response.url).pathname;
+    for (const item of document.querySelectorAll('#left-menu [data-url]')) {
+      if (new URL(item.dataset.url, document.baseURI).pathname === current) {
+        item.setAttribute('aria-current', 'page');
+      } else {
+        item.removeAttribute('aria-current');
+      }
+    }
   } catch {
     if (requestId === latestRequest) panel.textContent = '서버에 연결할 수 없습니다.';
   } finally {

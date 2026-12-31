@@ -2,17 +2,14 @@
 
 import argparse
 import base64
-import getpass
 import os
 import secrets
 import sys
 import tempfile
-import webbrowser
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-from waitress import create_server
 
 from app import create_app
 from init_db import initialize
@@ -50,7 +47,7 @@ def unlock(root, phrase):
     return keys.decode().split()
 
 
-def local_app(root, phrase):
+def local_app(root, phrase, admin=None):
     for name in list(os.environ):
         if name.startswith("CCE_"):
             del os.environ[name]
@@ -58,6 +55,7 @@ def local_app(root, phrase):
     report, audit, mfa = unlock(root, phrase)
     app = create_app(
         {
+            "DESKTOP_MODE": True,
             "REPORT_KEY": report,
             "AUDIT_KEY": audit,
             "MFA_KEY": mfa,
@@ -66,19 +64,32 @@ def local_app(root, phrase):
         bootstrap=True,
     )
     with app.app_context():
-        initialize()
+        from CCE.models import db
+
+        try:
+            initialize(interactive=False, initial_password=admin)
+        except Exception:
+            db.session.remove()
+            db.engine.dispose()
+            raise
     return app
 
 
 def smoke_test():
-    from unittest.mock import patch
-
     from CCE.models import db
+    from desktop_ui import Launcher, QApplication
 
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    gui = QApplication([])
     with tempfile.TemporaryDirectory() as temp:
+        window = Launcher(Path(temp), local_app)
+        window.show()
+        gui.processEvents()
+        if window.state != "new":
+            raise RuntimeError("Unexpected setup screen")
+        window.close()
         phrase = secrets.token_urlsafe(32)
-        with patch("init_db.getpass", return_value=secrets.token_urlsafe(32)):
-            app = local_app(Path(temp), phrase)
+        app = local_app(Path(temp), phrase, secrets.token_urlsafe(32))
         with app.app_context():
             db.session.remove()
             db.engine.dispose()
@@ -94,35 +105,15 @@ def smoke_test():
 
 
 def main():
-    # Redirected Windows consoles may use a legacy code page.
-    for stream in (sys.stdout, sys.stderr):
-        if not stream.isatty():
-            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke-test", action="store_true")
     if parser.parse_args().smoke_test:
         smoke_test()
         return
-    root = data_directory()
-    root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if not (root / "keys.enc").exists():
-        print("처음 실행합니다. 잠금 암호를 잊으면 보고서를 복구할 수 없습니다.")
-        phrase = getpass.getpass("새 잠금 암호 (15자 이상): ")
-        if len(phrase) < 15 or phrase != getpass.getpass("잠금 암호 확인: "):
-            raise ValueError("잠금 암호 길이와 일치 여부를 확인하세요.")
-        print("다음은 웹 로그인용 admin 계정 설정입니다.")
-    else:
-        phrase = getpass.getpass("잠금 암호: ")
-    app = local_app(root, phrase)
-    server = create_server(app, host="127.0.0.1", port=0)
-    url = f"http://127.0.0.1:{server.effective_port}/"
-    print(f"CCE Platform  {url}  (종료 Ctrl+C)", flush=True)
-    webbrowser.open(url)
-    server.run()
+    from desktop_ui import launch
+
+    sys.exit(launch(data_directory(), local_app))
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except (ValueError, OSError) as error:
-        sys.exit(str(error))
+    main()

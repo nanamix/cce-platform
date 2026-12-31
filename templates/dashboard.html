@@ -1,4 +1,4 @@
-<section class="work">
+<section class="work dashboard">
   <div class="work-head">
     <div>
       <small>{{ day }} · 한국 시간</small>
@@ -14,6 +14,17 @@
       <button data-url="{{ url_for('findings.queue') }}">전체 조치 목록 →</button>
     </div>
   </div>
+  {% if config.DESKTOP_MODE and g.is_admin and coverage and not coverage[0] %}
+  <section class="first-report" aria-label="첫 보고서 등록">
+    <h3>첫 보고서를 등록해 보세요</h3>
+    <p>이미 준비한 항목은 건너뛰세요. 등록을 마칠 때마다 대시보드로 돌아와 다음 단계를 선택할 수 있습니다.</p>
+    <div>
+      <button data-url="{{ url_for('asset_info') }}"><strong>01　자산 관리</strong>점검할 서버의 IP와 플랫폼 등록</button>
+      <button data-url="{{ url_for('reports.checklists') }}"><strong>02　점검 기준 관리</strong>같은 플랫폼의 기준명과 버전 등록</button>
+      <button data-url="{{ url_for('reports.xml_upload_content') }}"><strong>03　XML 업로드</strong>점검 결과 파일과 기준 버전 선택</button>
+    </div>
+  </section>
+  {% endif %}
   <div class="metrics">
     {% for key, label, value in [('active','미완료',active), ('overdue','기한 초과',overdue), ('review','재점검 대기',counts.review), ('closed','조치 완료',counts.closed)] %}
       <button class="metric {{ key }}" data-url="{{ url_for('findings.queue',state=key) }}">

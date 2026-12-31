@@ -1,0 +1,357 @@
+"""Graphical setup and lifecycle for the loopback dashboard."""
+
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
+from PySide6.QtCore import QLockFile, QPointF, QRectF, Qt, QTimer, QUrl
+from PySide6.QtGui import (
+    QColor,
+    QDesktopServices,
+    QLinearGradient,
+    QPainter,
+    QPen,
+    QPolygonF,
+    QRadialGradient,
+)
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+from waitress import create_server, wasyncore
+
+from init_db import AdminSetupRequiredError
+
+STYLE = """
+QWidget { background: transparent; color: #edf4ff; font-size: 15px; }
+QLabel#brand { color: #edf4ff; font-weight: 700; font-size: 16px; padding-left: 38px; }
+QLabel#step { color: #88e6ff; font-size: 13px; font-weight: 600; }
+QLabel#title { font-size: 26px; font-weight: 700; }
+QLabel#hint { color: #c0cce5; padding-bottom: 8px; }
+QLabel#error { color: #ffadba; font-size: 14px; }
+QLineEdit { background: rgba(5,12,35,185); color: #f4f8ff; padding: 12px; border: 1px solid #596991; border-radius: 10px; selection-background-color: #364fc7; }
+QLineEdit:focus { border: 2px solid #62d5ff; padding: 11px; }
+QPushButton { border-radius: 10px; background: rgba(149,163,226,32); border: 1px solid #53628a; padding: 13px; font-weight: 600; }
+QPushButton:hover { background: #324775; }
+QPushButton#primary { color: #070f2b; border: 1px solid #8fe6ff; background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #71e2f8,stop:1 #90b5ff); }
+QPushButton#primary:hover { background: #a9ecff; }
+QPushButton#primary:disabled { background: #93a3c7; }
+QPushButton:focus, QPushButton#primary:focus { border: 2px solid white; padding: 12px; }
+QCheckBox { color: #c0cce5; spacing: 8px; }
+QCheckBox::indicator { width: 15px; height: 15px; border: 1px solid #9eadd4; border-radius: 4px; background: #101931; }
+QCheckBox::indicator:checked { background: #71e2f8; border: 3px solid #324775; width: 11px; height: 11px; }
+QMessageBox { background: #111b39; }
+"""
+
+
+def serve(server, stop, app):
+    from CCE.models import db
+
+    try:
+        while not stop.is_set():
+            wasyncore.loop(timeout=0.25, count=1, map=server._map)
+    finally:
+        server.task_dispatcher.shutdown()
+        wasyncore.close_all(server._map)
+        with app.app_context():
+            db.engine.dispose()
+
+
+class Launcher(QWidget):
+    def __init__(self, root, factory):
+        super().__init__()
+        self.root = root
+        self.factory = factory
+        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.stop = Event()
+        self.phrase = None
+        self.job = None
+        self.setWindowTitle("CCE Platform")
+        self.setStyleSheet(STYLE)
+        self.setMinimumWidth(500)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(48, 44, 48, 48)
+        layout.setSpacing(12)
+        header = QHBoxLayout()
+        header.addWidget(QLabel("CCE Platform", objectName="brand"))
+        self.step = QLabel(objectName="step")
+        header.addStretch()
+        header.addWidget(self.step)
+        layout.addLayout(header)
+        layout.addSpacing(20)
+        self.title = QLabel(objectName="title")
+        self.hint = QLabel(objectName="hint", wordWrap=True)
+        self.label = QLabel()
+        self.entry = QLineEdit()
+        self.label.setBuddy(self.entry)
+        self.confirm_label = QLabel("다시 입력")
+        self.confirm = QLineEdit()
+        self.confirm_label.setBuddy(self.confirm)
+        self.show_text = QCheckBox("입력한 문자 보기")
+        self.show_text.toggled.connect(self.reveal)
+        self.error = QLabel(objectName="error", wordWrap=True)
+        self.error.setTextFormat(Qt.TextFormat.PlainText)
+        self.primary = QPushButton(objectName="primary")
+        self.primary.clicked.connect(self.submit)
+        self.secondary = QPushButton()
+        self.secondary.clicked.connect(self.back)
+        for widget in (
+            self.title,
+            self.hint,
+            self.label,
+            self.entry,
+            self.confirm_label,
+            self.confirm,
+            self.show_text,
+            self.error,
+            self.primary,
+            self.secondary,
+        ):
+            layout.addWidget(widget)
+        self.entry.returnPressed.connect(self.advance)
+        self.confirm.returnPressed.connect(self.submit)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.poll)
+        self.page("unlock" if (root / "keys.enc").exists() else "new")
+
+    def paintEvent(self, event):  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.fillRect(self.rect(), QColor("#070f2b"))
+        for x, y, color in [
+            (0, 0, "#294c89"),
+            (self.width(), self.height(), "#48348c"),
+        ]:
+            glow = QRadialGradient(x, y, self.width() * 0.82)
+            glow.setColorAt(0, QColor(color))
+            glow.setColorAt(1, QColor(7, 15, 43, 0))
+            painter.fillRect(self.rect(), glow)
+        painter.setPen(QColor(176, 207, 255, 20))
+        for x in range(0, self.width(), 28):
+            painter.drawLine(x, 0, x, self.height())
+        for y in range(0, self.height(), 28):
+            painter.drawLine(0, y, self.width(), y)
+        panel = QLinearGradient(0, 0, self.width(), self.height())
+        panel.setColorAt(0, QColor(39, 61, 111, 208))
+        panel.setColorAt(1, QColor(13, 21, 54, 223))
+        painter.setBrush(panel)
+        painter.setPen(QPen(QColor(195, 220, 255, 78), 1))
+        painter.drawRoundedRect(QRectF(self.rect()).adjusted(16, 16, -16, -16), 22, 22)
+        painter.setPen(QColor(196, 218, 255, 45))
+        painter.drawLine(48, 82, self.width() - 48, 82)
+        painter.setPen(Qt.NoPen)
+        for y, color in [(60, "#7677ff"), (54, "#4b70f5"), (48, "#67e4ff")]:
+            painter.setBrush(QColor(color))
+            painter.drawPolygon(
+                QPolygonF(
+                    [
+                        QPointF(48, y),
+                        QPointF(61, y - 6),
+                        QPointF(74, y),
+                        QPointF(61, y + 6),
+                    ]
+                )
+            )
+        painter.end()
+
+    def reveal(self, visible):
+        self.show_text.setText("입력한 문자 숨기기" if visible else "입력한 문자 보기")
+        for field in (self.entry, self.confirm):
+            field.setEchoMode(QLineEdit.Normal if visible else QLineEdit.Password)
+
+    def page(self, state):
+        self.state = state
+        self.error.clear()
+        self.entry.clear()
+        self.confirm.clear()
+        self.show_text.setChecked(False)
+        self.reveal(False)
+        setup = state in ("new", "admin")
+        for widget in (self.label, self.entry, self.show_text):
+            widget.setVisible(state != "ready")
+        self.confirm.setVisible(setup)
+        self.confirm_label.setVisible(setup)
+        self.secondary.setVisible(state in ("admin", "ready"))
+        self.secondary.setText("이전 단계" if state == "admin" else "앱 종료")
+        if state == "new":
+            self.step.setText("처음 설정   1 / 2")
+            self.title.setText("내 보고서 보호하기")
+            self.hint.setText(
+                "앱을 열 때 사용할 암호를 정하세요. 잊으면 보고서를 복구할 수 없으니 안전한 곳에 보관하세요."
+            )
+            self.label.setText("잠금 암호 · 15자 이상")
+            self.primary.setText("다음  →  관리자 설정")
+        elif state == "admin":
+            self.step.setText("처음 설정   2 / 2")
+            self.title.setText("관리자 계정 만들기")
+            self.hint.setText(
+                "브라우저에서 admin으로 로그인할 때 사용합니다. 잠금 암호와 다른 비밀번호를 정하세요."
+            )
+            self.label.setText("admin 비밀번호 · 15~256자")
+            self.primary.setText("설정 완료하고 대시보드 열기")
+        elif state == "unlock":
+            self.step.setText("이 컴퓨터")
+            self.title.setText("잠금 해제")
+            self.hint.setText(
+                "처음 설정한 잠금 암호를 입력하세요. 관리자 비밀번호는 다음 로그인 화면에서 사용합니다."
+            )
+            self.label.setText("잠금 암호")
+            self.primary.setText("잠금 해제하고 열기")
+        else:
+            self.step.setText("●  실행 중")
+            self.title.setText("대시보드가 준비됐습니다")
+            self.hint.setText(
+                "브라우저에서 로그인하세요. 처음 만든 계정의 아이디는 admin입니다.\n\n브라우저를 닫아도 앱은 계속 실행됩니다. 작업을 마치면 이 창에서 앱을 종료하세요.\n\n"
+                + self.url
+            )
+            self.hint.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            self.primary.setText("브라우저에서 다시 열기")
+        self.entry.setFocus()
+        QTimer.singleShot(0, self.adjustSize)
+
+    def advance(self):
+        if self.state == "unlock":
+            self.submit()
+        else:
+            self.confirm.setFocus()
+
+    def back(self):
+        if self.state == "ready":
+            self.close()
+        else:
+            self.phrase = None
+            self.page("unlock" if (self.root / "keys.enc").exists() else "new")
+
+    def submit(self):
+        if self.state == "ready":
+            if not QDesktopServices.openUrl(QUrl(self.url)):
+                self.error.setText("위 주소를 복사해 브라우저에 붙여넣으세요.")
+            return
+        value = self.entry.text()
+        if self.state != "unlock":
+            if (
+                not value.strip()
+                or len(value) < 15
+                or (self.state == "admin" and len(value) > 256)
+            ):
+                self.error.setText(
+                    "위에 표시된 글자 수를 확인하세요. 공백만 사용할 수 없습니다."
+                )
+                return
+            if value != self.confirm.text():
+                self.error.setText("두 입력이 다릅니다. 다시 입력해 주세요.")
+                self.confirm.selectAll()
+                self.confirm.setFocus()
+                return
+            if self.state == "new":
+                self.phrase = value
+                self.page("admin")
+                return
+            if value == self.phrase:
+                self.error.setText("잠금 암호와 다른 비밀번호를 사용하세요.")
+                return
+        else:
+            self.phrase = value
+        self.show_text.setChecked(False)
+        self.setEnabled(False)
+        self.error.clear()
+        self.primary.setText("데이터 준비 중…")
+        self.job = self.pool.submit(
+            self.factory,
+            self.root,
+            self.phrase,
+            value if self.state == "admin" else None,
+        )
+        self.entry.clear()
+        self.confirm.clear()
+        self.timer.start(80)
+
+    def poll(self):
+        if not self.job.done():
+            return
+        self.timer.stop()
+        self.setEnabled(True)
+        try:
+            app = self.job.result()
+
+        except AdminSetupRequiredError:
+            self.page("admin")
+            return
+        except Exception as exc:
+            self.phrase = None
+            self.back()
+            self.error.setText(
+                str(exc)
+                if type(exc) is ValueError
+                else "데이터를 열 수 없습니다. 저장 공간과 폴더 권한을 확인하세요."
+            )
+            return
+        finally:
+            self.job = None
+        self.phrase = None
+        try:
+            server = create_server(app, host="127.0.0.1", port=0)
+        except OSError:
+            self.back()
+            self.error.setText(
+                "로컬 서버를 열 수 없습니다. 이 앱의 로컬 연결 권한을 확인하세요."
+            )
+            return
+        self.url = f"http://127.0.0.1:{server.effective_port}/"
+        self.pool.submit(serve, server, self.stop, app)
+        self.page("ready")
+        self.submit()
+
+    def closeEvent(self, event):  # noqa: N802
+        if self.job is not None:
+            event.ignore()
+            return
+        if (
+            self.state == "ready"
+            and QMessageBox.question(
+                self,
+                "앱 종료",
+                "대시보드 연결이 끊깁니다. 작업을 저장하고 종료하시겠어요?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            != QMessageBox.Yes
+        ):
+            event.ignore()
+            return
+        self.stop.set()
+        self.pool.shutdown()
+        event.accept()
+
+
+def launch(root, factory):
+    app = QApplication([])
+    app.setApplicationName("CCE Platform")
+    app.setStyle("Fusion")
+    try:
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    except OSError:
+        QMessageBox.critical(
+            None,
+            "CCE Platform",
+            "데이터 폴더를 만들 수 없습니다. 쓰기 권한을 확인하세요.",
+        )
+        return 1
+    lock = QLockFile(str(root.parent / (root.name + ".lock")))
+    if not lock.tryLock():
+        QMessageBox.warning(
+            None,
+            "CCE Platform",
+            "이미 실행 중인 CCE Platform 창을 확인하세요. 창이 없다면 폴더 권한을 확인하세요.",
+        )
+        return 1
+    window = Launcher(root, factory)
+    app.aboutToQuit.connect(window.stop.set)
+    window.show()
+    return app.exec()

@@ -3,6 +3,7 @@
 import hashlib
 import os
 import platform
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -10,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 OUTPUT = ROOT / "target/desktop"
 ARCH = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
 
@@ -29,6 +30,9 @@ def build(work):
         "PyInstaller",
         "--log-level",
         "WARN",
+        "--windowed",
+        "--osx-bundle-identifier",
+        "io.nanamix.cce.platform",
         "--name",
         "cce-platform",
         "--specpath",
@@ -52,20 +56,33 @@ def build(work):
     )
     bundle = work / "dist/cce-platform"
     exe = "cce-platform.exe" if os.name == "nt" else "cce-platform"
-    run(bundle / exe, "--smoke-test")
+    if sys.platform == "darwin":
+        bundle = work / "dist/cce-platform.app"
+        run(bundle / "Contents/MacOS" / exe, "--smoke-test")
+    else:
+        run(bundle / exe, "--smoke-test")
     stem = f"cce-platform-{VERSION}-{sys.platform}-{ARCH}"
     if sys.platform == "darwin":
-        dest = work / "root/Applications/CCE Platform"
+        dest = work / "root/Applications"
         dest.mkdir(parents=True)
-        shutil.move(bundle, dest / "runtime")
-        launcher = dest / "CCE Platform.command"
-        launcher.write_text('#!/bin/sh\nexec "$(dirname "$0")/runtime/cce-platform"\n')
-        launcher.chmod(0o755)
+        shutil.move(bundle, dest / "CCE Platform.app")
+        # Keep Qt frameworks inside this app even if another app ships Qt.
+        spec = work / "components.plist"
+        run("pkgbuild", "--analyze", "--root", work / "root", spec)
+        components = plistlib.loads(spec.read_bytes())
+        pending = list(components)
+        while pending:
+            component = pending.pop()
+            component["BundleIsRelocatable"] = False
+            pending.extend(component.get("ChildBundles", []))
+        spec.write_bytes(plistlib.dumps(components))
         artifact = OUTPUT / (stem + ".pkg")
         run(
             "pkgbuild",
             "--root",
             work / "root",
+            "--component-plist",
+            spec,
             "--identifier",
             "io.nanamix.cce.platform",
             "--version",
@@ -81,6 +98,7 @@ def build(work):
         (root / "DEBIAN/control").write_text(f"""Package: cce-platform
 Version: {VERSION}
 Architecture: {arch}
+Depends: libxcb-cursor0, libxkbcommon-x11-0, libgl1, libegl1, libdbus-1-3, libxcb-icccm4, libxcb-keysyms1, libxcb-shape0, libxcb-xinerama0, libxcb-randr0
 Maintainer: CCE Platform <noreply@users.noreply.github.com>
 Description: Local CCE Platform dashboard
 """)
@@ -92,7 +110,7 @@ Description: Local CCE Platform dashboard
         entry = root / "usr/share/applications/cce-platform.desktop"
         entry.parent.mkdir(parents=True)
         entry.write_text(
-            "[Desktop Entry]\nType=Application\nName=CCE Platform\nExec=/usr/bin/cce-platform\nTerminal=true\nCategories=Utility;\n"
+            "[Desktop Entry]\nType=Application\nName=CCE Platform\nExec=/usr/bin/cce-platform\nTerminal=false\nCategories=Utility;\n"
         )
         artifact = OUTPUT / (stem + ".deb")
         run("dpkg-deb", "--build", "--root-owner-group", root, artifact)

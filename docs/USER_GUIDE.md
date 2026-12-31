@@ -11,6 +11,8 @@
 > [!WARNING]
 > macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
 
+**앱 창에 잠금 암호 입력란이 보이나요?** [GUI 버전 0.2.0 첫 실행](DESKTOP.md#gui-버전-020-첫-실행)을 따르세요. 아래는 터미널을 사용하는 기존 버전입니다.
+
 1. [CCE Platform Desktop v0.1.0 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.1.0)에서 설치 파일과 해당 `.sha256` 파일을 받으세요. [설치 안내](DESKTOP.md)에 따라 체크섬을 확인한 뒤 설치하세요.
 2. macOS는 설치 후 응용 프로그램의 **CCE Platform → CCE Platform.command**, Ubuntu는 앱 메뉴의 **CCE Platform**, Windows는 시작 메뉴의 **CCE Platform**을 엽니다.
 3. 터미널에서 잠금 암호를 두 번 입력한 뒤 웹 관리자 비밀번호를 설정하세요. 잠금 암호는 15자 이상, 관리자 비밀번호는 15~256자입니다. 서로 다른 값을 안전하게 보관하세요.
