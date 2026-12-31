@@ -80,6 +80,7 @@ def smoke_test():
         with patch("init_db.getpass", return_value=secrets.token_urlsafe(32)):
             app = local_app(Path(temp), phrase)
         with app.app_context():
+            db.session.remove()
             db.engine.dispose()
         app = local_app(Path(temp), phrase)
         client = app.test_client()
@@ -88,10 +89,15 @@ def smoke_test():
                 if response.status_code != 200:
                     raise RuntimeError((path, response.status_code))
         with app.app_context():
+            db.session.remove()
             db.engine.dispose()
 
 
 def main():
+    # Redirected Windows consoles may use a legacy code page.
+    for stream in (sys.stdout, sys.stderr):
+        if not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke-test", action="store_true")
     if parser.parse_args().smoke_test:
