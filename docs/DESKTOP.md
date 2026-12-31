@@ -2,13 +2,18 @@
 
 개인 PC에서 SQLite로 웹 대시보드를 실행한다. Python과 Docker를 따로 설치할 필요가 없다. Rust 보고서 도구는 [CCE Ops 설치 가이드](INSTALL.md)를 따른다. 서버용 CCE_ 환경 변수는 로컬 실행 시 무시한다.
 
+[CCE Platform Desktop v0.1.0 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.1.0)에서 운영체제와 CPU에 맞는 설치 파일과 같은 이름의 `.sha256` 파일을 받으세요. macOS는 Apple Silicon이면 `darwin-arm64`, Intel이면 `darwin-x86_64`를 선택합니다.
+
+> [!WARNING]
+> macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
+
 | 환경 | 설치 및 실행 | 사용자 데이터 |
 |---|---|---|
 | macOS arm64, x86_64 | .pkg 설치 후 응용 프로그램 → CCE Platform → CCE Platform.command | `~/Library/Application Support/CCE Platform` |
 | Ubuntu 24.04 amd64, arm64 | 다운로드 폴더에서 해당 파일 하나를 `sudo apt install ./파일명.deb`로 설치한 뒤 앱 메뉴 또는 `cce-platform`으로 실행 | `$XDG_DATA_HOME/cce-platform` 또는 `~/.local/share/cce-platform` |
 | Windows x64 | 설치용 .exe 실행 후 시작 메뉴 → CCE Platform | `%LOCALAPPDATA%\CCE Platform` |
 
-설치 파일은 서명·공증되지 않아 OS가 실행을 제한할 수 있다. 신뢰할 수 있는 빌드의 .sha256과 대조한다. macOS는 `shasum -a 256 -c 파일명.pkg.sha256`, Linux는 `sha256sum -c 파일명.deb.sha256`, Windows는 PowerShell에서 `Get-FileHash 파일명.exe`로 확인한다.
+신뢰할 수 있는 빌드의 .sha256과 대조한다. macOS는 `shasum -a 256 -c 파일명.pkg.sha256`, Linux는 `sha256sum -c 파일명.deb.sha256`, Windows는 PowerShell에서 `Get-FileHash 파일명.exe`로 확인한다.
 
 ## 첫 실행
 

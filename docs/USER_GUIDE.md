@@ -8,7 +8,10 @@
 
 조직에서 접속 주소를 받았다면 아래 **로그인과 역할**로 이동하세요. 개인 PC에 설치하면 별도 데이터베이스가 생기며 조직 서버의 계정과 보고서는 동기화되지 않습니다.
 
-1. [설치 안내](DESKTOP.md)에서 운영체제와 CPU에 맞는 패키지와 SHA-256을 확인하세요. 직접 내려받을 때는 GitHub Actions의 **CCE Platform installers**에서 성공한 실행을 열고 해당 러너의 Artifacts를 풀어 사용합니다. CCE Ops 다운로드에는 웹 대시보드가 포함되지 않습니다.
+> [!WARNING]
+> macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
+
+1. [CCE Platform Desktop v0.1.0 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.1.0)에서 설치 파일과 해당 `.sha256` 파일을 받으세요. [설치 안내](DESKTOP.md)에 따라 체크섬을 확인한 뒤 설치하세요.
 2. macOS는 설치 후 응용 프로그램의 **CCE Platform → CCE Platform.command**, Ubuntu는 앱 메뉴의 **CCE Platform**, Windows는 시작 메뉴의 **CCE Platform**을 엽니다.
 3. 터미널에서 잠금 암호를 두 번 입력한 뒤 웹 관리자 비밀번호를 설정하세요. 잠금 암호는 15자 이상, 관리자 비밀번호는 15~256자입니다. 서로 다른 값을 안전하게 보관하세요.
 4. 열린 브라우저에서 아이디 `admin`과 관리자 비밀번호로 로그인하세요. 화면이 열리지 않으면 터미널에 표시된 주소를 복사하세요. 실행할 때마다 포트가 달라질 수 있습니다.
