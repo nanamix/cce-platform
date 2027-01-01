@@ -53,6 +53,7 @@ from .remediation import (
     transition,
 )
 from .security import stage_audit
+from .upload_processors import FORMATS
 
 findings = Blueprint("findings", __name__)
 
@@ -268,6 +269,15 @@ def dashboard_data():
     return {
         **finding_summary(visible(), day),
         "coverage": coverage,
+        "xml_asset": bool(
+            g.is_admin
+            and coverage
+            and not coverage[0]
+            and coverage[1]
+            and db.session.query(AssetInfo.id)
+            .filter(AssetInfo.platform.in_(tuple(FORMATS)))
+            .first()
+        ),
         "matched_checklist": bool(
             g.is_admin
             and coverage

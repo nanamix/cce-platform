@@ -1,4 +1,5 @@
 import os
+import re
 from ipaddress import ip_address
 from pathlib import Path
 
@@ -58,6 +59,7 @@ from CCE.models import (
 from CCE.monthly import monthly, monthly_report
 from CCE.notifications import notify
 from CCE.patches import patches
+from CCE.platforms import ASSET_PLATFORMS, PLATFORM_GROUPS
 from CCE.protection import protect_app
 from CCE.providers import configure
 from CCE.report_storage import configure_storage
@@ -71,8 +73,6 @@ from CCE.sso import sso, unlink_identity
 from CCE.tenants import configure_scope
 from CCE.transfer import copy_database
 from CCE.upload_processors import FORMATS
-
-ASSET_PLATFORMS = (*FORMATS, "container", "was")
 
 
 def asset_fields(form):
@@ -88,10 +88,17 @@ def asset_fields(form):
             "memo",
         )
     }
-    if (
-        fields["asset_type"] not in {"server", "cloud"}
-        or fields["platform"] not in ASSET_PLATFORMS
-    ):
+    if fields["asset_type"] not in {"server", "cloud"}:
+        abort(400)
+    if fields["platform"] == "__custom__":
+        custom = form.get("custom_platform", "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9가-힣][A-Za-z0-9가-힣 ._+-]{0,19}", custom):
+            abort(400)
+        aliases = {label.casefold(): code for code, label in ASSET_PLATFORMS.items()}
+        fields["platform"] = aliases.get(custom.casefold(), custom.lower())
+    elif fields["platform"] not in ASSET_PLATFORMS:
+        abort(400)
+    if "%" in fields["ip_address"]:
         abort(400)
     for name, value in fields.items():
         if len(value) > (AssetInfo.__table__.columns[name].type.length or 4096):
@@ -151,7 +158,12 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
     app.register_blueprint(insights)
     app.cli.add_command(ops_snapshot)
     app.cli.add_command(verify_audit)
-    app.jinja_env.globals["roles"] = ROLES
+    app.jinja_env.globals.update(
+        roles=ROLES,
+        platform_groups=PLATFORM_GROUPS,
+        platform_names=ASSET_PLATFORMS,
+        xml_platforms=FORMATS,
+    )
     app.register_blueprint(sso)
     app.cli.add_command(unlink_identity)
     app.register_blueprint(api)
@@ -344,9 +356,7 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
             flash("자산정보가 등록되었습니다.")
             return redirect(url_for("asset_info"))
         assets = AssetInfo.query.order_by(AssetInfo.id.desc()).all()
-        return render_template(
-            "asset_info.html", assets=assets, asset=None, platforms=ASSET_PLATFORMS
-        )
+        return render_template("asset_info.html", assets=assets, asset=None)
 
     @app.post("/asset_info/delete/<int:asset_id>")
     @admin_required
@@ -401,9 +411,7 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
             db.session.commit()
             flash("자산정보가 수정되었습니다.")
             return redirect(url_for("asset_info"))
-        return render_template(
-            "asset_edit.html", asset=asset, platforms=ASSET_PLATFORMS
-        )
+        return render_template("asset_edit.html", asset=asset)
 
     @app.route("/user_regi", methods=["GET", "POST"])
     @admin_required

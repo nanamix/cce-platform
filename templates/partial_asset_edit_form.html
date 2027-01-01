@@ -15,17 +15,34 @@
     </select>
   </div>
   <div class="form-row">
-    <label for="ip_address">IP</label>
-    <input type="text" name="ip_address" id="ip_address" value="{{ asset.ip_address if asset else '' }}" maxlength="45" required>
+    <label for="ip_address">IP 주소</label>
+    <div class="asset-field">
+      <input type="text" name="ip_address" id="ip_address" value="{{ asset.ip_address if asset else '' }}"
+             placeholder="192.0.2.10 또는 2001:db8::10" autocomplete="off" autocapitalize="off"
+             spellcheck="false" aria-describedby="ip-help" required>
+      <small id="ip-help" role="status">IPv4 또는 IPv6 주소 하나만 입력하세요. 포트와 CIDR은 제외하세요.</small>
+    </div>
   </div>
+  {% set custom = asset and asset.platform not in platform_names %}
   <div class="form-row">
     <label for="platform">플랫폼</label>
-    <select name="platform" id="platform" required>
-      <option value="">선택</option>
-      {% for value in platforms %}
-        <option value="{{ value }}" {% if asset and asset.platform == value %}selected{% endif %}>{{ value }}</option>
-      {% endfor %}
-    </select>
+    <div class="asset-field">
+      <select name="platform" id="platform" required aria-describedby="platform-help">
+        <option value="">플랫폼 선택</option>
+        {% for group, choices in platform_groups.items() %}
+          <optgroup label="{{ group }}">
+            {% for value, label in choices.items() %}
+              <option value="{{ value }}" {% if value in xml_platforms %}data-xml{% endif %} {% if asset and asset.platform == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+        <option value="__custom__" {% if custom %}selected{% endif %}>기타 · 직접 입력</option>
+      </select>
+      <input type="text" id="custom-platform" name="custom_platform" value="{{ asset.platform if custom else '' }}"
+             aria-label="직접 입력할 플랫폼" maxlength="20" placeholder="플랫폼 이름 (최대 20자)"
+             {% if custom %}required{% else %}disabled hidden{% endif %}>
+      <small id="platform-help" role="status">{% if not asset %}XML 자동 연결은 ‘XML 점검 지원’ 그룹만 가능합니다.{% elif asset.platform in xml_platforms %}XML 점검 지원 · 시스템 코드 {{ asset.platform }}{% else %}자산 관리 전용 · XML 자동 연결은 지원하지 않습니다.{% endif %}</small>
+    </div>
   </div>
   {% for name, label, limit in [('purpose', '용도', 100), ('manager_main', '관리자(정)', 50),
                                  ('manager_sub', '관리자(부)', 50), ('memo', '메모', 4096)] %}

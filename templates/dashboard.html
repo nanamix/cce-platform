@@ -17,8 +17,8 @@
   {% if config.DESKTOP_MODE and g.is_admin and coverage and not coverage[0] %}
   <section class="first-report" aria-label="첫 보고서 등록">
     <h3>첫 보고서를 등록해 보세요</h3>
-    {% set step = 3 if matched_checklist else (2 if coverage[1] else 1) %}
-    <p>현재 {{ step }} / 3단계 · {{ ['점검할 서버를 먼저 등록하세요.', '등록한 서버에 맞는 점검 기준을 추가하세요.', '자산과 기준에 맞는 점검 결과 XML을 올리세요.'][step - 1] }}</p>
+    {% set step = 3 if matched_checklist else (2 if xml_asset else 1) %}
+    <p>현재 {{ step }} / 3단계 · {{ ['XML 점검 지원 플랫폼의 자산을 먼저 등록하세요.', '등록한 서버에 맞는 점검 기준을 추가하세요.', '자산과 기준에 맞는 점검 결과 XML을 올리세요.'][step - 1] }}</p>
     <div>
       <button {% if step == 1 %}aria-current="step"{% endif %} data-url="{{ url_for('asset_info') }}"><strong>01　자산 관리</strong>점검할 서버의 IP와 플랫폼 등록</button>
       <button {% if step == 2 %}aria-current="step"{% endif %} data-url="{{ url_for('reports.checklists') }}"><strong>02　점검 기준 관리</strong>같은 플랫폼의 기준명과 버전 등록</button>

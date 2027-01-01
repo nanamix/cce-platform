@@ -71,6 +71,12 @@ panel.addEventListener('submit', async event => {
   const form = event.target;
   if (form.matches('.csv-export, .report-export')) return;
   event.preventDefault();
+  if (form.id === 'asset-form') {
+    const address = form.elements.namedItem('ip_address');
+    address.value = address.value.trim();
+    validateAddress(address);
+    if (!address.reportValidity()) return;
+  }
   if (form.matches('.asset-delete') && !window.confirm('정말 삭제하시겠습니까?')) return;
   if (form.matches('.publish-controls') && !window.confirm('확정 후에는 수정할 수 없습니다. 통제 연결을 확정할까요?')) return;
   if (form.matches('.role-change')) {
@@ -112,7 +118,49 @@ panel.addEventListener('submit', async event => {
   }
 });
 
+function addressIssue(raw) {
+  const value = raw.trim();
+  if (!value) return 'IP 주소를 입력하세요.';
+  if (value.includes('/')) return '주소 범위 대신 IP 주소 하나를 입력하세요. 예: 192.0.2.10';
+  if (value.includes('%')) return '인터페이스 이름(%en0 등)을 제외하세요.';
+  if (/^\d+(?:\.\d+){3}:/.test(value) || value.startsWith('[')) return '포트 번호와 대괄호 없이 주소만 입력하세요.';
+  if (value.includes(':')) {
+    if (/^[0-9a-f:.]+$/i.test(value)) {
+      try {
+        new URL('http://[' + value + ']/');
+        return '';
+      } catch { /* Fall through to the IPv6 hint. */ }
+    }
+    return 'IPv6 형식을 확인하세요. 예: 2001:db8::10';
+  }
+  const parts = value.split('.');
+  if (parts.length !== 4) return 'IPv4는 점으로 구분한 숫자 4개가 필요합니다. 예: 192.0.2.10';
+  for (const [index, part] of parts.entries()) {
+    if (!/^[0-9]{1,3}$/.test(part) || Number(part) > 255) return (index + 1) + '번째 값은 0~255 사이의 숫자여야 합니다.';
+    if (part.length > 1 && part.startsWith('0')) return (index + 1) + '번째 숫자 앞의 불필요한 0을 지우세요.';
+  }
+  return '';
+}
+
+function validateAddress(field) {
+  const issue = addressIssue(field.value);
+  field.setCustomValidity(issue);
+  field.setAttribute('aria-invalid', String(Boolean(issue)));
+  field.form.querySelector('#ip-help').textContent = issue ||
+    (field.value.includes(':') ? 'IPv6' : 'IPv4') + ' 주소 형식이 맞습니다.';
+}
+
 panel.addEventListener('input', event => {
+  if (event.target.id === 'ip_address') {
+    validateAddress(event.target);
+    return;
+  }
+  if (event.target.id === 'custom-platform') {
+    const name = event.target.value.trim();
+    const ok = /^[A-Za-z0-9가-힣][A-Za-z0-9가-힣 ._+-]{0,19}$/.test(name);
+    event.target.setCustomValidity(ok ? '' : '한글·영문·숫자로 시작하고 공백 및 . _ + - 만 추가할 수 있습니다.');
+    return;
+  }
   if (event.target.id === 'passwd') {
     const field = event.target;
     const missing = field.minLength - Array.from(field.value).length;
@@ -133,6 +181,18 @@ panel.addEventListener('input', event => {
 });
 
 panel.addEventListener('change', event => {
+  if (event.target.id === 'platform') {
+    const select = event.target;
+    const custom = panel.querySelector('#custom-platform');
+    custom.required = select.value === '__custom__';
+    custom.disabled = custom.hidden = !custom.required;
+    panel.querySelector('#platform-help').textContent = !select.value
+      ? 'XML 자동 연결은 ‘XML 점검 지원’ 그룹만 가능합니다.'
+      : select.selectedOptions[0].hasAttribute('data-xml')
+        ? 'XML 점검 지원 · 시스템 코드 ' + select.value
+        : '자산 관리 전용 · XML 자동 연결은 지원하지 않습니다.';
+    return;
+  }
   if (event.target.id !== 'system-select') return;
   const checklist = panel.querySelector('#checklist');
   checklist.value = '';

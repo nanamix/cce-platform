@@ -681,3 +681,10 @@ header .sso-link { color: white; font-size: .92rem; margin-left: 12px; }
   .work .filters > label { grid-template-columns: minmax(0, 1fr); }
   .work .filters .kev-filter { min-height: 30px; }
 }
+
+#asset-form .asset-field { flex: 1 1 200px; min-width: 0; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+#asset-form .asset-field :is(input, select) { width: 100%; }
+#asset-form .asset-field small { color: #445b74; line-height: 1.45; }
+#asset-form input[aria-invalid="true"] { border-color: #a93636; }
+#asset-form input[aria-invalid="true"] + small { color: #a12828; }
+#asset-form input[aria-invalid="false"] + small { color: #116653; }

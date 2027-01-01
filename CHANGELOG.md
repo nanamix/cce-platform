@@ -11,6 +11,12 @@
 
 ## 플랫폼 변경 이력
 
+### [Desktop v0.3.6](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.6)
+
+- 자산 등록과 수정 시 IPv4·IPv6 입력 오류를 바로 안내하고 서버에서도 검증합니다.
+- 플랫폼을 45종으로 확대하고 직접 입력을 추가했습니다. 기존 XML 점검 연동 7종과 자산 관리 전용 플랫폼을 구분합니다.
+- 첫 보고서 등록 안내에서 XML 연동 가능한 자산이 있는지 확인합니다.
+
 ### [Desktop v0.3.5](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.5)
 
 - 앱 시작 시 잠금 파일 오류를 수정하고 첫 실행과 재실행 검사를 추가했습니다.

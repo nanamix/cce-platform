@@ -12,7 +12,7 @@
         <td data-label="자산종류">{{ asset.asset_type }}</td>
         <td data-label="호스트">{{ asset.hostname or '—' }}</td>
         <td data-label="IP">{{ asset.ip_address }}</td>
-        <td data-label="플랫폼">{{ asset.platform }}</td>
+        <td data-label="플랫폼">{{ platform_names.get(asset.platform, asset.platform) }}{% if asset.platform not in xml_platforms %}<small>자산 관리 전용</small>{% endif %}</td>
         <td data-label="용도">{{ asset.purpose }}</td>
         <td data-label="관리자(정)">{{ asset.manager_main }}</td>
         <td data-label="관리자(부)">{{ asset.manager_sub }}</td>
