@@ -6,7 +6,7 @@
 
 ## 1. 내 PC에 맞는 파일 받기
 
-[GitHub에서 CCE Platform Desktop v0.2.0 열기](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.2.0) → **Assets**를 펼치세요. 아래 표에서 **설치 파일 하나**와 **그 이름 끝에 `.sha256`이 붙은 파일 하나**를 같은 폴더에 저장하세요. 파일 이름은 그대로 두세요. `Source code`와 `cce-ops`는 건너뛰세요.
+[GitHub에서 CCE Platform Desktop v0.3.0 열기](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.0) → **Assets**를 펼치세요. 아래 표에서 **설치 파일 하나**와 **그 이름 끝에 `.sha256`이 붙은 파일 하나**를 같은 폴더에 저장하세요. 파일 이름은 그대로 두세요. `Source code`와 `cce-ops`는 건너뛰세요.
 
 | 내 PC에서 확인할 항목 | 설치 파일 이름 끝부분 |
 |---|---|
@@ -15,8 +15,6 @@
 | Windows 설정 → 시스템 → 정보 → 시스템 종류가 x64 | `win32-x86_64.exe` |
 | Ubuntu 24.04 터미널에서 `dpkg --print-architecture` 결과가 `amd64` | `linux-x86_64.deb` |
 | 같은 명령의 결과가 `arm64` | `linux-arm64.deb` |
-
-> **이 프로젝트에서 직접 빌드한 Mac 개발판을 시험할 경우** Apple Silicon용 v0.3.0 파일 두 개는 프로젝트의 `target/desktop/`에 있습니다. 아래 macOS 명령에서 첫 줄을 프로젝트 루트 기준 `cd target/desktop`으로 바꾸고 파일 이름의 `0.2.0`을 `0.3.0`으로 바꾸세요. 두 버전은 같은 사용자 데이터 폴더를 사용합니다. 처음에는 한 버전만 선택하세요.
 
 ## 2. 파일 확인 후 설치하기
 
@@ -28,7 +26,7 @@
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c cce-platform-0.2.0-darwin-arm64.pkg.sha256
+   shasum -a 256 -c cce-platform-0.3.0-darwin-arm64.pkg.sha256
    ```
 
 2. 결과가 `OK`이면 Finder에서 **다운로드**를 열어 `.pkg`를 더블클릭하세요. 설치 안내에 따라 **계속 → 설치**를 선택하세요. macOS가 인증을 요청하면 Mac 계정으로 승인하세요.
@@ -42,8 +40,8 @@
 1. 파일 두 개가 있는 폴더에서 주소 표시줄에 `powershell`을 입력하고 Enter를 누르세요. 아래 두 명령을 실행하세요.
 
    ```powershell
-   Get-FileHash .\cce-platform-0.2.0-win32-x86_64.exe -Algorithm SHA256 | Format-List Hash
-   Get-Content .\cce-platform-0.2.0-win32-x86_64.exe.sha256
+   Get-FileHash .\cce-platform-0.3.0-win32-x86_64.exe -Algorithm SHA256 | Format-List Hash
+   Get-Content .\cce-platform-0.3.0-win32-x86_64.exe.sha256
    ```
 
 2. 첫 결과의 Hash와 두 번째 결과 맨 앞의 64자 값이 같은지 확인하세요. 영문 대소문자는 무시해도 됩니다.
@@ -54,13 +52,13 @@
 1. 두 파일이 있는 폴더에서 **터미널에서 열기**를 선택하세요. 아래는 amd64용입니다. ARM64에서는 두 명령 모두 `x86_64`를 `arm64`로 바꾸세요.
 
    ```sh
-   sha256sum -c cce-platform-0.2.0-linux-x86_64.deb.sha256
+   sha256sum -c cce-platform-0.3.0-linux-x86_64.deb.sha256
    ```
 
 2. 결과가 `OK`일 때만 설치하세요. 필요한 라이브러리를 받으려면 네트워크 연결이 필요할 수 있습니다.
 
    ```sh
-   sudo apt install ./cce-platform-0.2.0-linux-x86_64.deb
+   sudo apt install ./cce-platform-0.3.0-linux-x86_64.deb
    ```
 
 3. 앱 메뉴에서 **CCE Platform**을 실행하거나 터미널에서 `cce-platform`을 입력하세요.

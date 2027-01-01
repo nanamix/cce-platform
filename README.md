@@ -6,7 +6,7 @@
 
 CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector[^collector]에서 수행합니다.
 
-[CCE Platform Desktop v0.2.0 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.2.0) · [처음 설치하기 · 파일 선택부터 첫 로그인까지](docs/DESKTOP.md)
+[CCE Platform Desktop v0.3.0 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.0) · [처음 설치하기 · 파일 선택부터 첫 로그인까지](docs/DESKTOP.md)
 
 > [!WARNING]
 > macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
@@ -14,7 +14,7 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 | 하려는 작업 | 시작할 문서 |
 |---|---|
 | PC에 대시보드 설치 및 실행 | [macOS · Ubuntu · Windows 설치 가이드](docs/DESKTOP.md) |
-| 0.3.0 개발판의 자산 보호·서버 연동·서명 빌드 | [로드맵 운영 가이드](docs/ROADMAP.md) |
+| 0.3.0의 자산 보호·서버 연동·서명 빌드 | [로드맵 운영 가이드](docs/ROADMAP.md) |
 | Desktop과 사내 서버의 코드·배포 설정 분리 | [저장소 운영 가이드](docs/REPOSITORIES.md) |
 | 첫 XML 등록, 담당자 배정, 재점검 승인, 운영·비용 보고서 확인 | [사용자 가이드](docs/USER_GUIDE.md) |
 | 로컬 환경 구성, 코드 탐색, 기능 변경과 테스트 | [개발자 가이드](docs/DEVELOPER_GUIDE.md) |
