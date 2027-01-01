@@ -5,7 +5,7 @@
         <small>{{ cve.id }} · {{ cve.status }} · {{ kst(cve.modified) }} KST</small>
         <h2>공급사 공지에서 확인한 영향 버전</h2>
       {% else %}
-        <small>자산 #{{ asset.id }} · {{ asset.hostname or asset.ip_address }}</small>
+        <small>자산 #{{ asset.id }} · {{ '정보 보호' if g.mask_assets else (asset.hostname or asset.ip_address) }}</small>
         <h2>설치 제품</h2>
       {% endif %}
     </div>

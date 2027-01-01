@@ -165,12 +165,13 @@ locals {
     CCE_PG_CA       = "/run/cce/pg-ca.pem"
   })
   app_env = merge(local.db_env, {
-    CCE_HOST       = var.host
-    CCE_TLS_CERT   = "/run/cce/tls.crt"
-    CCE_TLS_KEY    = "/run/cce/tls.key"
-    CCE_DATA_DIR   = local.s3 ? "/run/cce/data" : "/var/lib/cce/data"
-    CCE_ALB_HEALTH = "1"
-    TMPDIR         = "/run/cce"
+    CCE_HOST           = var.host
+    CCE_TLS_CERT       = "/run/cce/tls.crt"
+    CCE_TLS_KEY        = "/run/cce/tls.key"
+    CCE_DATA_DIR       = local.s3 ? "/run/cce/data" : "/var/lib/cce/data"
+    CCE_SERVER_PROFILE = "managed"
+    CCE_ALB_HEALTH     = "1"
+    TMPDIR             = "/run/cce"
     }, local.s3 ? {
     CCE_REPORT_STORAGE      = "s3"
     CCE_REPORT_BUCKET       = var.report_bucket

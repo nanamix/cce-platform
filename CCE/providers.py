@@ -56,6 +56,24 @@ class Provider:
     client: str
     secret: str = field(repr=False)
     origin: str
+    allowed_roles: frozenset[int] | None = None
+
+    group_roles: tuple[tuple[str, int], ...] = field(default=(), repr=False)
+
+    def mapped_role(self, claims):
+        if not self.group_roles:
+            return None
+        key = "cognito:groups" if self.name == "cognito" else "groups"
+        groups = claims.get(key)
+        if not isinstance(groups, list) or any(not isinstance(g, str) for g in groups):
+            raise ValueError
+        roles = {role for group, role in self.group_roles if group in groups}
+        if len(roles) != 1:
+            raise ValueError
+        return roles.pop()
+
+    def permits(self, level):
+        return self.allowed_roles is None or level in self.allowed_roles
 
     @property
     def source(self):
@@ -67,7 +85,8 @@ class Provider:
 
     @property
     def context(self):
-        return [self.name, self.issuer, self.client, self.origin]
+        policy = hashlib.sha256(json.dumps(self.group_roles).encode()).hexdigest()
+        return [self.name, self.issuer, self.client, self.origin, policy]
 
 
 def configure(app):
@@ -115,7 +134,37 @@ def configure(app):
                 issuer,
             ):
                 raise ValueError("Cognito 사용자 풀 발급자를 확인하세요.")
-        providers[name] = Provider(name, issuer, client, secret, origin)
+        allowed = None
+        configured = os.environ.get(prefix + "ALLOWED_ROLES")
+        if configured is not None:
+            from .auth import ROLES
+
+            roles = {item.strip() for item in configured.split(",")}
+            if not roles.issubset({str(role) for role in ROLES}):
+                raise ValueError("SSO ALLOWED_ROLES에 유효한 역할 번호를 지정하세요.")
+            allowed = frozenset(map(int, roles))
+        mapping = os.environ.get(prefix + "GROUP_ROLES")
+        group_roles = ()
+        if mapping is not None:
+            if name not in ("microsoft", "cognito", "oidc"):
+                raise ValueError("GROUP_ROLES 공급자를 확인하세요.")
+            pairs = json.loads(mapping, object_pairs_hook=tuple)
+            if (
+                not isinstance(pairs, tuple)
+                or not pairs
+                or any(
+                    not group.strip()
+                    or type(role) is not int
+                    or role not in (1, 3, 5, 7)
+                    for group, role in pairs
+                )
+                or len(dict(pairs)) != len(pairs)
+            ):
+                raise ValueError("GROUP_ROLES 그룹과 역할을 확인하세요.")
+            group_roles = tuple(sorted(pairs))
+        providers[name] = Provider(
+            name, issuer, client, secret, origin, allowed, group_roles
+        )
         app.jinja_env.globals["sso_labels"][name] = LABELS[name]
 
 
@@ -253,7 +302,7 @@ def verify_id(provider, flow, encoded):
         )
     ):
         raise ValueError
-    return claims["sub"]
+    return claims["sub"], provider.mapped_role(claims)
 
 
 def identify(provider, flow, code):
@@ -283,8 +332,9 @@ def identify(provider, flow, code):
         if type(user["id"]) is not int or user["id"] <= 0:
             raise ValueError
         subject = str(user["id"])
+        role = None
     else:
-        subject = verify_id(provider, flow, tokens["id_token"])
+        subject, role = verify_id(provider, flow, tokens["id_token"])
     if (
         not isinstance(subject, str)
         or not subject.strip()
@@ -292,9 +342,7 @@ def identify(provider, flow, code):
         or not subject.isprintable()
     ):
         raise ValueError
-    # Never use email, login names or remote group membership for authorization.
-    # 이메일, 로그인 이름이나 외부 그룹 소속을 권한 판단에 사용하지 않는다.
     identity = hashlib.sha256(
         json.dumps([provider.issuer, subject]).encode()
     ).hexdigest()
-    return identity, "…" + subject[-6:]
+    return identity, "…" + subject[-6:], role

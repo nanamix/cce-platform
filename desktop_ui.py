@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
-from PySide6.QtCore import QLockFile, QPointF, QRectF, Qt, QTimer, QUrl
+from PySide6.QtCore import QLockFile, QPointF, QRectF, QSettings, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 from waitress import create_server, wasyncore
 
 from init_db import AdminSetupRequiredError
+from scripts.desktop_release import VERSION, check_updates
 
 STYLE = """
 QWidget { background: transparent; color: #edf4ff; font-size: 15px; }
@@ -114,6 +115,16 @@ class Launcher(QWidget):
             self.secondary,
         ):
             layout.addWidget(widget)
+        self.updates = QCheckBox("앱 시작 시 GitHub에서 새 버전 확인")
+        self.updates.setToolTip(
+            "공개 릴리스 목록만 조회합니다. 설치 파일을 자동 실행하지 않습니다."
+        )
+        self.settings = QSettings("nanamix", "CCE Platform")
+        self.updates.setChecked(self.settings.value("updates", False, type=bool))
+        self.updates.toggled.connect(self.toggle_updates)
+        layout.addWidget(self.updates)
+        self.update_timer = QTimer(self)
+        self.update_timer.timeout.connect(self.update_result)
         self.entry.returnPressed.connect(self.advance)
         self.confirm.returnPressed.connect(self.submit)
         self.timer = QTimer(self)
@@ -177,6 +188,7 @@ class Launcher(QWidget):
             widget.setVisible(state != "ready")
         self.confirm.setVisible(setup)
         self.confirm_label.setVisible(setup)
+        self.updates.setVisible(state == "ready")
         self.secondary.setVisible(state in ("admin", "ready"))
         self.secondary.setText("이전 단계" if state == "admin" else "앱 종료")
         if state == "new":
@@ -204,7 +216,7 @@ class Launcher(QWidget):
             self.label.setText("잠금 암호")
             self.primary.setText("잠금 해제하고 열기")
         else:
-            self.step.setText("●  실행 중")
+            self.step.setText(f"●  실행 중   v{VERSION}")
             self.title.setText("대시보드가 준비됐습니다")
             self.hint.setText(
                 "브라우저에서 로그인하세요. 처음 만든 계정의 아이디는 admin입니다.\n\n브라우저를 닫아도 앱은 계속 실행됩니다. 작업을 마치면 이 창에서 앱을 종료하세요.\n\n"
@@ -304,9 +316,48 @@ class Launcher(QWidget):
             )
             return
         self.url = f"http://127.0.0.1:{server.effective_port}/"
-        self.pool.submit(serve, server, self.stop, app)
+        self.server_pool = ThreadPoolExecutor(max_workers=1)
+        self.server_pool.submit(serve, server, self.stop, app)
         self.page("ready")
         self.submit()
+        if self.updates.isChecked():
+            self.start_check()
+
+    def toggle_updates(self, enabled):
+        self.settings.setValue("updates", enabled)
+        if enabled:
+            self.start_check()
+        else:
+            self.error.clear()
+
+    def start_check(self):
+        if not self.update_timer.isActive():
+            self.update_job = self.pool.submit(check_updates)
+            self.update_timer.start(200)
+
+    def update_result(self):
+        if not self.update_job.done():
+            return
+        self.update_timer.stop()
+        if not self.updates.isChecked():
+            return
+        try:
+            result = self.update_job.result()
+        except Exception:
+            self.error.setText("새 버전을 확인할 수 없습니다. 네트워크를 확인하세요.")
+            return
+        self.error.clear()
+        if result:
+            version, url = result
+            if (
+                QMessageBox.question(
+                    self,
+                    "업데이트",
+                    f"v{version} 다운로드 페이지를 열까요? 설치 전 데이터 폴더를 백업하세요.",
+                )
+                == QMessageBox.Yes
+            ):
+                QDesktopServices.openUrl(QUrl(url))
 
     def closeEvent(self, event):  # noqa: N802
         if self.job is not None:
@@ -325,8 +376,11 @@ class Launcher(QWidget):
         ):
             event.ignore()
             return
+        self.update_timer.stop()
         self.stop.set()
-        self.pool.shutdown()
+        if self.state == "ready":
+            self.server_pool.shutdown()
+        self.pool.shutdown(wait=False)
         event.accept()
 
 

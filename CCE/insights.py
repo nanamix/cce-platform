@@ -4,6 +4,7 @@
 
 import hmac
 from datetime import UTC, datetime
+from itertools import islice
 
 import click
 from flask import (
@@ -47,10 +48,16 @@ def matches(q, *columns):
     return or_(*(column.icontains(q, autoescape=True) for column in columns))
 
 
+def contains(q, *values):
+    return any(q.casefold() in (value or "").casefold() for value in values)
+
+
 def results(q):
     if g.asset_writer:
-        assets = AssetInfo.query.filter(
-            matches(q, AssetInfo.hostname, AssetInfo.ip_address, AssetInfo.platform)
+        assets = (
+            a
+            for a in AssetInfo.query.order_by(AssetInfo.id.desc()).yield_per(128)
+            if contains(q, a.hostname, a.ip_address, a.platform)
         )
         yield (
             "자산",
@@ -59,7 +66,7 @@ def results(q):
                     f"#{a.id} · {a.hostname or a.ip_address} · {a.platform}",
                     url_for("reviews.releases", asset_id=a.id),
                 )
-                for a in assets.order_by(AssetInfo.id.desc()).limit(LIMIT)
+                for a in islice(assets, LIMIT)
             ],
         )
         products = InstalledRelease.query.filter(matches(q, InstalledRelease.product))
@@ -75,15 +82,22 @@ def results(q):
                 ).limit(LIMIT)
             ],
         )
-    files = visible_files().filter(matches(q, UploadFile.hostname, UploadFile.systems))
+    files = visible_files().order_by(UploadFile.id.desc())
+    if g.mask_assets:
+        files = files.filter(matches(q, UploadFile.systems)).limit(LIMIT)
+    else:
+        files = islice(
+            (r for r in files.yield_per(128) if contains(q, r.systems, r.hostname)),
+            LIMIT,
+        )
     yield (
         "점검 보고서",
         [
             (
-                f"#{r.id} · {r.hostname or r.systems or '점검'}",
+                f"#{r.id} · {(not g.mask_assets and r.hostname) or r.systems or '점검'}",
                 url_for("reports.file_detail", file_id=r.id),
             )
-            for r in files.order_by(UploadFile.id.desc()).limit(LIMIT)
+            for r in files
         ],
     )
     cves = CVE.query.filter(matches(q, CVE.id))

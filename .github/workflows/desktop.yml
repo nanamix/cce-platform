@@ -37,8 +37,29 @@ jobs:
             libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 \
             libxcb-shape0 libxcb-xinerama0 libxcb-randr0
       - run: python -m pip install -r requirements-desktop.txt
+      - run: python -m pip check
+      - run: python scripts/check_git_data.py
       - run: python -m scripts.test_desktop_gui
       - run: python scripts/package_desktop.py
+      - name: Verify Linux installation and launch
+        if: runner.os == 'Linux'
+        working-directory: target/desktop
+        run: |
+          sha256sum -c ./*.deb.sha256
+          sudo dpkg -i ./*.deb
+          /usr/bin/cce-platform --smoke-test
+      - name: Verify Windows installation and launch
+        if: runner.os == 'Windows'
+        working-directory: target/desktop
+        shell: pwsh
+        run: |
+          $installer = Get-Item ./*.exe
+          $expected = ((Get-Content "$($installer.FullName).sha256" -Raw) -split '\s+')[0]
+          if ((Get-FileHash $installer.FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+          $setup = Start-Process $installer.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw 'Installation failed' }
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\CCE Platform\cce-platform.exe" -ArgumentList '--smoke-test' -Wait -PassThru
+          if ($app.ExitCode -ne 0) { throw 'Launch failed' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: cce-platform-${{ matrix.runner }}

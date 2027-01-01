@@ -8,7 +8,7 @@ from pathlib import Path
 
 from app import create_app
 from CCE.db_config import external_db
-from CCE.tenants import TenantRouter, registry
+from CCE.tenants import TenantRouter, prefix, registry
 
 
 def alb_health(app, host):
@@ -35,8 +35,35 @@ def alb_health(app, host):
     return wrapped
 
 
+def check_server_storage(scope=None):
+    """Reject Desktop vaults before opening any server database."""
+    data = Path(os.environ.get("CCE_DATA_DIR", ""))
+    base = prefix(scope) if scope else "CCE_"
+    folder = data / scope if scope else data
+    vault = folder / "keys.enc"
+    if vault.exists() or vault.is_symlink():
+        raise RuntimeError("Desktop 데이터 폴더는 서버에서 사용할 수 없습니다.")
+    profile = os.getenv("CCE_SERVER_PROFILE", "standard")
+    if profile == "standard":
+        return
+    if profile != "managed":
+        raise RuntimeError("CCE_SERVER_PROFILE은 standard 또는 managed여야 합니다.")
+    if not os.getenv(base + "AUDIT_KEY") or not os.getenv(base + "REPORT_KEY"):
+        raise RuntimeError("managed 서버에는 감사 키와 보고서 키가 필요합니다.")
+    families = [
+        name for name in ("PG", "MYSQL", "AURORA") if os.getenv(base + name + "_HOST")
+    ]
+    if len(families) != 1:
+        raise RuntimeError("managed 서버에는 외부 DB 한 개가 필요합니다.")
+    if os.getenv(base + families[0] + "_SSLMODE", "verify-full") != "verify-full":
+        raise RuntimeError("managed 서버 DB에는 verify-full이 필요합니다.")
+
+
 def production_app():
-    if hosts := registry():
+    hosts = registry()
+    for scope in hosts or [None]:
+        check_server_storage(scope)
+    if hosts:
         return TenantRouter(
             {host: create_app(tenant_id=scope) for scope, host in hosts.items()}
         )

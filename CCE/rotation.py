@@ -14,12 +14,25 @@ from sqlalchemy import String, cast, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
 from .database import write_lock
-from .models import FindingEvent, PatchEvent, UploadFile, UploadRecord, db
+from .models import (
+    AssetInfo,
+    FindingEvent,
+    IPAddress,
+    PatchEvent,
+    UploadFile,
+    UploadRecord,
+    db,
+)
 from .report_storage import report_store
 from .retention import report_path
 from .security import audit_event
 
 COLUMNS = (
+    (AssetInfo, "ip_address"),
+    (AssetInfo, "hostname"),
+    (UploadFile, "hostname"),
+    (IPAddress, "ip"),
+    (UploadRecord, "ip"),
     (UploadRecord, "comment"),
     (UploadRecord, "data"),
     (FindingEvent, "note"),

@@ -169,3 +169,16 @@ def test_issue_approval_and_target_validation(app, people, monkeypatch):
         http.assert_not_called()
     with app.app_context():
         assert PatchIssue.query.count() == 0
+
+
+def test_jira_digest_is_aggregate_only(app, approved):
+    runner = app.test_cli_runner()
+    args = ["notify", "--include-jira", "--channel", "slack"]
+    with patch("CCE.notifications.webhook") as webhook:
+        preview = runner.invoke(args=args)
+        assert preview.exit_code == 0 and "미연결 1건" in preview.output
+        assert NAME not in preview.output
+        webhook.assert_not_called()
+        assert runner.invoke(args=[*args, "--send"]).exit_code == 0
+        webhook.assert_called_once()
+        assert "미연결 1건" in webhook.call_args.args[1]

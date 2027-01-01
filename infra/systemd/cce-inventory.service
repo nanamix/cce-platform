@@ -1,0 +1,18 @@
+[Unit]
+Description=CCE EC2 inventory preview
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=cce
+WorkingDirectory=/opt/cce
+EnvironmentFile=/etc/cce/inventory.conf
+ExecStart=/opt/cce/.venv/bin/python -m flask --app app:create_app sync-ec2 --account ${INVENTORY_ACCOUNT} --region ${INVENTORY_REGION} --vpc ${INVENTORY_VPC}
+TimeoutStartSec=15min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/cce
+UMask=0077

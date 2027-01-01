@@ -4,7 +4,7 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import column_property, deferred
 
 from .db_types import LONG_TEXT, STRING, TIMESTAMP
-from .protection import EncryptedText
+from .protection import EncryptedIdentifier, EncryptedText
 
 db = SQLAlchemy(session_options={"expire_on_commit": False})
 
@@ -40,7 +40,7 @@ class UploadFile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     __table_args__ = (db.Index("ix_upload_owner_time", "reg_name", "upload_time"),)
     asset_id = db.Column(db.Integer, db.ForeignKey("asset_info.id"), index=True)
-    hostname = db.Column(db.String(253))
+    hostname = db.Column(EncryptedIdentifier(253))
     match_status = db.Column(
         db.String(16), nullable=False, default="pending", server_default="pending"
     )
@@ -61,7 +61,7 @@ class IPAddress(db.Model):
     upload_file_id = db.Column(
         db.Integer, db.ForeignKey("upload_file.id"), nullable=False
     )
-    ip = db.Column(STRING, nullable=False)
+    ip = db.Column(EncryptedIdentifier(), nullable=False)
 
 
 class UploadRecord(db.Model):
@@ -75,21 +75,23 @@ class UploadRecord(db.Model):
     result = db.Column(db.String(20), nullable=False)
     comment = db.Column(EncryptedText())
     data = db.Column(EncryptedText())
-    ip = db.Column(STRING, nullable=False)
+    ip = db.Column(EncryptedIdentifier(), nullable=False)
     reg_name = db.Column(STRING, nullable=True)
 
 
 class AssetInfo(db.Model):
     __tablename__ = "asset_info"
-    __table_args__ = (db.Index("ix_asset_match", "platform", "ip_address"),)
-    hostname = db.Column(db.String(253))
+    __table_args__ = (db.Index("ix_asset_platform", "platform"),)
+    hostname = db.Column(EncryptedIdentifier(253))
     id = db.Column(
         db.Integer, primary_key=True, autoincrement=True
     )  # Sequence number (automatic) / 순번 (자동)
     asset_type = db.Column(
         db.String(20), nullable=False
     )  # Asset type (server or cloud) / 자산종류 (server/cloud)
-    ip_address = db.Column(db.String(45), nullable=False)  # IP address / IP 주소
+    ip_address = db.Column(
+        EncryptedIdentifier(45), nullable=False
+    )  # IP address / IP 주소
     platform = db.Column(db.String(20), nullable=False)  # Platform / 플랫폼
     purpose = db.Column(db.String(100))  # Purpose / 용도
     manager_main = db.Column(db.String(50))  # Primary administrator / 관리자(정)

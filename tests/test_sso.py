@@ -351,3 +351,37 @@ def test_discovery_failure_and_ip_budget(app, enabled, client, monkeypatch):
     assert client.post("/sso/oidc/start", data=data, **ORIGIN).status_code == 502
     result = client.post("/sso/oidc/start", data=data, **ORIGIN)
     assert result.status_code == 429 and int(result.headers["Retry-After"]) > 0
+
+
+def test_provider_role_restriction(app, client, provider_flow, monkeypatch):
+    bind(client, provider_flow)
+    assert client.get(provider_flow(), **ORIGIN).location == "/"
+    monkeypatch.setenv("CCE_SSO_GOOGLE_ALLOWED_ROLES", "5,9")
+    configure(app)
+    assert client.get("/", **ORIGIN).location == "/login"
+    assert client.get(provider_flow(), **ORIGIN).status_code == 403
+    monkeypatch.setenv("CCE_SSO_GOOGLE_ALLOWED_ROLES", "99")
+    with pytest.raises(ValueError, match="ALLOWED_ROLES"):
+        configure(app)
+
+
+def test_signed_groups_require_one_approved_role(
+    app, client, provider_flow, enabled, monkeypatch
+):
+    bind(client, provider_flow, "oidc")
+    monkeypatch.setenv("CCE_SSO_OIDC_GROUP_ROLES", '{"staff":1,"owners":5}')
+    configure(app)
+    enabled.update(app.extensions["sso"])
+    for groups in (None, "staff", [], ["owners"], ["staff", "owners"]):
+        url = provider_flow("oidc", overrides={"groups": groups})
+        assert client.get(url, **ORIGIN).status_code == 403
+    url = provider_flow("oidc", overrides={"groups": ["staff"]})
+    assert client.get(url, **ORIGIN).location == "/"
+    assert client.get("/", **ORIGIN).status_code == 200
+    monkeypatch.setenv("CCE_SSO_OIDC_GROUP_ROLES", '{"other":1}')
+    configure(app)
+    assert client.get("/", **ORIGIN).location == "/login"
+    for invalid in ('{"staff":9}', '{"staff":1,"staff":3}', "{}", '{"staff":true}'):
+        monkeypatch.setenv("CCE_SSO_OIDC_GROUP_ROLES", invalid)
+        with pytest.raises(ValueError):
+            configure(app)

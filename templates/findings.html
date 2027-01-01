@@ -29,7 +29,7 @@
           {% set state='expired' if f.state=='exception' and f.exception_until < day else f.state %}
           <tr>
             <td><button data-url="{{ url_for('findings.finding_detail',finding_id=f.id) }}">#{{ f.asset_id }} · {{ f.item_id }}</button>
-              <small>{{ f.asset.platform }} · {{ f.asset.hostname or f.asset.ip_address }}</small></td>
+              <small>{{ f.asset.platform }} · {{ '정보 보호' if g.mask_assets else (f.asset.hostname or f.asset.ip_address) }}</small></td>
             <td>{{ f.checklist.name }} {{ f.checklist.version }}</td>
             <td>{{ severities[f.severity] }}</td>
             <td><span class="pill {{ state }}">{{ states[state] }}</span></td>

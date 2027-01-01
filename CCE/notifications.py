@@ -17,11 +17,48 @@ from flask.cli import with_appcontext
 from sqlalchemy import case, func
 
 from .database import write_lock
-from .models import AgentSchedule, Delivery, Finding, FindingEvent, PatchRequest, db
+from .models import (
+    CVE,
+    AgentSchedule,
+    Delivery,
+    Finding,
+    FindingEvent,
+    PatchIssue,
+    PatchRequest,
+    db,
+)
 from .remediation import KST, now_utc, today
 from .security import audit_event
 
 CHANNELS = ("slack", "discord", "teams", "email")
+
+
+def jira_summary():
+    rows = (
+        db.session.query(PatchIssue.state, func.count(PatchRequest.id))
+        .select_from(PatchRequest)
+        .join(CVE, CVE.id == PatchRequest.cve_id)
+        .outerjoin(
+            PatchIssue,
+            (PatchIssue.request_id == PatchRequest.id)
+            & (PatchIssue.provider == "jira"),
+        )
+        .filter(
+            PatchRequest.active.is_(True),
+            PatchRequest.state == "approved",
+            CVE.severity != "rejected",
+            CVE.modified == PatchRequest.reviewed_revision,
+        )
+        .group_by(PatchIssue.state)
+        .all()
+    )
+    counts = dict(rows)
+    pending = counts.get(None, 0)
+    failed = counts.get("failed", 0)
+    uncertain = counts.get("unknown", 0) + counts.get("sending", 0)
+    if pending + failed + uncertain:
+        return f"Jira 승인 패치 · 미연결 {pending}건 · 요청 거절 {failed}건 · 전송 확인 {uncertain}건"
+    return None
 
 
 def digest(day):
@@ -206,16 +243,21 @@ def deliver(day, channel, message):
 
 
 @click.command("notify")
+@click.option(
+    "--include-jira", is_flag=True, help="승인 패치의 Jira 연결 현황을 건수로 포함"
+)
 @click.option("--channel", type=click.Choice(CHANNELS), multiple=True)
 @click.option(
     "--send", is_flag=True, help="명시한 채널로 전송합니다. 기본은 미리보기입니다."
 )
 @with_appcontext
-def notify(channel, send):
+def notify(channel, send, include_jira):
     if send and not channel:
         raise click.UsageError("전송할 --channel을 선택하세요.")
     day = today()
     message = digest(day)
+    if include_jira and (summary := jira_summary()):
+        message = "\n".join(filter(None, [message, summary]))
     db.session.rollback()
     if not message or not send:
         click.echo(message or "알림 대상이 없습니다.")

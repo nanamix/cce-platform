@@ -1,7 +1,5 @@
 import re
 
-from sqlalchemy import func
-
 from .models import AssetInfo
 
 
@@ -18,23 +16,24 @@ def normalize_host(value):
 
 
 def match_asset(system, addresses, hostname):
-    candidates = AssetInfo.query.filter(AssetInfo.platform == system)
-    ip_rows = (
-        candidates.filter(AssetInfo.ip_address.in_(addresses)).all()
-        if addresses
-        else []
-    )
-    names = (
-        candidates.filter(func.lower(AssetInfo.hostname) == hostname).all()
-        if hostname
-        else []
-    )
-    ids = {row.id for row in ip_rows + names}
-    if not ids:
+    if not addresses and not hostname:
         return None, "pending"
-    if len(ids) > 1:
-        return None, "ambiguous"
-    row = (ip_rows or names)[0]
-    if (addresses and not ip_rows) or (hostname and row.hostname and not names):
+    addresses = set(addresses)
+    found = None
+    candidates = AssetInfo.query.filter_by(platform=system).with_entities(
+        AssetInfo.id, AssetInfo.ip_address, AssetInfo.hostname
+    )
+    for row in candidates.yield_per(256):
+        ip_match = row.ip_address in addresses
+        host_match = hostname and row.hostname and row.hostname.lower() == hostname
+        if ip_match or host_match:
+            if found:
+                return None, "ambiguous"
+            found = row
+    if not found:
+        return None, "pending"
+    if (addresses and found.ip_address not in addresses) or (
+        hostname and found.hostname and found.hostname.lower() != hostname
+    ):
         return None, "conflict"
-    return row.id, "auto"
+    return found.id, "auto"

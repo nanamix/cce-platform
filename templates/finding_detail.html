@@ -2,7 +2,7 @@
   {% set state='expired' if f.state=='exception' and f.exception_until < day else f.state %}
   <div class="work-head">
     <div>
-      <small>자산 #{{ f.asset_id }} · {{ f.asset.hostname or f.asset.ip_address }} · {{ f.asset.platform }}</small>
+      <small>자산 #{{ f.asset_id }} · {{ '정보 보호' if g.mask_assets else (f.asset.hostname or f.asset.ip_address) }} · {{ f.asset.platform }}</small>
       <h2>{{ f.item_id }} <span class="pill {{ state }}">{{ states[state] }}</span></h2>
       {{ f.checklist.name }} {{ f.checklist.version }} · {{ severities[f.severity] }} · 재발 {{ f.recurrences }}회
     </div>

@@ -161,7 +161,7 @@ def callback(name):
     ):
         abort(400)
     try:
-        identity, hint = identify(provider, flow, args["code"])
+        identity, hint, mapped_role = identify(provider, flow, args["code"])
     except REMOTE_ERRORS:
         abort(403)
     g.attempt_id = flow["attempt"]
@@ -171,6 +171,8 @@ def callback(name):
     if link:
         flow["link"] = True
         user = owner_for(flow)
+        if mapped_role not in (None, user.lv) or not provider.permits(user.lv):
+            abort(403)
         if (
             binding
             or SSOIdentity.query.filter_by(provider=name, user_id=user.id).first()
@@ -182,6 +184,8 @@ def callback(name):
         user = db.session.get(Users, binding.user_id)
         if not user or user.lv not in ROLES:
             abort(403)
+        if mapped_role not in (None, user.lv) or not provider.permits(user.lv):
+            abort(403)
         if user.otp_token is None and not mandatory(user):
             complete_login(user, target=name, provider=provider)
             return redirect(url_for("index"))
@@ -190,6 +194,7 @@ def callback(name):
         provider,
         "confirm",
         identity=identity,
+        mapped_role=mapped_role,
         hint=hint if link else None,
         owner=user.id,
         version=session_version(user),
@@ -219,6 +224,8 @@ def confirm(name):
     throttle(flow["owner"])
     write_lock()
     user = owner_for(flow)
+    if flow["mapped_role"] not in (None, user.lv) or not provider.permits(user.lv):
+        abort(403)
     binding = db.session.get(SSOIdentity, (name, flow["identity"]))
     if flow["link"]:
         if binding or not authenticate(user.id, request.form.get("password", "")):

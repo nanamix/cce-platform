@@ -1,8 +1,8 @@
 """Build on the target OS with Python 3.12."""
 
 import hashlib
+import json
 import os
-import platform
 import plistlib
 import shutil
 import subprocess
@@ -10,20 +10,97 @@ import sys
 import tempfile
 from pathlib import Path
 
+if __package__:
+    from .desktop_release import ARCH, VERSION
+else:
+    from desktop_release import ARCH, VERSION
+
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.2.0"
 OUTPUT = ROOT / "target/desktop"
-ARCH = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
 
 
 def run(*args):
     subprocess.run(args, check=True, cwd=ROOT)
 
 
+def stage_resources(work, root=ROOT):
+    """Include only tracked UI assets and migration sources, never local exports."""
+    stage = work / "resources"
+    paths = subprocess.check_output(
+        ["git", "ls-files", "-z", "--", "templates", "static", "migrations"], cwd=root
+    )
+    allowed = {
+        "templates": ".html",
+        "static/css": ".css",
+        "static/js": ".js",
+        "migrations/versions": ".py",
+    }
+    for raw in paths.split(b"\0"):
+        if not raw:
+            continue
+        relative = Path(os.fsdecode(raw))
+        if (
+            relative.as_posix() != "migrations/env.py"
+            and allowed.get(relative.parent.as_posix()) != relative.suffix
+        ):
+            raise ValueError(f"Unsupported Desktop resource: {relative}")
+        source = root / relative
+        if source.is_symlink() or source.resolve() != root.resolve() / relative:
+            raise ValueError(f"Linked Desktop resource: {relative}")
+        target = stage / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+    return stage
+
+
+def signing_config():
+    values = tuple(
+        os.getenv(key, "").strip()
+        for key in (
+            "CCE_MAC_APPLICATION_ID",
+            "CCE_MAC_INSTALLER_ID",
+            "CCE_MAC_NOTARY_PROFILE",
+        )
+    )
+    if not any(values):
+        return None
+    if (
+        sys.platform != "darwin"
+        or not all(values)
+        or not values[0].startswith("Developer ID Application: ")
+        or not values[1].startswith("Developer ID Installer: ")
+    ):
+        raise ValueError("Developer ID 인증서 두 개와 공증 프로필을 모두 지정하세요.")
+    return values
+
+
+def notarize(package, profile):
+    response = subprocess.check_output(
+        [
+            "xcrun",
+            "notarytool",
+            "submit",
+            package,
+            "--keychain-profile",
+            profile,
+            "--wait",
+            "--timeout",
+            "30m",
+            "--output-format",
+            "json",
+        ]
+    )
+    if json.loads(response)["status"] != "Accepted":
+        raise RuntimeError("Apple 공증 거부")
+    run("xcrun", "stapler", "staple", package)
+    run("xcrun", "stapler", "validate", package)
+    run("pkgutil", "--check-signature", package)
+    run("spctl", "--assess", "--type", "install", package)
+
+
 def build(work):
-    data = []
-    for folder in ("templates", "static", "migrations"):
-        data.extend(["--add-data", f"{folder}:{folder}"])
+    signing = signing_config()
+    stage = stage_resources(work)
     run(
         sys.executable,
         "-m",
@@ -31,6 +108,7 @@ def build(work):
         "--log-level",
         "WARN",
         "--windowed",
+        *(["--codesign-identity", signing[0]] if signing else []),
         "--osx-bundle-identifier",
         "io.nanamix.cce.platform",
         "--name",
@@ -43,7 +121,14 @@ def build(work):
         work / "dist",
         "--add-data",
         f"{ROOT / 'config.py'}:.",
-        *[str(ROOT / x) if ":" in x else x for x in data],
+        "--add-data",
+        f"{stage}:.",
+        "--exclude-module",
+        "psycopg",
+        "--exclude-module",
+        "pymysql",
+        "--exclude-module",
+        "boto3",
         "--hidden-import",
         "CCE.db_types",
         "--hidden-import",
@@ -58,6 +143,8 @@ def build(work):
     exe = "cce-platform.exe" if os.name == "nt" else "cce-platform"
     if sys.platform == "darwin":
         bundle = work / "dist/cce-platform.app"
+        if signing:
+            run("codesign", "--verify", "--deep", "--strict", bundle)
         run(bundle / "Contents/MacOS" / exe, "--smoke-test")
     else:
         run(bundle / exe, "--smoke-test")
@@ -76,7 +163,7 @@ def build(work):
             component["BundleIsRelocatable"] = False
             pending.extend(component.get("ChildBundles", []))
         spec.write_bytes(plistlib.dumps(components))
-        artifact = OUTPUT / (stem + ".pkg")
+        artifact = work / (stem + ".pkg")
         run(
             "pkgbuild",
             "--root",
@@ -87,10 +174,14 @@ def build(work):
             "io.nanamix.cce.platform",
             "--version",
             VERSION,
+            *(["--sign", signing[1], "--timestamp"] if signing else []),
             "--install-location",
             "/",
             artifact,
         )
+        if signing:
+            notarize(artifact, signing[2])
+        artifact = artifact.replace(OUTPUT / artifact.name)
     elif sys.platform == "linux":
         root = work / "root"
         (root / "DEBIAN").mkdir(parents=True)

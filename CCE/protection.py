@@ -67,3 +67,20 @@ class EncryptedText(TypeDecorator):
         if value is None:
             return None
         return current_app.extensions["reports"].decrypt(value.encode("ascii")).decode()
+
+
+class EncryptedIdentifier(EncryptedText):
+    """Preserve existing SQLite VARCHAR declarations without rebuilding foreign keys."""
+
+    cache_ok = True
+
+    def __init__(self, length=None):
+        super().__init__()
+        self.length = length
+
+    def load_dialect_impl(self, dialect):
+        from sqlalchemy import String
+
+        if dialect.name == "sqlite":
+            return dialect.type_descriptor(String(self.length))
+        return dialect.type_descriptor(LONG_TEXT)

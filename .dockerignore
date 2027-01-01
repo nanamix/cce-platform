@@ -1,5 +1,6 @@
 **
 !Dockerfile
+!requirements-core.txt
 !requirements.txt
 !requirements-prod.txt
 !requirements-aws.txt

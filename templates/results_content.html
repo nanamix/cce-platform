@@ -12,7 +12,7 @@
   <h2>CCE 점검 결과</h2>
   <div class="action-btns">
     <button id="btn-back-prev" data-url="{{ url_for('reports.records_content') }}" type="button">← 이전 화면</button>
-    {% if not g.read_only %}
+    {% if not g.read_only and not g.mask_assets %}
     {% for kind,label in [('pdf','PDF 요약'), ('xlsx','Excel 상세')] %}
     <form class="report-export" method="post" action="{{ url_for('reports.export_report',report_id=report.id,kind=kind) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -34,7 +34,7 @@
 </div>
 <p>점검 기준 · {% if report.checklist %}{{ report.checklist.name }} {{ report.checklist.version }}{% else %}미지정{% endif %}</p>
 <p>실제 점검 일시 · {{ kst(report.checked_at) ~ ' KST' if report.checked_at else '미기재' }}</p>
-<p>점검 형식 {{ report.profile or report.systems }} · 호스트 {{ report.hostname or '미기재' }}</p>
+<p>점검 형식 {{ report.profile or report.systems }} · 호스트 {{ '정보 보호' if g.mask_assets else (report.hostname or '미기재') }}</p>
 {% if report.match_status == 'agent' %}
   <p>점검 에이전트 제출 · 자산 #{{ report.asset_id }}</p>
 {% elif g.is_admin %}
@@ -52,7 +52,7 @@
     <button type="submit">연결 저장</button>
   </form>
 {% endif %}
-{% if ip_addresses %}
+{% if ip_addresses and not g.mask_assets %}
   <section class="ip-address-list" style="margin-bottom: 20px;">
     <strong>추출된 IP 주소:</strong>
     <ul>
@@ -92,11 +92,11 @@
           {% if res.item_id in related %}<button type="button" data-url="{{ url_for('findings.finding_detail', finding_id=related[res.item_id]) }}">조치 보기</button>{% endif %}
         </td>
         <td>{{ res.result }}</td>
-        <td>{{ res.comment }}</td>
+        <td>{{ '정보 보호' if g.mask_assets else res.comment }}</td>
         <td>
           <button class="toggle-btn" type="button" aria-expanded="false"
                   aria-label="상세 데이터" aria-controls="data-{{ loop.index }}">▼</button>
-          <div id="data-{{ loop.index }}" class="data-content" style="display:none;">{{ res.data }}</div>
+          <div id="data-{{ loop.index }}" class="data-content" style="display:none;">{{ '정보 보호' if g.mask_assets else res.data }}</div>
         </td>
       </tr>
       {% endfor %}

@@ -27,9 +27,12 @@ def main():
 
     with (
         tempfile.TemporaryDirectory() as folder,
+        patch("desktop_ui.QSettings") as settings,
+        patch("desktop_ui.check_updates", return_value=None) as updates,
         patch("desktop_ui.QDesktopServices.openUrl", return_value=True) as opened,
         patch("desktop_ui.QMessageBox.question", return_value=QMessageBox.Yes),
     ):
+        settings.return_value.value.return_value = False
         root = Path(folder)
         phrase = secrets.token_urlsafe(24)
         admin = secrets.token_urlsafe(24)
@@ -73,6 +76,12 @@ def main():
             assert "첫 보고서를 등록해 보세요" in response.read().decode()
         w.primary.click()
         assert opened.call_count == 2
+        updates.assert_not_called()
+        w.updates.click()
+        w.update_job.result(timeout=3)
+        w.update_result()
+        updates.assert_called_once()
+        w.updates.click()
         w.close()
         assert w.stop.is_set()
         w = Launcher(root, local_app)

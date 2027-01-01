@@ -25,7 +25,6 @@ from .models import (
     Checklist,
     Finding,
     FindingEvent,
-    IPAddress,
     UploadFile,
     UploadRecord,
     db,
@@ -110,14 +109,20 @@ def records_content():
         query = query.filter_by(asset_id=asset_id)
     if keyword:
         pattern = f"%{keyword}%"
-        query = query.filter(
-            or_(
-                UploadFile.reg_name.ilike(pattern),
-                UploadFile.hostname.ilike(pattern),
-                UploadFile.systems.ilike(pattern),
-                UploadFile.ip_addresses.any(IPAddress.ip.ilike(pattern)),
-            )
-        )
+        filters = [
+            UploadFile.reg_name.ilike(pattern),
+            UploadFile.systems.ilike(pattern),
+        ]
+        if not g.mask_assets:
+            needle = keyword.casefold()
+            ids = [
+                row.id
+                for row in query.yield_per(128)
+                if needle in (row.hostname or "").casefold()
+                or any(needle in addr.ip.casefold() for addr in row.ip_addresses)
+            ]
+            filters.append(UploadFile.id.in_(ids))
+        query = query.filter(or_(*filters))
     pagination = query.order_by(
         UploadFile.upload_time.desc(), UploadFile.id.desc()
     ).paginate(page=page, per_page=20, error_out=False)

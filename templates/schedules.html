@@ -11,7 +11,7 @@
       <thead><tr><th>자산</th><th>점검 기준</th><th>주기</th><th>마지막 점검</th><th>다음 기한</th><th>상태</th><th>키 만료</th></tr></thead>
       <tbody>{% for row in rows %}
         <tr>
-          <td>#{{ row.asset_id }} · {{ row.asset.hostname or row.asset.ip_address }}</td>
+          <td>#{{ row.asset_id }} · {{ '정보 보호' if g.mask_assets else (row.asset.hostname or row.asset.ip_address) }}</td>
           <td>{{ row.checklist.name }} {{ row.checklist.version }}</td><td>{{ row.hours }}시간</td>
           <td>{{ kst(row.last_checked) if row.last_checked else '미점검' }}</td><td>{{ kst(row.due) }}</td>
           <td>{% if row.due <= now %}<strong class="late">점검 지연</strong>{% else %}{{ '정상' if row.last_checked else '첫 점검 대기' }}{% endif %}</td>

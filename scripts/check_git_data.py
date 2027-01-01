@@ -12,6 +12,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def classify(raw):
     path = PurePosixPath(raw.lower())
+    if path.parts[0] in {"private", "deploy-private"} or ".terraform" in path.parts:
+        return "private-deployment"
+    if path.name.endswith(
+        (
+            ".tfvars",
+            ".tfvars.json",
+            ".tfbackend",
+            ".tfplan",
+            ".tfstate",
+            ".tfstate.backup",
+        )
+    ):
+        return "infrastructure-state"
+    if path.name == "keys.enc" or path.name.endswith(
+        (".prom", ".ops.json", ".ops.html", ".finops.json")
+    ):
+        return "runtime"
     if path.suffix in {".db", ".sqlite", ".sqlite3"} or path.name.endswith(
         ("-journal", "-wal", "-shm")
     ):

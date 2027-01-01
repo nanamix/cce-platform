@@ -3,7 +3,7 @@
     <div>
       <small>요청 #{{ row.id }} · 요청자 {{ row.requester }}</small>
       <h2>{{ cve.id }} · {{ cve.priority or '철회' }} <span class="pill {{ row.display_state(day) }}">{{ states[row.display_state(day)] }}</span></h2>
-      자산 #{{ row.asset_id }} · {{ row.asset.platform }} · {{ row.asset.hostname or row.asset.ip_address }}
+      자산 #{{ row.asset_id }} · {{ row.asset.platform }} · {{ '정보 보호' if g.mask_assets else (row.asset.hostname or row.asset.ip_address) }}
     </div>
     <button data-url="{{ url_for('patches.patch_queue') }}">패치 목록</button>
   </div>

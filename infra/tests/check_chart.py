@@ -25,6 +25,7 @@ def check_chart(mode, values, s3):
     required = [
         values["image"],
         "readOnlyRootFilesystem: true",
+        "name: CCE_SERVER_PROFILE",
         "alb.ingress.kubernetes.io/backend-protocol: HTTPS",
         "alb.ingress.kubernetes.io/healthcheck-path: /healthz",
         values["certificateArn"],

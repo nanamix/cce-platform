@@ -39,9 +39,9 @@
 		    <td>{{ '점검 에이전트' if f.match_status == 'agent' else f.reg_name }}</td>
 		    <td>{{ f.systems }}</td>
         <td>{{ f.upload_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-        <td>{{ f.hostname or f.filename }}</td>
+        <td>{{ '정보 보호' if g.mask_assets else (f.hostname or f.filename) }}</td>
 		    <td>
-          {% if f.ip_addresses %}
+          {% if g.mask_assets %}정보 보호{% elif f.ip_addresses %}
             <ul>
               {% for ip in f.ip_addresses %}
                 <li>{{ ip.ip }}</li>

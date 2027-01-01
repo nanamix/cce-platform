@@ -28,6 +28,20 @@ jobs:
       - run: CCE_TLS_DIR=/tmp CCE_MYSQL_HOST=db.invalid CCE_MYSQL_PASSWORD=placeholder docker compose -f compose.yaml -f compose.mysql.yaml config --quiet
       - run: CCE_TLS_DIR=/tmp CCE_AURORA_ENGINE=postgresql CCE_AURORA_HOST=db.invalid CCE_AURORA_PASSWORD=placeholder docker compose -f compose.yaml -f compose.aurora.yaml config --quiet
       - run: docker build -t cce-platform:ci .
+      - name: Install verified Trivy CLI
+        run: |
+          curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tgz"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tgz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/trivy-bin"
+          tar -xzf "$RUNNER_TEMP/trivy.tgz" -C "$RUNNER_TEMP/trivy-bin" trivy
+      - name: Scan server image and generate CycloneDX
+        run: PATH="$RUNNER_TEMP/trivy-bin:$PATH" sh scripts/scan_image.sh cce-platform:ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && hashFiles('target/security/*.json') != ''
+        with:
+          name: server-security
+          path: target/security/*.json
+          retention-days: 7
       - name: Test non-root TLS startup and ALB health checks
         run: |
           docker run --rm -i --network none --read-only --cap-drop ALL \

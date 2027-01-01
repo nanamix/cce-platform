@@ -2,6 +2,8 @@
 
 기존 VPC에 단일 호스트용 CCE 웹 서비스를 새로 구성한다. 웹은 Flask와 Gunicorn으로 실행하고 [Rust 운영 앱](../CCE-OPS.md)은 로컬에서 내보낸 집계를 분석한다. 이 디렉터리의 테스트는 AWS 자격증명 없이 실행한다. 실제 AWS 생성·변경, 이미지 게시와 Helm 배포는 별도 승인 후 진행한다.
 
+[저장소 운영 가이드](../docs/REPOSITORIES.md)의 서버 프로필을 확인한다. 기존 Helm 값을 직접 사용하는 경우 새 차트에 맞춰 `env.CCE_SERVER_PROFILE`을 `managed`로 지정한다.
+
 ## 실행 환경 선택
 
 | 구성 | 설정 | 운영자가 관리할 부분 |

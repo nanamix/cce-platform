@@ -1,6 +1,6 @@
 <section class="work">
   <div class="work-head">
-    <div><small>자산 #{{ asset.id }} · {{ asset.hostname or asset.ip_address }}</small>
+    <div><small>자산 #{{ asset.id }} · {{ '정보 보호' if g.mask_assets else (asset.hostname or asset.ip_address) }}</small>
       <h2>{{ label }} 가져오기 검토</h2></div>
     {% set target = url_for('reviews.releases',asset_id=asset.id) %}
     <button data-url="{{ target }}">설치 제품으로 돌아가기</button>

@@ -61,7 +61,7 @@ spec:
             limits: {cpu: "1", memory: 1Gi}
           env:
             {{- $env := required "env is required" .Values.env }}
-            {{- range $key := list "CCE_HOST" "CCE_PG_HOST" "CCE_PG_DATABASE" "CCE_PG_USER" "CCE_PG_SSLMODE" "CCE_PG_CA" "CCE_TLS_CERT" "CCE_TLS_KEY" "CCE_DATA_DIR" "CCE_ALB_HEALTH" "TMPDIR" }}
+            {{- range $key := list "CCE_HOST" "CCE_PG_HOST" "CCE_PG_DATABASE" "CCE_PG_USER" "CCE_PG_SSLMODE" "CCE_PG_CA" "CCE_TLS_CERT" "CCE_TLS_KEY" "CCE_DATA_DIR" "CCE_ALB_HEALTH" "CCE_SERVER_PROFILE" "TMPDIR" }}
             - name: {{ $key }}
               value: {{ required $key (index $env $key) | quote }}
             {{- end }}

@@ -66,7 +66,7 @@ def rotate(app, apply=True):
 
 def test_dry_run_and_reencrypt_all_fields(app, legacy):
     old = legacy.read_bytes()
-    assert "files=1 fields=4" in rotate(app, False).output
+    assert "files=1 fields=6" in rotate(app, False).output
     assert legacy.read_bytes() == old
     result = rotate(app)
     assert result.exit_code == 0, result.output
@@ -89,7 +89,7 @@ def test_dry_run_and_reencrypt_all_fields(app, legacy):
 def test_resume_after_database_failure(app, legacy):
     with patch.object(db.session, "commit", side_effect=SQLAlchemyError):
         assert rotate(app).exit_code != 0
-    assert "files=0 fields=4" in rotate(app, False).output
+    assert "files=0 fields=6" in rotate(app, False).output
     assert rotate(app).exit_code == 0
     assert "files=0 fields=0" in rotate(app, False).output
 

@@ -41,3 +41,8 @@ __pycache__/
 *.tfplan
 *.tfbackend
 crash*.log
+
+# Local deployment overlays and Desktop vaults
+/private/
+/deploy-private/
+keys.enc

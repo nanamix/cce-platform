@@ -183,7 +183,7 @@ def test_patch_note_key_rotation(app, people):
     )
     protect_app(app)
     result = app.test_cli_runner().invoke(args=["rotate-reports", "--apply"])
-    assert result.exit_code == 0 and "fields=1" in result.output
+    assert result.exit_code == 0 and "fields=2" in result.output
     app.config.update(PREVIOUS_REPORT_KEY=None)
     protect_app(app)
     with app.app_context():

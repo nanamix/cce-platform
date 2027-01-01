@@ -30,6 +30,7 @@ from CCE.auth import (
     hash_password,
     require_user,
 )
+from CCE.aws_inventory import sync_ec2
 from CCE.backup import backup, restore, verify_backup
 from CCE.candidates import reviews
 from CCE.compliance import compliance
@@ -173,6 +174,7 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
     app.register_blueprint(patches)
     app.register_blueprint(reviews)
     app.cli.add_command(sync_cves)
+    app.cli.add_command(sync_ec2)
     app.cli.add_command(patch_issue)
     app.cli.add_command(notify_critical)
     app.cli.add_command(backup)

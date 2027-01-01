@@ -6,7 +6,7 @@
 
 CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector[^collector]에서 수행합니다.
 
-[CCE Platform Desktop v0.2.0 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.2.0) · [설치 방법](docs/DESKTOP.md)
+[CCE Platform Desktop v0.2.0 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.2.0) · [처음 설치하기 · 파일 선택부터 첫 로그인까지](docs/DESKTOP.md)
 
 > [!WARNING]
 > macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
@@ -14,6 +14,8 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 | 하려는 작업 | 시작할 문서 |
 |---|---|
 | PC에 대시보드 설치 및 실행 | [macOS · Ubuntu · Windows 설치 가이드](docs/DESKTOP.md) |
+| 0.3.0 개발판의 자산 보호·서버 연동·서명 빌드 | [로드맵 운영 가이드](docs/ROADMAP.md) |
+| Desktop과 사내 서버의 코드·배포 설정 분리 | [저장소 운영 가이드](docs/REPOSITORIES.md) |
 | 첫 XML 등록, 담당자 배정, 재점검 승인, 운영·비용 보고서 확인 | [사용자 가이드](docs/USER_GUIDE.md) |
 | 로컬 환경 구성, 코드 탐색, 기능 변경과 테스트 | [개발자 가이드](docs/DEVELOPER_GUIDE.md) |
 
@@ -82,7 +84,7 @@ sh scripts/build_macos_app.sh
 
 ## 시작하기
 
-Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0014로 업그레이드하기 전 DB와 업로드 파일을 함께 백업하세요.
+Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0015로 업그레이드하기 전 DB와 업로드 파일을 함께 백업하세요.
 
 ```sh
 python3 -m venv .venv
@@ -136,7 +138,7 @@ Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Conne
 - Excel은 점검 요약과 점검 항목 시트를 만듭니다. 긴 설명과 상세 데이터는 항목 ID와 분할 순서로 나누어 저장합니다. 입력값은 수식이나 자동 링크로 변환하지 않습니다.
 - 내보낸 파일은 평문입니다. 승인된 위치에 보관하고 사용 후 별도 보존 정책을 적용하세요.
 
-지원 형식은 Linux, Windows, Nginx, Apache, MariaDB, Docker, Kubernetes 마스터·워커입니다. 원본 XML은 암호화하고 설명·상세 데이터는 민감정보 패턴을 가린 후 암호화합니다. IP, 호스트 이름, 점검 결과 등의 검색·분류 정보는 DB에서 평문으로 사용합니다.
+지원 형식은 Linux, Windows, Nginx, Apache, MariaDB, Docker, Kubernetes 마스터·워커입니다. 원본 XML은 암호화하고 설명·상세 데이터는 민감정보 패턴을 가린 후 암호화합니다. 자산과 보고서의 IP·호스트명은 보고서 키로 암호화하고, 점검 판정은 평문으로 저장합니다.
 
 ## 컴플라이언스 기준 관리
 

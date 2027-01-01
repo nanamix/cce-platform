@@ -1,0 +1,11 @@
+[Unit]
+Description=Check CCE EC2 inventory hourly
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+Unit=cce-inventory.service
+
+[Install]
+WantedBy=timers.target

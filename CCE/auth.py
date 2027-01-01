@@ -79,7 +79,7 @@ def require_user():
         or (
             "sso_source" in session
             and not any(
-                provider.source == session["sso_source"]
+                provider.source == session["sso_source"] and provider.permits(g.user.lv)
                 for provider in current_app.extensions["sso"].values()
             )
         )
@@ -94,6 +94,12 @@ def require_user():
     g.read_only = g.user.lv == 7
     g.review_all = g.read_only or g.is_admin
     g.asset_writer = g.user.lv == 5 or g.is_admin
+    g.mask_assets = current_app.config.get("MASK_ASSET_DETAILS") and not g.asset_writer
+    if g.mask_assets and request.endpoint in {
+        "reports.export_report",
+        "reports.export_csv",
+    }:
+        abort(403)
     if (
         g.read_only
         and request.method not in ("GET", "HEAD", "OPTIONS")
