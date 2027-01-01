@@ -171,3 +171,14 @@ def test_encrypted_network_migration_and_search(app, client):
     login(client, "admin")
     assert "node.example.invalid" in client.get("/search?q=NODE").text
     assert "file_id=1" in client.get("/records_content?keyword=192.0.2").text
+
+
+def test_encrypted_identifier_ddl_matches_migration():
+    from sqlalchemy.dialects import mysql, postgresql, sqlite
+
+    for dialect, expected in (
+        (postgresql.dialect(), "TEXT"),
+        (mysql.dialect(), "LONGTEXT"),
+        (sqlite.dialect(), "VARCHAR(45)"),
+    ):
+        assert dialect.type_compiler.process(AssetInfo.ip_address.type) == expected

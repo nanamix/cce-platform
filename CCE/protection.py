@@ -83,4 +83,4 @@ class EncryptedIdentifier(EncryptedText):
 
         if dialect.name == "sqlite":
             return dialect.type_descriptor(String(self.length))
-        return dialect.type_descriptor(LONG_TEXT)
+        return LONG_TEXT
