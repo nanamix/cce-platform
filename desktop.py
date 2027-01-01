@@ -32,6 +32,7 @@ def local_app(root, phrase, admin=None, **options):
     app = create_app(
         {
             "DESKTOP_MODE": True,
+            "DOWNLOAD_DIR": str(Path(root).parent / "CCE Collectors"),
             "REPORT_KEY": report,
             "AUDIT_KEY": audit,
             "MFA_KEY": mfa,
@@ -83,6 +84,16 @@ def smoke_test():
             db.session.remove()
             db.engine.dispose()
         app = local_app(root, phrase)
+        with app.test_request_context():
+            from CCE.downloads import RELEASES, read_archive
+
+            if Path(app.config["DOWNLOAD_DIR"]) != root.parent / "CCE Collectors":
+                raise RuntimeError("Unexpected collector directory")
+            if any(read_archive(name)[0] != "미설치" for name in RELEASES):
+                raise RuntimeError("Unexpected collector in clean install")
+            page = app.view_functions["download_content"]()
+            if "미설치" not in page or "배포 보류" not in page:
+                raise RuntimeError("Collector status missing")
         client = app.test_client()
         for path in ("/healthz", "/login", "/static/js/main.js"):
             with client.get(path, base_url="http://127.0.0.1") as response:

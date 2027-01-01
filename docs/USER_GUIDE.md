@@ -11,7 +11,7 @@
 > [!WARNING]
 > macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
 
-1. [CCE Platform Desktop v0.3.6 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.6)에서 설치 파일과 해당 `.sha256` 파일을 받으세요. [설치 안내](DESKTOP.md)에 따라 체크섬을 확인한 뒤 설치하세요.
+1. [CCE Platform Desktop v0.3.7 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.7)에서 설치 파일과 해당 `.sha256` 파일을 받으세요. [설치 안내](DESKTOP.md)에 따라 체크섬을 확인한 뒤 설치하세요.
 2. macOS 응용 프로그램이나 Windows 시작 메뉴, Ubuntu 앱 메뉴에서 **CCE Platform**을 여세요.
 3. [첫 실행 안내](DESKTOP.md#3-처음-실행하고-로그인하기)에 따라 잠금 암호와 관리자 비밀번호를 설정하세요. 기존 사용자는 잠금 암호만 입력하면 됩니다.
 4. 브라우저에서 `admin`으로 로그인하세요. 대시보드에서 **자산 관리 → 점검 기준 관리 → XML 업로드** 순서로 첫 보고서를 등록하세요.
@@ -151,3 +151,11 @@ macOS에서 **CCE Ops.app**을 엽니다. [macOS·Linux 설치](INSTALL.md)와 [
 | 파일 저장 실패 | 이력 검색에서 등록 여부를 먼저 확인합니다. 반복되면 시각과 메뉴, 오류 메시지를 운영자에게 전달합니다. 원본 XML, 세션 쿠키와 인증 코드는 보내지 않습니다. |
 
 저장소가 EFS인지 S3인지에 관계없이 같은 업로드 화면을 사용합니다. 저장소 설정과 복구는 [운영자 배포 문서](../infra/README.md#보고서-저장소)에서 확인하세요.
+
+## 점검 스크립트 관리
+
+공개 설치본은 ZIP을 포함하지 않습니다. **스크립트 다운로드**에서 표시하는 폴더에 관리자가 승인한 원본을 보관하세요. 앱 데이터와 별도이므로 백업과 복원도 따로 진행합니다.
+
+- macOS는 `~/Library/Application Support/CCE Collectors`, Windows는 `%LOCALAPPDATA%\CCE Collectors`, Linux는 `$XDG_DATA_HOME/CCE Collectors`(기본값 `~/.local/share/CCE Collectors`)를 사용합니다.
+- 메뉴를 다시 열면 등록된 SHA-256과 일치한 파일만 다운로드할 수 있습니다. 무결성 오류가 나면 관리자에게 원본을 요청하세요. 링크는 허용하지 않습니다.
+- 파일 버전과 최종 검토일은 별도 증빙이 없으므로 표시하지 않습니다. Linux, MariaDB, Docker는 파일이 있어도 배포가 보류됩니다.

@@ -6,7 +6,7 @@ import re
 import sys
 from http.client import HTTPSConnection
 
-VERSION = "0.3.6"
+VERSION = "0.3.7"
 ARCH = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
 REPO = "nanamix/cce-platform"
 

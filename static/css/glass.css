@@ -88,7 +88,7 @@ header > :last-child { color: var(--muted); font-size: .88rem; }
 }
 #right-content:not(:has(> .dashboard)) .work article { border-color: #d5def2; }
 #right-content:not(:has(> .dashboard)) :focus-visible { outline: 2px solid #304cbd; outline-offset: 2px; }
-#right-content:has(> .dashboard) { background: transparent; box-shadow: none; padding: 0 2px; overflow: visible; }
+#right-content:has(> .dashboard, > .collectors) { background: transparent; box-shadow: none; padding: 0 2px; overflow: visible; }
 .dashboard { color: var(--text); }
 .dashboard small, .dashboard label { color: var(--muted); }
 .dashboard .work-head { margin: 2px 0 20px; gap: 10px; }
@@ -161,3 +161,12 @@ header > :last-child { color: var(--muted); font-size: .88rem; }
 .dashboard .monthly-create select { background: #0c1838; border: 1px solid #617198; color: var(--text); color-scheme: dark; border-radius: 10px; padding: 0 12px; }
 .dashboard .monthly-create button { background: var(--action); color: var(--ink); }
 .dashboard .monthly-create button:hover { background: var(--action); filter: brightness(1.1); }
+
+.collectors { color: var(--text); overflow-wrap: anywhere; }
+.collector-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); }
+.collector-grid article, .collectors > details { background: #192853da; border: var(--edge); border-radius: 16px; padding: 20px; }
+.collectors h3 { margin: 0 0 12px; color: var(--text); }
+.collectors p, .collectors summary { color: var(--muted); line-height: 1.6; }
+.collectors summary { cursor: pointer; }
+.collectors a { color: #87f5da; font-weight: 700; }
+.collectors strong { color: #ffce92; }

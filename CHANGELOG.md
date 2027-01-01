@@ -11,6 +11,11 @@
 
 ## 플랫폼 변경 이력
 
+### [Desktop v0.3.7](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.7)
+
+- 점검 ZIP의 미설치, 검증 실패, 배포 보류를 구분하고 다운로드 직전에 다시 검증합니다.
+- 공개 설치본에는 ZIP이 포함되지 않습니다. [사용자 가이드](docs/USER_GUIDE.md)의 별도 폴더에서 관리하세요.
+
 ### [Desktop v0.3.6](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.6)
 
 - 자산 등록과 수정 시 IPv4·IPv6 입력 오류를 바로 안내하고 서버에서도 검증합니다.

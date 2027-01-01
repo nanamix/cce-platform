@@ -44,6 +44,29 @@ HELD = {
 }
 
 
+HELD_LABELS = {"linux.zip": "Linux", "maria.zip": "MariaDB", "docker.zip": "Docker"}
+
+
+def read_archive(filename):
+    directory = Path(current_app.config["DOWNLOAD_DIR"])
+    path = directory / filename
+    try:
+        if directory.is_symlink() or path.is_symlink():
+            return "링크 차단", None
+        path.stat()
+        if not path.is_file():
+            return "파일 오류", None
+        with path.open("rb") as stream:
+            content = stream.read(1024 * 1024 + 1)
+    except FileNotFoundError:
+        return "미설치", None
+    except OSError:
+        return "읽기 오류", None
+    if hashlib.sha256(content).hexdigest() != RELEASES[filename][1]:
+        return "무결성 오류", None
+    return "다운로드 가능", content
+
+
 def download(filename):
     if filename in HELD:
         g.audit_target = filename
@@ -51,16 +74,9 @@ def download(filename):
     if filename not in RELEASES:
         abort(404)
     g.audit_target = filename
-    path = Path(current_app.config["DOWNLOAD_DIR"]) / filename
-    try:
-        if path.is_symlink() or not path.is_file():
-            abort(503)
-        with path.open("rb") as stream:
-            content = stream.read(1024 * 1024 + 1)
-    except OSError:
-        abort(503)
-    if hashlib.sha256(content).hexdigest() != RELEASES[filename][1]:
-        current_app.logger.error("Archive integrity check failed: %s", filename)
+    status, content = read_archive(filename)
+    if content is None:
+        current_app.logger.error("Archive unavailable: %s (%s)", filename, status)
         abort(503)
     return send_file(
         BytesIO(content),

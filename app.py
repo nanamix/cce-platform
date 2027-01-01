@@ -39,7 +39,7 @@ from CCE.cve import catalog, sync_cves
 from CCE.cve_alerts import notify_critical
 from CCE.database import check_ready, write_lock
 from CCE.db_config import guard_writer
-from CCE.downloads import HELD, RELEASES, download
+from CCE.downloads import HELD, HELD_LABELS, RELEASES, download, read_archive
 from CCE.evidence import evidence
 from CCE.findings import dashboard_data, findings
 from CCE.insights import insights, ops_snapshot
@@ -331,13 +331,17 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
 
     @app.get("/download_content")
     def download_content():
-        directory = Path(app.config["DOWNLOAD_DIR"])
-        available = {k: v for k, v in RELEASES.items() if (directory / k).is_file()}
-        held = {
-            **HELD,
-            **{name: "로컬 설치 필요" for name in RELEASES if name not in available},
-        }
-        return render_template("download_content.html", releases=available, held=held)
+        statuses = {name: read_archive(name)[0] for name in RELEASES}
+        return render_template(
+            "download_content.html",
+            releases=RELEASES,
+            statuses=statuses,
+            held=HELD,
+            labels=HELD_LABELS,
+            directory=app.config["DOWNLOAD_DIR"]
+            if app.config.get("DESKTOP_MODE")
+            else None,
+        )
 
     @app.get("/download/<filename>")
     def download_static(filename):

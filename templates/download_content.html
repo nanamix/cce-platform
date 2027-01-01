@@ -1,19 +1,28 @@
-<h2>점검 스크립트</h2>
-<p>승인된 환경에서만 Collector를 실행하세요. 실행 전 코드와 SHA-256을 검증하고 결과 및 임시 파일은 접근이 제한된 디렉터리에 보관하세요.</p>
-<table class="common-table">
-  <thead><tr><th>플랫폼</th><th>다운로드</th><th>실행 전 확인</th></tr></thead>
-  <tbody>
+<section class="collectors">
+  <h2>점검 스크립트</h2>
+  <p>다운로드 가능 {{ statuses.values() | select('equalto', '다운로드 가능') | list | length }}종 · 배포 보류 {{ held | length }}종</p>
+  {% if directory %}
+  <details open><summary>내 컴퓨터에 ZIP 추가하기</summary>
+    <p>아래 폴더가 없으면 만들고, 관리자가 제공한 ZIP을 압축을 풀지 않고 원래 이름으로 넣으세요. 메뉴를 다시 열면 SHA-256을 확인합니다.</p>
+    <code>{{ directory }}</code>
+  </details>
+  {% else %}<p>미설치 또는 오류가 표시되면 관리자에게 파일 확인을 요청하세요.</p>{% endif %}
+  <p>승인된 환경에서만 사용하세요. 실행 전 코드를 검토하고 결과와 임시 파일은 접근이 제한된 폴더에 보관하세요. 결과 XML은 해당 자산의 보고서로 등록하세요.</p>
+  <div class="collector-grid">
     {% for name, (label, digest, note) in releases.items() %}
-    <tr>
-      <td>{{ label }}</td>
-      <td><a href="{{ url_for('download_static', filename=name) }}" download>{{ name }}</a>
-        <details><summary>SHA-256</summary><code style="overflow-wrap:anywhere">{{ digest }}</code></details>
-      </td>
-      <td>{{ note }}</td>
-    </tr>
+    <article>
+      <h3>{{ label }}</h3>
+      {% if statuses[name] == '다운로드 가능' %}
+      <a href="{{ url_for('download_static', filename=name) }}" download>다운로드 · {{ name }}</a>
+      {% else %}
+      <strong>{{ statuses[name] }}</strong> · {{ name }}
+      {% endif %}
+      <p>{{ note }}</p>
+      <details><summary>기준 SHA-256</summary><code>{{ digest }}</code></details>
+    </article>
     {% endfor %}
     {% for name, note in held.items() %}
-    <tr><td>{{ name }}</td><td>배포 보류</td><td>{{ note }}</td></tr>
+    <article><h3>{{ labels[name] }}</h3><strong>배포 보류</strong> · {{ name }}<p>{{ note }}</p></article>
     {% endfor %}
-  </tbody>
-</table>
+  </div>
+</section>

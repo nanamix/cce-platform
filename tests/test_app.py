@@ -652,3 +652,16 @@ def test_database_enforces_references(app):
         with pytest.raises(IntegrityError):
             db.session.commit()
         db.session.rollback()
+
+
+def test_archive_states(client, archives, tmp_path):
+    login(client)
+    path = tmp_path / "nginx.zip"
+    path.unlink()
+    for status in ("미설치", "무결성 오류"):
+        page = client.get("/download_content").text
+        assert status in page and "배포 보류" in page
+        assert "/download/nginx.zip" not in page
+        assert "/download/pc.zip" in page
+        assert client.get("/download/nginx.zip").status_code == 503
+        path.write_bytes(b"invalid")
