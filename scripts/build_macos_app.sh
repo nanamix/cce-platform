@@ -8,7 +8,12 @@ if [ "$(uname -s)" != Darwin ]; then
     exit 1
 fi
 cargo build --locked --release --target-dir target
-out=$(mktemp -d target/macos.XXXXXX)
+if [ "$#" -eq 0 ]; then
+    mkdir -p target/.build.noindex
+    out=$(mktemp -d target/.build.noindex/macos.XXXXXX)
+else
+    out=$(mktemp -d "$1/macos.XXXXXX")
+fi
 app="$out/CCE Ops.app"
 osacompile -o "$app" rust/macos/launcher.applescript
 exe="$app/Contents/Resources/cce-ops"

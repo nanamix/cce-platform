@@ -18,6 +18,7 @@
       {% endfor %}
     </select></label>
     <button>조회</button>
+    {% if priority or state == 'stale' %}<button type="button" data-url="{{ url_for('reviews.candidates') }}">초기화</button>{% endif %}
   </form>
   <div class="queue"><table>
     <thead><tr><th>우선순위 · 근거</th><th>자산 · 설치 제품</th><th>CVE · 영향 버전</th><th>검토</th></tr></thead>

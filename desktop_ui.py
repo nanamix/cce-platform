@@ -1,8 +1,10 @@
 """Graphical setup and lifecycle for the loopback dashboard."""
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
+from cryptography.fernet import Fernet
 from PySide6.QtCore import QLockFile, QPointF, QRectF, QSettings, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QColor,
@@ -17,6 +19,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -28,6 +31,7 @@ from waitress import create_server, wasyncore
 
 from init_db import AdminSetupRequiredError
 from scripts.desktop_release import VERSION, check_updates
+from scripts.desktop_vault import uses_key
 
 STYLE = """
 QWidget { background: transparent; color: #edf4ff; font-size: 15px; }
@@ -96,8 +100,22 @@ class Launcher(QWidget):
         self.confirm_label.setBuddy(self.confirm)
         self.show_text = QCheckBox("입력한 문자 보기")
         self.show_text.toggled.connect(self.reveal)
+        self.hangul_notice = QLabel(
+            "잠금 암호에 한글이 포함되어 있습니다. 한/영 전환 상태를 확인하세요. 한글도 사용할 수 있습니다.",
+            wordWrap=True,
+        )
+        self.hangul_notice.setStyleSheet("color: #ffda91;")
+        self.entry.textChanged.connect(self.check_hangul)
+        self.confirm.textChanged.connect(self.check_hangul)
+        self.key_option = QCheckBox()
+        self.key_option.toggled.connect(self.key_fields)
+        self.key_input = QLineEdit()
+        self.key_input.setEchoMode(QLineEdit.Password)
+        self.key_hint = QLabel(wordWrap=True)
         self.error = QLabel(objectName="error", wordWrap=True)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
+        self.entry.textChanged.connect(self.update_length)
+        self.confirm.textChanged.connect(self.update_length)
         self.primary = QPushButton(objectName="primary")
         self.primary.clicked.connect(self.submit)
         self.secondary = QPushButton()
@@ -110,11 +128,23 @@ class Launcher(QWidget):
             self.confirm_label,
             self.confirm,
             self.show_text,
+            self.hangul_notice,
+            self.key_option,
+            self.key_hint,
+            self.key_input,
             self.error,
             self.primary,
             self.secondary,
         ):
             layout.addWidget(widget)
+        actions = QHBoxLayout()
+        self.copy_address = QPushButton("주소 복사")
+        self.copy_address.clicked.connect(self.copy_url)
+        self.check_now = QPushButton("새 버전 확인")
+        self.check_now.clicked.connect(lambda: self.start_check(manual=True))
+        actions.addWidget(self.copy_address)
+        actions.addWidget(self.check_now)
+        layout.addLayout(actions)
         self.updates = QCheckBox("앱 시작 시 GitHub에서 새 버전 확인")
         self.updates.setToolTip(
             "공개 릴리스 목록만 조회합니다. 설치 파일을 자동 실행하지 않습니다."
@@ -176,11 +206,106 @@ class Launcher(QWidget):
         for field in (self.entry, self.confirm):
             field.setEchoMode(QLineEdit.Normal if visible else QLineEdit.Password)
 
+    def length_issue(self, value):
+        if value and not value.strip():
+            return "공백만 사용할 수 없습니다."
+        if len(value) < 15:
+            return f"{15 - len(value)}자 더 입력하세요."
+        if self.state == "admin" and len(value) > 256:
+            return f"{len(value) - 256}자 초과했습니다."
+        return ""
+
+    def update_length(self):
+        if self.state not in ("new", "admin"):
+            return
+        self.error.clear()
+        value = self.entry.text()
+        title = (
+            "잠금 암호 · 15자 이상"
+            if self.state == "new"
+            else "admin 비밀번호 · 15~256자"
+        )
+        issue = self.length_issue(value)
+        self.label.setText(f"{title} · {issue}" if value and issue else title)
+        remaining = len(value) - len(self.confirm.text())
+        self.confirm_label.setText(
+            f"다시 입력 · {remaining}자 더 입력하세요."
+            if not issue and self.confirm.text() and remaining > 0
+            else "다시 입력"
+        )
+
+    def check_hangul(self):
+        fields = (self.entry, self.confirm) if self.state == "new" else (self.entry,)
+        self.hangul_notice.setVisible(
+            self.state in ("new", "unlock")
+            and any(
+                re.search(r"[가-힣ㄱ-ㆎᄀ-ᇿꥠ-꥿ힰ-퟿ﾠ-ￜ]", field.text()) for field in fields
+            )
+        )
+
+    def key_fields(self):
+        checked = self.key_option.isChecked()
+        visible = self.state in ("unlock", "admin") and (self.protected or checked)
+        self.key_input.clear()
+        self.key_input.setVisible(visible)
+        self.key_hint.setVisible(visible)
+        recovery = self.protected and checked
+        self.key_input.setPlaceholderText(
+            "복구 코드" if recovery else "보안키 PIN · 지문 인증은 비워 두세요"
+        )
+        self.key_hint.setText(
+            "잠금 암호와 복구 코드를 입력하면 보안키 연결이 해제됩니다."
+            if recovery
+            else "TrustKey 등 FIDO2 키 한 개를 연결하세요. 요청 시 터치하세요. 등록 중에는 두 번 이상 요청될 수 있습니다."
+        )
+
+    def key_options(self):
+        if self.state not in ("unlock", "admin"):
+            return {}
+        value = self.key_input.text()
+        if self.protected:
+            if self.key_option.isChecked():
+                return {"recovery": value.strip()}
+            return {"pin": value}
+        if not self.key_option.isChecked():
+            return {}
+        code = Fernet.generate_key().decode()
+        dialog = QInputDialog(self)
+        dialog.setWindowTitle("보안키 복구 코드 보관")
+        dialog.setLabelText(
+            "아래 코드를 별도 암호 관리 도구에 저장하세요. 키 분실 시 잠금 암호와 이 코드가 모두 필요합니다."
+        )
+        dialog.setTextValue(code)
+        dialog.findChild(QLineEdit).setReadOnly(True)
+        dialog.setOkButtonText("저장 완료")
+        if not dialog.exec():
+            return None
+        confirmation, ok = QInputDialog.getText(
+            self,
+            "복구 코드 확인",
+            "저장한 복구 코드를 다시 입력하세요.",
+            QLineEdit.Password,
+        )
+        if not ok or confirmation.strip() != code:
+            self.error.setText("복구 코드가 확인되지 않아 등록을 취소했습니다.")
+            return None
+        return {"pin": value, "enroll": code}
+
     def page(self, state):
         self.state = state
+        self.protected = state in ("unlock", "admin") and uses_key(self.root)
+        self.key_option.setChecked(False)
+        self.key_option.setVisible(state in ("unlock", "admin"))
+        self.key_option.setText(
+            "복구 코드로 보안키 해제"
+            if self.protected
+            else "TrustKey · FIDO2 보안키 등록 (선택)"
+        )
+        self.key_fields()
         self.error.clear()
         self.entry.clear()
         self.confirm.clear()
+        self.check_hangul()
         self.show_text.setChecked(False)
         self.reveal(False)
         setup = state in ("new", "admin")
@@ -189,6 +314,8 @@ class Launcher(QWidget):
         self.confirm.setVisible(setup)
         self.confirm_label.setVisible(setup)
         self.updates.setVisible(state == "ready")
+        self.copy_address.setVisible(state == "ready")
+        self.check_now.setVisible(state == "ready")
         self.secondary.setVisible(state in ("admin", "ready"))
         self.secondary.setText("이전 단계" if state == "admin" else "앱 종료")
         if state == "new":
@@ -197,7 +324,7 @@ class Launcher(QWidget):
             self.hint.setText(
                 "앱을 열 때 사용할 암호를 정하세요. 잊으면 보고서를 복구할 수 없으니 안전한 곳에 보관하세요."
             )
-            self.label.setText("잠금 암호 · 15자 이상")
+            self.update_length()
             self.primary.setText("다음  →  관리자 설정")
         elif state == "admin":
             self.step.setText("처음 설정   2 / 2")
@@ -205,7 +332,7 @@ class Launcher(QWidget):
             self.hint.setText(
                 "브라우저에서 admin으로 로그인할 때 사용합니다. 잠금 암호와 다른 비밀번호를 정하세요."
             )
-            self.label.setText("admin 비밀번호 · 15~256자")
+            self.update_length()
             self.primary.setText("설정 완료하고 대시보드 열기")
         elif state == "unlock":
             self.step.setText("이 컴퓨터")
@@ -247,14 +374,15 @@ class Launcher(QWidget):
             return
         value = self.entry.text()
         if self.state != "unlock":
-            if (
-                not value.strip()
-                or len(value) < 15
-                or (self.state == "admin" and len(value) > 256)
-            ):
+            if issue := self.length_issue(value):
+                self.error.setText(issue)
+                self.entry.setFocus()
+                return
+            if len(self.confirm.text()) < len(value):
                 self.error.setText(
-                    "위에 표시된 글자 수를 확인하세요. 공백만 사용할 수 없습니다."
+                    f"다시 입력란에 {len(value) - len(self.confirm.text())}자 더 입력하세요."
                 )
+                self.confirm.setFocus()
                 return
             if value != self.confirm.text():
                 self.error.setText("두 입력이 다릅니다. 다시 입력해 주세요.")
@@ -270,15 +398,22 @@ class Launcher(QWidget):
                 return
         else:
             self.phrase = value
+        options = self.key_options()
+        if options is None:
+            return
+        self.key_input.clear()
         self.show_text.setChecked(False)
         self.setEnabled(False)
         self.error.clear()
-        self.primary.setText("데이터 준비 중…")
+        self.primary.setText(
+            "보안키를 터치하세요…" if "pin" in options else "데이터 준비 중…"
+        )
         self.job = self.pool.submit(
             self.factory,
             self.root,
             self.phrase,
             value if self.state == "admin" else None,
+            **options,
         )
         self.entry.clear()
         self.confirm.clear()
@@ -323,6 +458,14 @@ class Launcher(QWidget):
         if self.updates.isChecked():
             self.start_check()
 
+    def copy_url(self):
+        QApplication.clipboard().setText(self.url)
+        self.copy_address.setText("복사 완료")
+        QTimer.singleShot(2000, self.reset_copy_label)
+
+    def reset_copy_label(self):
+        self.copy_address.setText("주소 복사")
+
     def toggle_updates(self, enabled):
         self.settings.setValue("updates", enabled)
         if enabled:
@@ -330,8 +473,11 @@ class Launcher(QWidget):
         else:
             self.error.clear()
 
-    def start_check(self):
+    def start_check(self, manual=False):
         if not self.update_timer.isActive():
+            self.manual_check = manual
+            self.check_now.setEnabled(False)
+            self.check_now.setText("확인 중…")
             self.update_job = self.pool.submit(check_updates)
             self.update_timer.start(200)
 
@@ -339,7 +485,9 @@ class Launcher(QWidget):
         if not self.update_job.done():
             return
         self.update_timer.stop()
-        if not self.updates.isChecked():
+        self.check_now.setEnabled(True)
+        self.check_now.setText("새 버전 확인")
+        if not self.manual_check and not self.updates.isChecked():
             return
         try:
             result = self.update_job.result()
@@ -347,17 +495,20 @@ class Launcher(QWidget):
             self.error.setText("새 버전을 확인할 수 없습니다. 네트워크를 확인하세요.")
             return
         self.error.clear()
+        if not result and self.manual_check:
+            QMessageBox.information(
+                self,
+                "업데이트",
+                f"현재 v{VERSION}입니다. 이 PC에 맞는 새 설치 파일이 없습니다.",
+            )
         if result:
             version, url = result
-            if (
-                QMessageBox.question(
-                    self,
-                    "업데이트",
-                    f"v{version} 다운로드 페이지를 열까요? 설치 전 데이터 폴더를 백업하세요.",
-                )
-                == QMessageBox.Yes
-            ):
-                QDesktopServices.openUrl(QUrl(url))
+            if QMessageBox.question(
+                self,
+                "업데이트",
+                f"v{version} 다운로드 페이지를 열까요? 설치 전 데이터 폴더를 백업하세요.",
+            ) == QMessageBox.Yes and not QDesktopServices.openUrl(QUrl(url)):
+                self.error.setText(f"브라우저에서 다음 주소를 열어 주세요. {url}")
 
     def closeEvent(self, event):  # noqa: N802
         if self.job is not None:
@@ -384,6 +535,11 @@ class Launcher(QWidget):
         event.accept()
 
 
+def acquire_instance_lock(root):
+    lock = QLockFile(str(root.parent / (root.name + ".lock")))
+    return lock if lock.tryLock(0) else None
+
+
 def launch(root, factory):
     app = QApplication([])
     app.setApplicationName("CCE Platform")
@@ -397,8 +553,8 @@ def launch(root, factory):
             "데이터 폴더를 만들 수 없습니다. 쓰기 권한을 확인하세요.",
         )
         return 1
-    lock = QLockFile(str(root.parent / (root.name + ".lock")))
-    if not lock.tryLock():
+    lock = acquire_instance_lock(root)
+    if lock is None:
         QMessageBox.warning(
             None,
             "CCE Platform",

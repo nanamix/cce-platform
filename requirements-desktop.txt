@@ -2,3 +2,4 @@
 pyinstaller==6.22.3
 waitress==3.0.2
 PySide6-Essentials>=6.8,<6.10
+fido2==2.3.0

@@ -3,7 +3,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="form-row">
     <label for="hostname">호스트 이름</label>
-    <input name="hostname" id="hostname" maxlength="253" value="{{ (asset.hostname or '') if asset else '' }}">
+    <input type="text" name="hostname" id="hostname" maxlength="253" value="{{ (asset.hostname or '') if asset else '' }}">
   </div>
   <div class="form-row">
     <label for="asset_type">자산종류</label>
@@ -16,7 +16,7 @@
   </div>
   <div class="form-row">
     <label for="ip_address">IP</label>
-    <input name="ip_address" id="ip_address" value="{{ asset.ip_address if asset else '' }}" maxlength="45" required>
+    <input type="text" name="ip_address" id="ip_address" value="{{ asset.ip_address if asset else '' }}" maxlength="45" required>
   </div>
   <div class="form-row">
     <label for="platform">플랫폼</label>
@@ -31,7 +31,7 @@
                                  ('manager_sub', '관리자(부)', 50), ('memo', '메모', 4096)] %}
     <div class="form-row">
       <label for="{{ name }}">{{ label }}</label>
-      <input name="{{ name }}" id="{{ name }}" maxlength="{{ limit }}" value="{{ (asset[name] or '') if asset else '' }}">
+      <input type="text" name="{{ name }}" id="{{ name }}" maxlength="{{ limit }}" value="{{ (asset[name] or '') if asset else '' }}">
     </div>
   {% endfor %}
   <button type="submit">{{ '수정 완료' if asset else '등록' }}</button>

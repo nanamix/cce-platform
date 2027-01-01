@@ -37,6 +37,7 @@
       {% for key,label in states.items() %}<option value="{{ key }}" {% if state==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></label>
     <button>조회</button>
+    {% if state and not cve %}<button type="button" data-url="{{ url_for('patches.patch_queue') }}">초기화</button>{% endif %}
     {% if cve %}<button type="button" data-url="{{ url_for('patches.patch_queue') }}">전체 CVE</button>{% endif %}
   </form>
   <div class="queue"><table>
@@ -52,7 +53,7 @@
           {% if row.active and row.reviewed_revision != row.cve.modified %}<small class="late">CVE 변경</small>{% endif %}</td>
         <td>{{ row.requester }}</td><td>{{ kst(row.updated) }}</td>
       </tr>
-    {% else %}<tr><td colspan="5">표시할 패치 요청이 없습니다.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="5">표시할 패치 요청이 없습니다. {% if state %}진행 상태를 전체로 바꿔 보세요.{% elif g.asset_writer %}CVE 정보에서 대상과 영향을 확인하세요.{% endif %}</td></tr>{% endfor %}
     </tbody>
   </table></div>
   {% if page.pages > 1 %}

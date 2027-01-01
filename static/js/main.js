@@ -73,6 +73,29 @@ panel.addEventListener('submit', async event => {
   event.preventDefault();
   if (form.matches('.asset-delete') && !window.confirm('정말 삭제하시겠습니까?')) return;
   if (form.matches('.publish-controls') && !window.confirm('확정 후에는 수정할 수 없습니다. 통제 연결을 확정할까요?')) return;
+  if (form.matches('.role-change')) {
+    const role = form.elements.namedItem('lv');
+    const account = form.elements.namedItem('username').value;
+    if (role.selectedOptions[0].defaultSelected) {
+      window.alert('현재 역할과 같습니다. 변경할 역할을 선택하세요.');
+      return;
+    }
+    if (!window.confirm(`${account} 계정을 ${role.selectedOptions[0].textContent} 역할로 변경할까요? 기존 세션이 종료됩니다.`)) return;
+  }
+  if (form.matches('.sla-change')) {
+    const changed = Array.from(form.querySelectorAll('input[type=number]'))
+      .filter(input => input.value !== input.defaultValue)
+      .map(input => `${input.labels[0].textContent.trim()}  ${input.defaultValue} → ${input.value}`);
+    if (!changed.length) {
+      window.alert('변경한 기한이 없습니다.');
+      return;
+    }
+    if (!window.confirm(`다음 배정부터 변경된 기한을 적용할까요?\n${changed.join('\n')}`)) return;
+  }
+  if (form.matches('.monthly-create')) {
+    const month = form.elements.namedItem('month').selectedOptions[0].textContent.trim();
+    if (!window.confirm(`${month}\n월간 보안 보고서를 생성할까요? 생성 후에는 수정하거나 다시 만들 수 없습니다.`)) return;
+  }
   const data = new FormData(form, event.submitter);
   // A named control can shadow the form's action property. / 이름이 있는 폼 요소가 폼의 action 속성을 가릴 수 있다.
   const target = new URL(form.getAttribute('action'), document.baseURI);
@@ -90,11 +113,23 @@ panel.addEventListener('submit', async event => {
 });
 
 panel.addEventListener('input', event => {
+  if (event.target.id === 'passwd') {
+    const field = event.target;
+    const missing = field.minLength - Array.from(field.value).length;
+    const message = field.value && missing > 0 ? `${missing}자 더 입력하세요.` : '';
+    field.setCustomValidity(message);
+    panel.querySelector('#password-help').textContent = message;
+    return;
+  }
   if (event.target.id !== 'search-input') return;
   const filter = event.target.value.trim().toLowerCase();
-  for (const row of panel.querySelectorAll('table.asset-info tbody tr')) {
+  const rows = panel.querySelectorAll('table.asset-info tbody tr');
+  for (const row of rows) {
     row.hidden = !row.textContent.toLowerCase().includes(filter);
   }
+  const empty = !Array.from(rows).some(row => !row.hidden);
+  panel.querySelector('#asset-no-match').hidden = !empty;
+  panel.querySelector('.asset-list').hidden = empty;
 });
 
 panel.addEventListener('change', event => {
@@ -104,4 +139,6 @@ panel.addEventListener('change', event => {
   for (const option of checklist.querySelectorAll('[data-platform]')) {
     option.disabled = option.hidden = option.dataset.platform !== event.target.value;
   }
+  const options = checklist.querySelectorAll('[data-platform]');
+  panel.querySelector('#platform-hint').hidden = !options.length || Array.from(options).some(option => !option.disabled);
 });

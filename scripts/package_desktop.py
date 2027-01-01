@@ -108,6 +108,8 @@ def build(work):
         "--log-level",
         "WARN",
         "--windowed",
+        "--collect-data",
+        "fido2",
         *(["--codesign-identity", signing[0]] if signing else []),
         "--osx-bundle-identifier",
         "io.nanamix.cce.platform",
@@ -226,5 +228,7 @@ Description: Local CCE Platform dashboard
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=ROOT / "target") as directory:
+    scratch = ROOT / "target/.build.noindex"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch) as directory:
         build(Path(directory))

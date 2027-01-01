@@ -24,6 +24,7 @@ from .models import (
     CVE,
     AgentSchedule,
     AssetInfo,
+    Checklist,
     CVEAlert,
     CVESync,
     Delivery,
@@ -35,7 +36,7 @@ from .models import (
     Users,
     db,
 )
-from .monthly import previous_month, report_digest
+from .monthly import available_months, report_digest
 from .protection import redact
 from .remediation import (
     ACTIONS,
@@ -203,17 +204,17 @@ def patch_counts(day):
 
 
 def overview(day):
+    reports = MonthlyReport.query.order_by(MonthlyReport.month.desc()).all()
     sync = db.session.get(CVESync, "nvd")
     return {
         "through": kst(sync.through) if sync else None,
         "critical": CVE.query.filter_by(severity="critical").count(),
         "patches": patch_counts(day),
         "failed": CVEAlert.query.filter_by(state="failed").count(),
-        "last_month": previous_month(day),
-        "reports": [
-            report_digest(row)
-            for row in MonthlyReport.query.order_by(MonthlyReport.month.desc())
-        ],
+        "months": available_months(day, {r.month for r in reports})
+        if g.is_admin
+        else [],
+        "reports": [report_digest(row) for row in reports],
     }
 
 
@@ -267,6 +268,15 @@ def dashboard_data():
     return {
         **finding_summary(visible(), day),
         "coverage": coverage,
+        "matched_checklist": bool(
+            g.is_admin
+            and coverage
+            and not coverage[0]
+            and coverage[1]
+            and db.session.query(Checklist.id)
+            .join(AssetInfo, AssetInfo.platform == Checklist.platform)
+            .first()
+        ),
         "sla_labels": SLA_LABELS,
         "policy": policy(),
         "levels": DEFAULT_DAYS,

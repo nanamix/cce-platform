@@ -20,7 +20,10 @@ bin=target/release/cce-ops
 version=$("$bin" --version)
 version=${version#cce-ops }
 name="cce-ops-v$version-$platform"
-work=$(mktemp -d target/package.XXXXXXXX)
+mkdir -p target/.build.noindex
+work=$(mktemp -d target/.build.noindex/package.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+trap 'exit 1' HUP INT TERM
 root="$work/$name"
 mkdir -p "$root" "$work/test" target/packages
 install -m 755 "$bin" "$root/cce-ops"
@@ -28,7 +31,7 @@ cp docs/INSTALL.md "$root/README.md"
 "$bin" --demo --format html -o "$root/demo.ops.html"
 "$bin" --demo --finops --format html -o "$root/finops.ops.html"
 if [ "$os" = macos ]; then
-  app=$(sh scripts/build_macos_app.sh)
+  app=$(sh scripts/build_macos_app.sh "$work")
   ditto "$app" "$root/CCE Ops.app"
   file="$name.zip"
   ditto -c -k --norsrc --keepParent "$root" "$work/$file"

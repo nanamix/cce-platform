@@ -151,3 +151,13 @@ header > :last-child { color: var(--muted); font-size: .88rem; }
     backdrop-filter: none; background: #16234b;
   }
 }
+
+.dashboard .first-report button[aria-current="step"] { border-color: var(--cyan); background: #183d58; }
+.dashboard .sample-tour { margin-top: 16px; }
+.dashboard .sample-tour summary { color: var(--cyan); cursor: pointer; padding: 6px 0; }
+.dashboard .sample-tour details { padding-left: 14px; margin-top: 6px; border-left: 2px solid #51668e; }
+.dashboard .monthly-empty { background: #08153350; padding: 14px; border-radius: 10px; line-height: 1.6; margin-bottom: 0; }
+.dashboard .monthly-create { margin-bottom: 8px; }
+.dashboard .monthly-create select { background: #0c1838; border: 1px solid #617198; color: var(--text); color-scheme: dark; border-radius: 10px; padding: 0 12px; }
+.dashboard .monthly-create button { background: var(--action); color: var(--ink); }
+.dashboard .monthly-create button:hover { background: var(--action); filter: brightness(1.1); }

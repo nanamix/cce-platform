@@ -17,12 +17,26 @@
   {% if config.DESKTOP_MODE and g.is_admin and coverage and not coverage[0] %}
   <section class="first-report" aria-label="첫 보고서 등록">
     <h3>첫 보고서를 등록해 보세요</h3>
-    <p>이미 준비한 항목은 건너뛰세요. 등록을 마칠 때마다 대시보드로 돌아와 다음 단계를 선택할 수 있습니다.</p>
+    {% set step = 3 if matched_checklist else (2 if coverage[1] else 1) %}
+    <p>현재 {{ step }} / 3단계 · {{ ['점검할 서버를 먼저 등록하세요.', '등록한 서버에 맞는 점검 기준을 추가하세요.', '자산과 기준에 맞는 점검 결과 XML을 올리세요.'][step - 1] }}</p>
     <div>
-      <button data-url="{{ url_for('asset_info') }}"><strong>01　자산 관리</strong>점검할 서버의 IP와 플랫폼 등록</button>
-      <button data-url="{{ url_for('reports.checklists') }}"><strong>02　점검 기준 관리</strong>같은 플랫폼의 기준명과 버전 등록</button>
-      <button data-url="{{ url_for('reports.xml_upload_content') }}"><strong>03　XML 업로드</strong>점검 결과 파일과 기준 버전 선택</button>
+      <button {% if step == 1 %}aria-current="step"{% endif %} data-url="{{ url_for('asset_info') }}"><strong>01　자산 관리</strong>점검할 서버의 IP와 플랫폼 등록</button>
+      <button {% if step == 2 %}aria-current="step"{% endif %} data-url="{{ url_for('reports.checklists') }}"><strong>02　점검 기준 관리</strong>같은 플랫폼의 기준명과 버전 등록</button>
+      <button {% if step == 3 %}aria-current="step"{% endif %} data-url="{{ url_for('reports.xml_upload_content') }}"><strong>03　XML 업로드</strong>점검 결과 파일과 기준 버전 선택</button>
     </div>
+    <details class="sample-tour">
+      <summary>샘플 데이터로 체험하기</summary>
+      <p>연습용 화면입니다. 실제 자산이나 보고서에 저장되지 않습니다.</p>
+      <strong>web-01.example · Linux · 점검 항목 10개 중 취약 2개</strong>
+      <details><summary>1. 취약 항목과 담당자 보기</summary>
+        <p>로그 보관 기간 미달 · 담당자 배정 → 설정 변경 → 재점검 통과</p>
+        <p>불필요한 서비스 실행 · 담당자 배정 → 조치 대기</p>
+      </details>
+      <details><summary>2. 다음 달에 보는 월간 보고서 예시</summary>
+        <p>완료 승인 1건 · 기한 내 완료 1건 · SLA 준수율 100%</p>
+        <p>조치 대기 중인 1건은 완료 승인 기준의 준수율 계산에서 제외됩니다.</p>
+      </details>
+    </details>
   </section>
   {% endif %}
   <div class="metrics">
@@ -45,7 +59,7 @@
       {% if g.is_admin %}
         <details>
           <summary>위험도별 SLA 설정</summary>
-          <form action="{{ url_for('findings.save_policy') }}" method="post">
+          <form class="sla-change" action="{{ url_for('findings.save_policy') }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="version" value="{{ policy.version }}">
             <div class="work-grid">
@@ -111,13 +125,24 @@
   {% if overview %}
     <article class="monthly reports">
       <h3>월간 보안 보고서</h3>
-      <small>완료 승인과 패치 이력, 위험도별 SLA 준수율을 한국 시간 기준으로 집계합니다.</small>
-      {% if g.is_admin %}
-        <form class="filters" method="post" action="{{ url_for('monthly.create_monthly') }}">
+      <small>한국 시간 기준으로 지난달까지의 조치·패치 이력과 위험도별 SLA 준수율을 집계합니다.</small>
+      {% if g.is_admin and overview.months %}
+        <form class="filters monthly-create" method="post" action="{{ url_for('monthly.create_monthly') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <label>종료된 월<input type="month" name="month" min="2000-01" max="{{ overview.last_month }}" value="{{ overview.last_month }}" required></label>
-          <button>보고서 생성</button>
+          <label>보고서 대상 월
+            <select name="month" required>
+              {% for month, count in overview.months %}
+                <option value="{{ month }}">{{ month[:4] }}년 {{ month[5:] }}월 · 이력 {{ count }}건</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit">보고서 생성</button>
         </form>
+        <small>생성한 보고서는 수정하거나 다시 생성할 수 없습니다.</small>
+      {% elif not overview.reports %}
+        <p class="monthly-empty">{% if g.is_admin %}아직 집계할 이력이 없습니다. 조치나 패치 이력이 생기면 다음 달부터 보고서를 만들 수 있습니다.{% else %}관리자가 월간 보고서를 생성하면 이곳에서 집계 결과를 볼 수 있습니다.{% endif %}</p>
+      {% elif g.is_admin %}
+        <p class="monthly-empty">새로 집계할 월이 없습니다. 아래에서 기존 보고서를 확인하세요.</p>
       {% endif %}
       {% for report in overview.reports %}
         <div class="report-links">
@@ -127,7 +152,7 @@
             <a href="{{ url_for('monthly.monthly_download',month=report.month,kind=kind) }}" aria-label="{{ report.month }} {{ kind|upper }} 다운로드">{{ kind|upper }} ↓</a>
           {% endfor %}
         </div>
-      {% else %}<p>생성된 월간 보고서가 없습니다.</p>{% endfor %}
+      {% endfor %}
     </article>
   {% endif %}
   {% if coverage %}

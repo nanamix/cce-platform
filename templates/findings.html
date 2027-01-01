@@ -20,6 +20,7 @@
       </select>
     </label>
     <button>조회</button>
+    {% if status or severity %}<button type="button" data-url="{{ url_for('findings.queue') }}">초기화</button>{% endif %}
   </form>
   <div class="queue">
     <table>
@@ -40,7 +41,7 @@
               {% if f.sla_due and f.sla_due < day and state not in ('closed','exception') %}<small class="late">SLA 초과</small>{% endif %}</td>
             <td>{{ '재발 ' ~ f.recurrences ~ '회' if f.recurrences else '—' }}</td>
           </tr>
-        {% else %}<tr><td colspan="8">조건에 맞는 조치 항목이 없습니다.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="8">조건에 맞는 조치 항목이 없습니다. {% if status or severity %}필터를 초기화해 전체 목록을 확인하세요.{% elif g.review_all %}자산과 점검 기준이 연결된 보고서의 Weak 항목이 여기에 표시됩니다.{% else %}담당자로 배정된 항목이 여기에 표시됩니다.{% endif %}</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

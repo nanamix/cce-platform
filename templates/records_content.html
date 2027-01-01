@@ -1,24 +1,14 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>업로드 이력</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-</head>
-<body>
-  <h2>업로드 이력 (파일 단위, 페이지당 20개)</h2>
-
-  <div class="table-wrapper">
-  <div class="search-container">
-    <form class="search-form" method="get" action="{{ url_for('reports.records_content') }}">
-      {% if asset_id %}<input type="hidden" name="asset_id" value="{{ asset_id }}">자산 #{{ asset_id }}{% endif %}
-      <input type="text" name="keyword" placeholder="등록인, 플랫폼, 호스트, IP주소 통합검색"
-             value="{{ request.args.get('keyword', '') }}" />
-      <button type="submit">검색</button>
-    </form>
-  </div>
-
+<section class="work history">
+  <h2>업로드 이력 · {{ pagination.total }}건</h2>
+  <form class="filters" method="get" action="{{ url_for('reports.records_content') }}">
+    {% if asset_id %}<input type="hidden" name="asset_id" value="{{ asset_id }}"><span>자산 #{{ asset_id }}</span>{% endif %}
+    <label>이력 검색<input type="search" name="keyword" maxlength="128" value="{{ keyword }}"
+      placeholder="{{ '등록인, 플랫폼' if g.mask_assets else '등록인, 플랫폼, 호스트, IP 주소' }}"></label>
+    <button type="submit">검색</button>
+    {% if keyword %}<button type="button" data-url="{{ url_for('reports.records_content', asset_id=asset_id) }}">검색 초기화</button>{% endif %}
+  </form>
+  {% if files %}
+  <div class="queue">
   <table id="records-table" role="table" aria-label="업로드 이력 목록">
     <thead>
       <tr>
@@ -63,7 +53,9 @@
       {% endfor %}
     </tbody>
   </table>
-  <div class="pagination" style="display:flex; justify-content:center; align-items:center; gap:10px;">
+  </div>
+  {% if pagination.pages > 1 %}
+  <div class="pagination">
     {% if pagination.has_prev %}
         <a href="{{ url_for('reports.records_content', keyword=keyword, asset_id=asset_id, page=pagination.prev_num) }}">이전</a>
     {% endif %}
@@ -72,6 +64,15 @@
         <a href="{{ url_for('reports.records_content', keyword=keyword, asset_id=asset_id, page=pagination.next_num) }}">다음</a>
     {% endif %}
   </div>
-  </div>
-</body>
-</html>
+  {% endif %}
+  {% else %}
+    <p class="notice" role="status">
+      {% if pagination.total %}요청한 페이지에 기록이 없습니다.
+        <button data-url="{{ url_for('reports.records_content', keyword=keyword, asset_id=asset_id) }}">첫 페이지로</button>
+      {% elif keyword %}일치하는 이력이 없습니다. 검색어를 바꾸거나 검색을 초기화하세요.
+      {% elif asset_id %}이 자산에 연결된 점검 보고서가 없습니다.
+      {% else %}조회할 수 있는 점검 보고서가 없습니다.{% endif %}
+    </p>
+    {% if not pagination.total and not keyword and not g.read_only %}<button data-url="{{ url_for('reports.xml_upload_content') }}">XML 업로드</button>{% endif %}
+  {% endif %}
+</section>

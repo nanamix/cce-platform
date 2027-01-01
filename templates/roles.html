@@ -12,7 +12,7 @@
         <tr>
           <td>{{ account.id }}</td><td>{{ roles[account.lv] }}</td><td>{{ '등록됨' if account.enrolled else '미등록' }}</td>
           <td>{% if account.id==g.user.id %}본인 계정{% else %}
-            <form method="post" class="filters" action="{{ url_for('roles.manage_roles') }}">
+            <form method="post" class="filters role-change" action="{{ url_for('roles.manage_roles') }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="username" value="{{ account.id }}">
               <input type="hidden" name="version" value="{{ account.access_version }}">

@@ -12,7 +12,7 @@ CCE Ops는 보안 운영 지표와 [AWS·GCP FinOps](FINOPS.md) 데이터를 직
 sh scripts/build_macos_app.sh
 ```
 
-1. 마지막 줄에 표시된 `target/macos.XXXXXX/CCE Ops.app`을 Finder에서 엽니다. 옆의 `demo.ops.html`은 합성 데이터로 만든 예시입니다. 앱은 로컬 임시 서명만 하며 공증·설치는 수행하지 않습니다. `cargo clean` 전에 계속 사용할 앱은 빌드 폴더 밖으로 복사하세요.
+1. 마지막 줄에 표시된 `target/.build.noindex/macos.XXXXXX/CCE Ops.app`을 Finder의 **이동 → 폴더로 이동**에서 엽니다. 옆의 `demo.ops.html`은 합성 데이터로 만든 예시입니다. 앱은 로컬 임시 서명만 하며 공증·설치는 수행하지 않습니다. `cargo clean` 전에 계속 사용할 앱은 빌드 폴더 밖으로 복사하세요.
 2. **운영 지표 예시**로 보고서 구성을 확인하거나 **운영 지표 분석**에서 관리자 대시보드의 **운영 지표 다운로드 (.prom)** 파일을 선택합니다. **두 시점 비교**에서는 현재 파일을 먼저, 이전 파일을 두 번째로 선택합니다.
 3. **FinOps 분석**에서는 Collector의 `.finops.json` 파일을 선택합니다. **FinOps 예시**는 AWS 접속 없이 Fargate 비용 분석을 시연합니다.
 4. **운영 서버 직접 분석** 또는 **ECS 직접 분석**, **Cloud Run 직접 분석**, **GKE 직접 분석**을 선택하면 승인된 환경 설정으로 조회합니다. Finder에서는 1Password CLI 환경 파일을 선택할 수 있습니다.

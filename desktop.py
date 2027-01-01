@@ -1,18 +1,15 @@
 """Local CCE Platform launcher."""
 
 import argparse
-import base64
 import os
 import secrets
 import sys
 import tempfile
 from pathlib import Path
 
-from cryptography.fernet import Fernet, InvalidToken
-from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-
 from app import create_app
 from init_db import initialize
+from scripts.desktop_vault import unlock
 
 
 def data_directory():
@@ -26,33 +23,12 @@ def data_directory():
     )
 
 
-def unlock(root, phrase):
-    vault = root / "keys.enc"
-    existing = vault.exists()
-    if not existing and any(root.iterdir()):
-        raise ValueError("keys.enc가 없습니다. 백업을 복구하세요.")
-    blob = vault.read_bytes() if existing else secrets.token_bytes(16)
-    key = Scrypt(salt=blob[:16], length=32, n=2**16, r=8, p=1).derive(phrase.encode())
-    cipher = Fernet(base64.urlsafe_b64encode(key))
-    if existing:
-        try:
-            return cipher.decrypt(blob[16:]).decode().split()
-        except InvalidToken:
-            raise ValueError(
-                "잠금 암호가 틀리거나 keys.enc가 손상되었습니다."
-            ) from None
-    keys = b" ".join(Fernet.generate_key() for _ in range(3))
-    with vault.open("xb") as stream:
-        stream.write(blob + cipher.encrypt(keys))
-    return keys.decode().split()
-
-
-def local_app(root, phrase, admin=None):
+def local_app(root, phrase, admin=None, **options):
     for name in list(os.environ):
         if name.startswith("CCE_"):
             del os.environ[name]
     os.environ["CCE_DATA_DIR"] = str(root)
-    report, audit, mfa = unlock(root, phrase)
+    report, audit, mfa = unlock(root, phrase, **options)
     app = create_app(
         {
             "DESKTOP_MODE": True,
@@ -77,23 +53,36 @@ def local_app(root, phrase, admin=None):
 
 def smoke_test():
     from CCE.models import db
-    from desktop_ui import Launcher, QApplication
+    from desktop_ui import Launcher, QApplication, acquire_instance_lock
+    from scripts import security_key
 
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     gui = QApplication([])
+    if not callable(security_key.authenticate_key):
+        raise RuntimeError("FIDO2 support unavailable")
     with tempfile.TemporaryDirectory() as temp:
-        window = Launcher(Path(temp), local_app)
+        root = Path(temp) / "data"
+        root.mkdir()
+        lock = acquire_instance_lock(root)
+        if lock is None or acquire_instance_lock(root) is not None:
+            raise RuntimeError("Desktop instance lock failed")
+        window = Launcher(root, local_app)
         window.show()
         gui.processEvents()
         if window.state != "new":
             raise RuntimeError("Unexpected setup screen")
         window.close()
+        lock.unlock()
+        lock = acquire_instance_lock(root)
+        if lock is None:
+            raise RuntimeError("Desktop instance lock not released")
+        lock.unlock()
         phrase = secrets.token_urlsafe(32)
-        app = local_app(Path(temp), phrase, secrets.token_urlsafe(32))
+        app = local_app(root, phrase, secrets.token_urlsafe(32))
         with app.app_context():
             db.session.remove()
             db.engine.dispose()
-        app = local_app(Path(temp), phrase)
+        app = local_app(root, phrase)
         client = app.test_client()
         for path in ("/healthz", "/login", "/static/js/main.js"):
             with client.get(path, base_url="http://127.0.0.1") as response:

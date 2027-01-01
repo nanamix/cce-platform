@@ -444,7 +444,7 @@ table.asset-info tbody tr:hover {
 
 .user-regi-form input[type="text"],
 .user-regi-form input[type="number"],
-.user-regi-form input[type="lv"],
+.user-regi-form select,
 .user-regi-form input[type="password"] {
   width: 100%;
   padding: 10px 14px;
@@ -495,66 +495,18 @@ table.asset-info tbody tr:hover {
 }
 
 
-.table-wrapper {
-  max-width: 1400px;     /* Maximum table width / 표 최대 너비 */
-  width: 100%;
-  margin: 0 auto;        /* Center the table / 가운데 정렬 */
-  background: #fff;
-  padding: 24px 16px 16px 16px;
-  border-radius: 16px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  position: relative;
-
-}
-
-.search-container {
-  display: flex;
-  justify-content: flex-end;    /* Align right / 오른쪽 정렬 */
-  align-items: center;
-  margin-bottom: 8px;
-  width: 100%;                  /* Fill the parent container / 부모 div에 꽉 차게 */
-}
-
-.search-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  background: transparent;
-}
-
-.search-form div {
-  display: flex;
-  align-items: center;
-}
-
-.search-form label {
-  margin-right: 4px;
-  white-space: nowrap;
-  font-weight: bold;
-}
-
-.search-form input[type="text"] {
-  padding: 4px 8px;
-  border: 1px solid #c0c0c0;
-  border-radius: 6px;
-  min-width: 110px;
-  max-width: 170px;
-  background: #fafbfc;
-}
-
-.search-form button {
-  padding: 8px 18px;
-  border: none;
-  border-radius: 8px;
-  background-color: #1188ff;
-  color: #fff;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.search-form button:hover {
-  background: #176dcc;
+#password-help:not(:empty) { display: block; margin: -10px 0 16px; color: #963821; }
+.asset-search { display: grid; gap: 6px; max-width: 400px; margin-bottom: 12px; }
+.asset-search input { padding: 10px; font: inherit; border: 1px solid #aabccc; border-radius: 6px; }
+.asset-list { overflow-x: auto; }
+.asset-list tr[hidden] { display: none; }
+.asset-list td { overflow-wrap: anywhere; }
+#asset-form .form-row :is(input,select), .asset-search input { min-width: 0; min-height: 44px; }
+#asset-form .form-row { gap: 6px 12px; }
+#upload-form { margin-top: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 520px) {
+  #asset-form .form-row label { flex-basis: 100%; }
+  .user-regi-form { padding: 16px; }
 }
 
 /* Remediation dashboard and work queue / 조치 대시보드와 작업 목록 */
@@ -710,3 +662,22 @@ header .sso-link { color: white; font-size: .92rem; margin-left: 12px; }
 }
 .work .first-report button:is(:hover, :focus-visible) { border-color: #08766d; background: #f8fffe; }
 .first-report strong { display: block; font-size: 1rem; color: #086c64; }
+
+/* Shared control baseline, including compact forms inside tables. */
+.work .filters > label { min-width: 0; max-width: 100%; margin: 0; }
+.work .filters :is(input:not([type=hidden],[type=checkbox]), select, button) {
+  height: 44px; margin: 0; max-width: 100%;
+}
+.work .filters .kev-filter { min-height: 44px; }
+.work td .filters { margin-bottom: 0; }
+.history .filters label { width: min(100%, 360px); }
+.work .filters button { padding: 0 14px; }
+.work .queue table:has(tbody > tr:only-child > td[colspan]:only-child) thead { display: none; }
+.work .queue tbody > tr:only-child > td[colspan]:only-child {
+  white-space: normal; padding: 16px; background: #eff6fc; border-radius: 8px; color: #334b68;
+}
+@media (max-width: 520px) {
+  .work .filters > :is(label, button) { width: 100%; }
+  .work .filters > label { grid-template-columns: minmax(0, 1fr); }
+  .work .filters .kev-filter { min-height: 30px; }
+}

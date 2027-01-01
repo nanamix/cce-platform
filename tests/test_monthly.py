@@ -146,7 +146,12 @@ def test_invalid_month(client, month):
     )
 
 
-def test_cli_month_rollover_and_idempotence(app):
+def test_cli_month_rollover_and_idempotence(app, activity):
+    with app.app_context():
+        events = FindingEvent.query.order_by(FindingEvent.id).limit(2).all()
+        events[0].created = datetime(2024, 12, 1)
+        events[1].created = datetime(2025, 1, 1)
+        db.session.commit()
     runner = app.test_cli_runner()
     assert previous_month(date(2025, 1, 1)) == "2024-12"
     with patch("CCE.monthly.today", return_value=date(2025, 1, 1)) as day:
@@ -179,3 +184,38 @@ def test_cli_month_rollover_and_idempotence(app):
             "2025-01",
         ]
         assert AuditEvent.query.filter_by(action="monthly_report").count() == 2
+
+
+def test_empty_month_not_saved(app, client):
+    app.config["DESKTOP_MODE"] = True
+    csrf = login(client, "admin")
+    panel = client.get("/dashboard").text
+    assert "아직 집계할 이력이 없습니다" in panel and "monthly-create" not in panel
+    assert "샘플 데이터로 체험하기" in panel and "현재 2 / 3단계" in panel
+    assert (
+        client.post(
+            "/monthly", data={"csrf_token": csrf, "month": "2024-02"}
+        ).status_code
+        == 422
+    )
+    result = app.test_cli_runner().invoke(args=["monthly-report", "--month", "2024-02"])
+    assert result.exit_code == 0 and "집계할 이력 없음" in result.output
+    with app.app_context():
+        assert MonthlyReport.query.count() == 0
+        assert FindingEvent.query.count() == PatchEvent.query.count() == 0
+
+
+def test_only_unpublished_completed_months(app, client, activity):
+    csrf = login(client, "admin")
+    with patch("CCE.findings.today", return_value=date(2024, 3, 1)):
+        panel = client.get("/dashboard").text
+        assert "2024년 02월 · 이력 5건" in panel
+        assert "2024년 01월 · 이력 1건" in panel
+        assert "2024년 03월" not in panel
+        assert (
+            client.post(
+                "/monthly", data={"csrf_token": csrf, "month": "2024-02"}
+            ).status_code
+            == 302
+        )
+        assert "2024년 02월 · 이력" not in client.get("/dashboard").text

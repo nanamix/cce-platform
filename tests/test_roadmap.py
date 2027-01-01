@@ -182,3 +182,26 @@ def test_encrypted_identifier_ddl_matches_migration():
         (sqlite.dialect(), "VARCHAR(45)"),
     ):
         assert dialect.type_compiler.process(AssetInfo.ip_address.type) == expected
+
+
+def test_empty_panels_respect_role_and_search_scope(app, client):
+    login(client)
+    history = client.get("/records_content").text
+    assert "조회할 수 있는 점검 보고서가 없습니다" in history
+    assert "페이지 1 / 0" not in history
+    assert 'data-url="/xml_upload_content"' in history
+    upload = client.get("/xml_upload_content").text
+    assert "등록된 점검 기준이 없습니다" in upload
+    assert 'data-url="/checklists"' not in upload
+    admin = app.test_client()
+    login(admin, "admin")
+    assert 'data-url="/checklists"' in admin.get("/xml_upload_content").text
+    result = admin.get("/records_content?asset_id=1&keyword=absent").text
+    assert "일치하는 이력이 없습니다" in result
+    assert 'data-url="/records_content?asset_id=1"' in result
+    assert "첫 페이지로" in admin.get("/records_content?page=99").text
+    with app.app_context():
+        AssetInfo.query.delete()
+        db.session.commit()
+    empty = admin.get("/asset_info").text
+    assert "등록된 자산이 없습니다" in empty and 'id="search-input"' not in empty

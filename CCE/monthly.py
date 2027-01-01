@@ -14,7 +14,7 @@ from flask.cli import with_appcontext
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen.canvas import Canvas
-from sqlalchemy import func
+from sqlalchemy import func, text
 
 from .auth import admin_required, lock_admin
 from .database import check_ready, write_lock
@@ -24,6 +24,10 @@ from .remediation import KST, SEVERITIES, kst, now_utc, today
 from .security import audit_event, stage_audit
 
 monthly = Blueprint("monthly", __name__)
+REPORT_ACTIONS = {
+    FindingEvent: ("detected", "recurred", "close", "except"),
+    PatchEvent: ("request", "approve", "apply", "verify"),
+}
 
 
 def previous_month(day):
@@ -48,7 +52,11 @@ def period(month):
 def action_counts(model, start, end):
     return dict(
         db.session.query(model.action, func.count())
-        .filter(model.created >= start, model.created < end)
+        .filter(
+            model.created >= start,
+            model.created < end,
+            model.action.in_(REPORT_ACTIONS[model]),
+        )
         .group_by(model.action)
         .all()
     )
@@ -74,14 +82,44 @@ def summarize(start, end):
     }
 
 
+def available_months(day, published):
+    """Group timestamps in KST without loading individual events."""
+    dialect = db.engine.dialect.name
+    end = datetime.combine(day.replace(day=1), datetime.min.time()) - KST.utcoffset(
+        None
+    )
+    totals = {}
+    for model in (FindingEvent, PatchEvent):
+        stamp = model.created
+        if dialect == "sqlite":
+            # Avoid rounding 14:59:59.999999 UTC into the next KST month.
+            month = func.strftime("%Y-%m", func.substr(stamp, 1, 19), "+9 hours")
+        elif dialect == "mysql":
+            month = func.date_format(
+                func.date_add(stamp, text("INTERVAL 9 HOUR")), "%Y-%m"
+            )
+        else:
+            month = func.to_char(stamp + text("INTERVAL '9 hours'"), "YYYY-MM")
+        rows = (
+            db.session.query(month, func.count())
+            .filter(stamp < end, model.action.in_(REPORT_ACTIONS[model]))
+            .group_by(month)
+        )
+        for key, count in rows:
+            if key and key >= "2000-01" and key not in published:
+                totals[key] = totals.get(key, 0) + count
+    return sorted(totals.items(), reverse=True)
+
+
 def generate(month):
     start, end = period(month)
     if db.session.get(MonthlyReport, month):
         return False
+    summary = summarize(start, end)
+    if not summary["findings"] and not summary["patches"]:
+        return None
     db.session.add(
-        MonthlyReport(
-            month=month, created=now_utc(), summary=json.dumps(summarize(start, end))
-        )
+        MonthlyReport(month=month, created=now_utc(), summary=json.dumps(summary))
     )
     return True
 
@@ -106,7 +144,12 @@ def monthly_report(month, watch):
             if created:
                 db.session.add(audit_event("monthly_report", 200, key))
             db.session.commit()
-            click.echo(f"{key} KST · {'생성 완료' if created else '기존 보고서 유지'}")
+            status = {
+                True: "생성 완료",
+                False: "기존 보고서 유지",
+                None: "집계할 이력 없음",
+            }
+            click.echo(f"{key} KST · {status[created]}")
         finally:
             db.session.remove()
         if not watch:
@@ -123,6 +166,8 @@ def create_monthly():
         created = generate(key)
     except ValueError:
         abort(400)
+    if created is None:
+        return "선택한 달에 집계할 조치·패치 이력이 없습니다.", 422
     if not created:
         return "이미 생성한 월입니다. 기존 보고서를 유지합니다.", 409
     stage_audit(302, key)
@@ -156,12 +201,12 @@ def report_rows(report):
     yield ("조치 이력", "신규 발견", "재발", "완료 승인", "예외 승인")
     yield (
         "건수",
-        *(events.get(key, 0) for key in ("detected", "recurred", "close", "except")),
+        *(events.get(key, 0) for key in REPORT_ACTIONS[FindingEvent]),
     )
     yield ("패치 이력", "신규 요청", "승인", "적용 등록", "검증 완료")
     yield (
         "건수",
-        *(patches.get(key, 0) for key in ("request", "approve", "apply", "verify")),
+        *(patches.get(key, 0) for key in REPORT_ACTIONS[PatchEvent]),
     )
     yield ("완료 SLA", "준수", "초과", "판정 불가", "준수율")
     for level, label in SEVERITIES.items():
