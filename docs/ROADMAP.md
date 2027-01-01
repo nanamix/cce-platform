@@ -1,6 +1,6 @@
-# 0.3.0 개발판 운영 가이드
+# 0.3.0 운영 가이드
 
-아래 기능은 로컬 개발판 기준입니다. [저장소 운영 가이드](REPOSITORIES.md)에 따라 조직별 설정과 실제 운영 자료는 비공개 배포 저장소에서 관리하세요.
+[저장소 운영 가이드](REPOSITORIES.md)에 따라 조직별 설정과 실제 운영 자료는 비공개 배포 저장소에서 관리하세요.
 
 ## P0 자산 정보와 배포 이미지
 
@@ -26,7 +26,7 @@ OIDC, Microsoft, Cognito에서 공급자별 `CCE_SSO_<PROVIDER>_GROUP_ROLES`를 
 
 ### Linux 정기 실행
 
-[서비스](../infra/systemd/cce-inventory.service)와 [타이머](../infra/systemd/cce-inventory.timer)는 단일 조직 서버에서 매시간 미리보기를 수행하는 예시입니다. 실행 계정은 `cce`, 소스 경로는 `/opt/cce`입니다. `/etc/cce/inventory.conf`에 INVENTORY_ACCOUNT, INVENTORY_REGION, INVENTORY_VPC와 비밀이 아닌 서버 설정을 지정하세요. 서버 키와 DB 자격증명은 기존 비밀 주입 방식으로 서비스에 전달하고 AWS 접근은 인스턴스 역할로 제한하세요. 서비스에서 단독 실행을 확인한 뒤 타이머를 켭니다. 자동 등록이 승인된 경우에만 비공개 배포 저장소의 서비스 ExecStart 끝에 `--apply`를 추가하세요. 중단 시 타이머를 끄고 실행 중인 서비스도 확인하세요. 등록한 자산은 자동으로 삭제되지 않습니다.
+[서비스 템플릿](../infra/systemd/cce-inventory.service.in)와 [타이머](../infra/systemd/cce-inventory.timer)는 단일 조직 서버에서 매시간 미리보기를 수행하는 예시입니다. Linux에 복사할 때 서비스 파일 이름은 `cce-inventory.service`로 지정하고 타이머 파일은 그대로 사용하세요. 실행 계정은 `cce`, 소스 경로는 `/opt/cce`입니다. `/etc/cce/inventory.conf`에 INVENTORY_ACCOUNT, INVENTORY_REGION, INVENTORY_VPC와 비밀이 아닌 서버 설정을 지정하세요. 서버 키와 DB 자격증명은 기존 비밀 주입 방식으로 서비스에 전달하고 AWS 접근은 인스턴스 역할로 제한하세요. 서비스에서 단독 실행을 확인한 뒤 타이머를 켭니다. 자동 등록이 승인된 경우에만 비공개 배포 저장소의 서비스 ExecStart 끝에 `--apply`를 추가하세요. 중단 시 타이머를 끄고 실행 중인 서비스도 확인하세요. 등록한 자산은 자동으로 삭제되지 않습니다.
 
 ## P2 데스크톱 배포
 
