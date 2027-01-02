@@ -119,8 +119,38 @@ def main():
         w.update_result()
         updates.assert_called_once()
         info.assert_called_once()
+        assert w.daily.isActive() and w.auto_download.isEnabled()
+        from scripts.desktop_release import Update
+
+        candidate = Update("9.0.0", "test.deb", 8, "0" * 64, "1" * 64)
+        updates.return_value = candidate
+        with patch(
+            "desktop_ui.download_update", return_value=root / "test.deb"
+        ) as download:
+            w.auto_download.click()
+            w.update_job.result(timeout=3)
+            w.update_result()
+            w.update_job.result(timeout=3)
+            w.update_result()
+            download.assert_called_once()
+            assert w.install_button.isVisible() and w.install_path is None
+            with patch("desktop_ui.QMessageBox.question", return_value=QMessageBox.No):
+                w.install_button.click()
+                assert w.install_path is None and not w.stop.is_set()
+            w.install_button.click()
+            assert w.install_path is None and not w.stop.is_set()
+            assert "파일이 변경" in w.error.text()
+            w.check_now.click()
+            w.update_job.result(timeout=3)
+            w.update_result()
+            w.update_job.result(timeout=3)
+            w.update_result()
+        updates.return_value = None
         w.updates.click()
-        w.close()
+        assert not w.daily.isActive() and not w.auto_download.isChecked()
+        with patch("desktop_ui.verified", return_value=True):
+            w.install_button.click()
+        assert w.install_path == root / "test.deb"
         assert w.stop.is_set()
         w = Launcher(root, local_app)
         w.show()

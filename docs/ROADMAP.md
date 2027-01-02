@@ -30,6 +30,6 @@ OIDC, Microsoft, Cognito에서 공급자별 `CCE_SSO_<PROVIDER>_GROUP_ROLES`를 
 
 ## P2 데스크톱 배포
 
-- 시작 시 업데이트 확인은 기본적으로 꺼져 있습니다. 켜면 GitHub 공개 릴리스를 조회해 해당 OS와 아키텍처의 설치 파일 및 체크섬이 있는 새 버전을 안내합니다. 사용자가 동의하면 릴리스 페이지가 열립니다. 설치 파일은 직접 내려받아 체크섬을 확인하고 설치하세요.
+- Desktop은 선택한 경우에만 시작 시와 실행 중 24시간마다 새 정식 버전을 확인합니다. 설치 파일 자동 다운로드는 별도 설정이며 SHA-256 검증 후 사용자 승인으로 시스템 설치 프로그램을 엽니다. [자동 업데이트 설정](DESKTOP.md#desktop-자동-업데이트-설정)을 참고하세요.
 - macOS 서명 빌드에서는 키체인에 준비한 Developer ID Application과 Developer ID Installer 인증서 이름을 각각 `CCE_MAC_APPLICATION_ID`, `CCE_MAC_INSTALLER_ID`로 지정하고 공증용 키체인 프로필 이름을 `CCE_MAC_NOTARY_PROFILE`로 지정한 뒤 `python scripts/package_desktop.py`를 실행합니다. 이 경로는 Apple에 패키지를 전송하므로 배포 승인을 받고 실행하세요. 일부 값만 지정하면 빌드가 중단됩니다.
 - 세 값을 모두 생략하면 서명·공증을 거치지 않습니다. macOS에서 실행이 제한될 수 있습니다. 정식 배포 전 각 OS의 별도 사용자 계정에서 설치와 기존 데이터 재사용을 확인하세요.

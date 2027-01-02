@@ -16,6 +16,12 @@
 
 ## 플랫폼 변경 이력
 
+### [Desktop v0.3.9](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.9)
+
+- 시작 시와 실행 중 24시간마다 Desktop 정식 버전을 확인하고, 자동 다운로드를 별도로 선택할 수 있습니다.
+- 운영체제와 CPU에 맞는 설치 파일을 받아 GitHub 해시와 배포 체크섬을 대조합니다. 사용자가 설치를 승인하면 파일을 다시 검증하고 앱을 종료한 뒤 시스템 설치 프로그램을 엽니다.
+- v0.3.8 이하에서는 한 번 직접 업데이트해야 합니다. CCE Ops와 점검 ZIP은 대상에서 제외됩니다.
+
 ### [Desktop v0.3.8](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.8)
 
 - 민트 색상과 아이콘을 적용하고 잠금창, 대시보드, 점검 메뉴와 모바일 배치를 개선했습니다.

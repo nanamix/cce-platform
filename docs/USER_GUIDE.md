@@ -11,11 +11,13 @@
 > [!WARNING]
 > macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
 
-1. [CCE Platform Desktop v0.3.8 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.8)에서 설치 파일과 해당 `.sha256` 파일을 받으세요. [설치 안내](DESKTOP.md)에 따라 체크섬을 확인한 뒤 설치하세요.
+1. [CCE Platform Desktop v0.3.9 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.9)에서 설치 파일과 해당 `.sha256` 파일을 받으세요. [설치 안내](DESKTOP.md)에 따라 체크섬을 확인한 뒤 설치하세요.
 2. macOS 응용 프로그램이나 Windows 시작 메뉴, Ubuntu 앱 메뉴에서 **CCE Platform**을 여세요.
 3. [첫 실행 안내](DESKTOP.md#3-처음-실행하고-로그인하기)에 따라 잠금 암호와 관리자 비밀번호를 설정하세요. 기존 사용자는 잠금 암호만 입력하면 됩니다.
 4. 브라우저에서 `admin`으로 로그인하세요. 대시보드에서 **자산 관리 → 점검 기준 관리 → XML 업로드** 순서로 첫 보고서를 등록하세요.
 5. 작업을 저장하고 앱 창에서 **앱 종료**를 선택하세요.
+
+v0.3.9부터 잠금 해제 후 [자동 업데이트](DESKTOP.md#desktop-자동-업데이트-설정)를 선택할 수 있습니다. 설치는 직접 승인하세요.
 
 업데이트 전에는 앱을 종료하고 [사용자 데이터 폴더](DESKTOP.md) 전체를 백업하세요. 잠금 해제에 실패하면 기존 파일을 보존하고 암호와 백업을 확인하세요. 보고서 복구에는 원래 잠금 암호와 해당 데이터의 `keys.enc`가 모두 필요합니다.
 

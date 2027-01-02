@@ -10,13 +10,15 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 
 **점검 결과를 등록하고 관리하려면 Desktop만 설치하세요.** 두 제품 모두 Go, Rust, Cargo, Python을 따로 설치할 필요가 없습니다. 회사에서 접속 주소를 받았다면 브라우저에서 해당 주소로 로그인하세요.
 
-| 내 PC | [Desktop v0.3.8](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.8) · 대시보드 | [CCE Ops v0.2.1](https://github.com/nanamix/cce-platform/releases/tag/v0.2.1) · 선택형 운영·비용 분석 |
+| 내 PC | [Desktop v0.3.9](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.9) · 대시보드 | [CCE Ops v0.2.1](https://github.com/nanamix/cce-platform/releases/tag/v0.2.1) · 선택형 운영·비용 분석 |
 |---|---|---|
-| macOS Apple Silicon | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-darwin-arm64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-arm64.zip) |
-| macOS Intel | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-darwin-x86_64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-x86_64.zip) |
-| Windows x64 | [exe](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-win32-x86_64.exe) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-windows-x86_64.zip) |
-| Ubuntu 24.04 x86_64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-linux-x86_64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-x86_64.tar.gz) |
-| Ubuntu 24.04 ARM64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-linux-arm64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-arm64.tar.gz) |
+| macOS Apple Silicon | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-darwin-arm64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-arm64.zip) |
+| macOS Intel | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-darwin-x86_64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-x86_64.zip) |
+| Windows x64 | [exe](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-win32-x86_64.exe) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-windows-x86_64.zip) |
+| Ubuntu 24.04 x86_64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-linux-x86_64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-x86_64.tar.gz) |
+| Ubuntu 24.04 ARM64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-linux-arm64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-arm64.tar.gz) |
+
+**v0.3.9부터** [자동 업데이트 설정](docs/DESKTOP.md#desktop-자동-업데이트-설정)에서 새 버전 확인과 자동 다운로드를 켤 수 있습니다. 이전 버전은 한 번 직접 업데이트하세요. 설치는 사용자 승인 후 진행됩니다.
 
 설치 전 표의 버전 링크에서 같은 이름의 `.sha256` 파일을 받아 검증하세요. [Desktop 설치와 첫 로그인](docs/DESKTOP.md) · [CCE Ops 압축 해제와 실행](docs/INSTALL.md)
 

@@ -2,10 +2,21 @@
 
 import re
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from queue import SimpleQueue
 from threading import Event
 
 from cryptography.fernet import Fernet
-from PySide6.QtCore import QLockFile, QPointF, QRectF, QSettings, Qt, QTimer, QUrl
+from PySide6.QtCore import (
+    QLockFile,
+    QPointF,
+    QRectF,
+    QSettings,
+    QStandardPaths,
+    Qt,
+    QTimer,
+    QUrl,
+)
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
@@ -30,7 +41,7 @@ from PySide6.QtWidgets import (
 from waitress import create_server, wasyncore
 
 from init_db import AdminSetupRequiredError
-from scripts.desktop_release import VERSION, check_updates
+from scripts.desktop_release import VERSION, check_updates, download_update, verified
 from scripts.desktop_vault import uses_key
 
 STYLE = """
@@ -145,7 +156,7 @@ class Launcher(QWidget):
         actions.addWidget(self.copy_address)
         actions.addWidget(self.check_now)
         layout.addLayout(actions)
-        self.updates = QCheckBox("앱 시작 시 GitHub에서 새 버전 확인")
+        self.updates = QCheckBox("앱 시작 시와 실행 중 24시간마다 새 버전 확인")
         self.updates.setToolTip(
             "공개 릴리스 목록만 조회합니다. 설치 파일을 자동 실행하지 않습니다."
         )
@@ -153,6 +164,24 @@ class Launcher(QWidget):
         self.updates.setChecked(self.settings.value("updates", False, type=bool))
         self.updates.toggled.connect(self.toggle_updates)
         layout.addWidget(self.updates)
+        self.auto_download = QCheckBox("새 설치 파일 자동 다운로드 · 설치 전 확인")
+        self.auto_download.setChecked(
+            self.updates.isChecked()
+            and self.settings.value("auto_download", False, type=bool)
+        )
+        self.auto_download.setEnabled(self.updates.isChecked())
+        self.auto_download.toggled.connect(self.toggle_download)
+        layout.addWidget(self.auto_download)
+        self.install_button = QPushButton()
+        self.install_button.hide()
+        self.install_button.clicked.connect(self.confirm_install)
+        layout.addWidget(self.install_button)
+        self.install_path = None
+        self.pending_update = None
+        self.cancel_download = Event()
+        self.daily = QTimer(self)
+        self.daily.setInterval(24 * 60 * 60 * 1000)
+        self.daily.timeout.connect(self.start_check)
         self.update_timer = QTimer(self)
         self.update_timer.timeout.connect(self.update_result)
         self.entry.returnPressed.connect(self.advance)
@@ -309,6 +338,7 @@ class Launcher(QWidget):
         self.confirm.setVisible(setup)
         self.confirm_label.setVisible(setup)
         self.updates.setVisible(state == "ready")
+        self.auto_download.setVisible(state == "ready")
         self.copy_address.setVisible(state == "ready")
         self.check_now.setVisible(state == "ready")
         self.secondary.setVisible(state in ("admin", "ready"))
@@ -451,6 +481,7 @@ class Launcher(QWidget):
         self.page("ready")
         self.submit()
         if self.updates.isChecked():
+            self.daily.start()
             self.start_check()
 
     def copy_url(self):
@@ -463,21 +494,44 @@ class Launcher(QWidget):
 
     def toggle_updates(self, enabled):
         self.settings.setValue("updates", enabled)
+        self.auto_download.setEnabled(enabled)
         if enabled:
+            self.daily.start()
             self.start_check()
         else:
+            self.daily.stop()
+            self.auto_download.setChecked(False)
             self.error.clear()
 
+    def toggle_download(self, enabled):
+        self.settings.setValue("auto_download", enabled)
+        if enabled:
+            self.start_check()
+        elif self.update_timer.isActive() and not self.manual_check:
+            self.cancel_download.set()
+
     def start_check(self, manual=False):
-        if not self.update_timer.isActive():
-            self.manual_check = manual
-            self.check_now.setEnabled(False)
-            self.check_now.setText("확인 중…")
-            self.update_job = self.pool.submit(check_updates)
-            self.update_timer.start(200)
+        if self.update_timer.isActive() or self.state != "ready":
+            return
+        if not manual and not self.updates.isChecked():
+            return
+        self.manual_check = manual
+        self.downloading = False
+        self.cancel_download.clear()
+        self.check_now.setEnabled(False)
+        self.check_now.setText("확인 중…")
+        self.install_button.hide()
+        self.update_job = self.pool.submit(check_updates)
+        self.update_timer.start(200)
 
     def update_result(self):
         if not self.update_job.done():
+            if self.downloading:
+                while not self.progress.empty():
+                    percent = self.progress.get_nowait()
+                    self.check_now.setText(
+                        f"다운로드 {percent}%" if percent < 100 else "무결성 검사 중…"
+                    )
             return
         self.update_timer.stop()
         self.check_now.setEnabled(True)
@@ -487,23 +541,86 @@ class Launcher(QWidget):
         try:
             result = self.update_job.result()
         except Exception:
-            self.error.setText("새 버전을 확인할 수 없습니다. 네트워크를 확인하세요.")
+            if not self.cancel_download.is_set():
+                self.error.setText(
+                    "설치 파일을 받거나 검증하지 못했습니다. 새 버전 확인을 다시 눌러 주세요."
+                    if self.downloading
+                    else "새 버전을 확인할 수 없습니다. 네트워크를 확인하세요."
+                )
             return
         self.error.clear()
-        if not result and self.manual_check:
-            QMessageBox.information(
+        if self.downloading:
+            if not self.cancel_download.is_set():
+                self.pending_update = (result, self.release)
+                self.install_button.setText(
+                    f"v{self.release.version} 설치 준비 완료 · 지금 설치"
+                )
+                self.install_button.show()
+                self.adjustSize()
+            return
+        if not result:
+            if self.manual_check:
+                QMessageBox.information(
+                    self,
+                    "업데이트",
+                    f"현재 v{VERSION}입니다. 이 PC에 맞는 새 설치 파일이 없습니다.",
+                )
+            return
+        if (
+            not self.auto_download.isChecked()
+            and QMessageBox.question(
                 self,
                 "업데이트",
-                f"현재 v{VERSION}입니다. 이 PC에 맞는 새 설치 파일이 없습니다.",
+                f"v{result.version} 설치 파일({result.size / 1048576:.1f} MiB)을 내려받아 검증할까요?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
             )
-        if result:
-            version, url = result
-            if QMessageBox.question(
+            != QMessageBox.Yes
+        ):
+            return
+        cache = QStandardPaths.writableLocation(QStandardPaths.CacheLocation)
+        if not cache:
+            self.error.setText("업데이트 저장 폴더를 찾지 못했습니다.")
+            return
+        self.release = result
+        self.downloading = True
+        self.check_now.setEnabled(False)
+        self.check_now.setText(f"v{result.version} 다운로드 중…")
+        self.progress = SimpleQueue()
+        self.update_job = self.pool.submit(
+            download_update,
+            result,
+            Path(cache) / "updates",
+            self.cancel_download,
+            self.progress.put,
+        )
+        self.update_timer.start(200)
+
+    def confirm_install(self):
+        path, release = self.pending_update
+        if (
+            QMessageBox.question(
                 self,
-                "업데이트",
-                f"v{version} 다운로드 페이지를 열까요? 설치 전 데이터 폴더를 백업하세요.",
-            ) == QMessageBox.Yes and not QDesktopServices.openUrl(QUrl(url)):
-                self.error.setText(f"브라우저에서 다음 주소를 열어 주세요. {url}")
+                "업데이트 설치",
+                f"v{release.version} 설치를 위해 대시보드 연결을 종료합니다. 작업을 저장하고 데이터 폴더를 백업했나요?\n\n{self.root}\n\n앱을 종료하고 시스템 설치 프로그램을 열까요?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            != QMessageBox.Yes
+        ):
+            return
+        try:
+            valid = verified(path, release)
+        except OSError:
+            valid = False
+        if not valid:
+            self.install_button.hide()
+            self.error.setText(
+                "파일이 변경되었거나 없습니다. 새 버전 확인을 다시 눌러 주세요."
+            )
+            return
+        self.install_path = path
+        self.close()
 
     def closeEvent(self, event):  # noqa: N802
         if self.job is not None:
@@ -511,6 +628,7 @@ class Launcher(QWidget):
             return
         if (
             self.state == "ready"
+            and self.install_path is None
             and QMessageBox.question(
                 self,
                 "앱 종료",
@@ -522,6 +640,8 @@ class Launcher(QWidget):
         ):
             event.ignore()
             return
+        self.daily.stop()
+        self.cancel_download.set()
         self.update_timer.stop()
         self.stop.set()
         if self.state == "ready":
@@ -559,4 +679,13 @@ def launch(root, factory):
     window = Launcher(root, factory)
     app.aboutToQuit.connect(window.stop.set)
     window.show()
-    return app.exec()
+    result = app.exec()
+    if window.install_path:
+        path = window.install_path
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+            QMessageBox.warning(
+                None,
+                "업데이트",
+                f"시스템 설치 프로그램을 열 수 없습니다. 파일 위치를 확인하세요.\n{path}",
+            )
+    return result
