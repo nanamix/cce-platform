@@ -26,14 +26,14 @@
 
 보고서 시각은 UTC로 표시합니다. 상세의 `results`에는 항목 ID와 결과가 포함됩니다. XML 원문, 설명, 상세 데이터 및 첨부 증적은 반환하지 않습니다. `controls_applied`가 참인 보고서는 `controls`에 통제별 연결 코드와 `verdict`가 포함됩니다. `weak`, `good`, `review`의 기준은 [점검 결과 해석](README.md#컴플라이언스-기준-관리)을 참고하세요.
 
-## XML 등록
+## 보고서 등록
 
 검토자를 제외한 로그인 사용자가 `POST /api/v1/reports`에 `multipart/form-data`를 전송합니다. 요청 전체 크기 제한은 5 MiB입니다.
 
 | 필드 | 값 |
 |---|---|
 | `system` | 필수. linux, windows, nginx, apache, db, docker, k8s 중 하나 |
-| `xml_file` | 필수. 확장자가 .xml인 점검 파일 |
+| `report_file` | 필수. .csv, .xlsx, .xml 중 한 파일. 기존 `xml_file` 필드도 지원하며 두 필드를 함께 보내면 400을 반환합니다. |
 | `checklist_id` | 선택. 같은 플랫폼의 점검 기준 ID |
 | `checked_at` | 선택. 한국 시간 기준 실제 점검 일시 `YYYY-MM-DDTHH:MM:SS` |
 

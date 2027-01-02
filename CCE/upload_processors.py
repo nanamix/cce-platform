@@ -3,6 +3,7 @@
 파일이나 DB 행을 만들기 전에 보고서를 검증한다."""
 
 import re
+from io import BytesIO
 from ipaddress import ip_address
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -19,6 +20,7 @@ from .models import Checklist, IPAddress, UploadFile, UploadRecord, db
 from .protection import redact
 from .remediation import detect
 from .report_storage import report_store
+from .report_tables import TableError, to_xml
 from .security import stage_audit
 
 # The collectors differ in the capitalization of element and attribute names.
@@ -68,7 +70,9 @@ def extract_addresses(root, system):
         candidates = (
             match[1]
             for node in root.iter("ipAddress")
-            for match in re.finditer(r"\binet\s+([0-9.]+)(?=/|\s|$)", node.text or "")
+            for match in re.finditer(
+                r"\binet6?\s+([0-9a-fA-F:.]+)(?=/|\s|$)", node.text or ""
+            )
         )
     else:
         candidates = [root.findtext(".//IPAddress", "").strip()]
@@ -153,10 +157,26 @@ def parse_report(stream, system):
     return addresses, records, host, prefix + "-v1"
 
 
-def validate_upload(upload, system):
-    if not upload or not upload.filename.lower().endswith(".xml"):
-        raise InvalidReportError("XML 파일을 선택하세요.")
-    return parse_report(upload.stream, system)
+def prepare_upload(upload, system):
+    if system not in FORMATS:
+        raise InvalidReportError("지원하지 않는 시스템 유형입니다.")
+    if not upload or not upload.filename:
+        raise InvalidReportError("CSV, Excel(.xlsx) 또는 XML 파일을 선택하세요.")
+    kind = Path(upload.filename).suffix.lower().lstrip(".")
+    if kind not in {"csv", "xlsx", "xml"}:
+        raise InvalidReportError(
+            "CSV, Excel(.xlsx) 또는 XML 형식만 지원합니다. .xls 파일은 .xlsx로 저장하세요."
+        )
+    limit = current_app.config["MAX_CONTENT_LENGTH"]
+    body = upload.stream.read(limit + 1)
+    if len(body) > limit:
+        raise InvalidReportError("파일 크기 제한을 초과했습니다.")
+    if kind != "xml":
+        try:
+            body = to_xml(body, kind, system, FORMATS[system], limit)
+        except TableError as exc:
+            raise InvalidReportError(str(exc)) from exc
+    return body, parse_report(BytesIO(body), system)
 
 
 def save_report(
@@ -169,9 +189,7 @@ def save_report(
     *,
     response_status=200,
 ):
-    parsed = validate_upload(upload, system)
-    upload.stream.seek(0)
-    body = upload.stream.read()
+    body, parsed = prepare_upload(upload, system)
     write_lock()
     return persist_report(
         body,

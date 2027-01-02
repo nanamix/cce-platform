@@ -13,7 +13,7 @@ from http.client import HTTPSConnection
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "0.3.9"
+VERSION = "0.3.10"
 ARCH = {
     "amd64": "x86_64",
     "x86_64": "x86_64",

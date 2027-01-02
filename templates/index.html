@@ -36,7 +36,7 @@
       <button id="btn-asset-register" data-url="{{ url_for('asset_info') }}">{{ icon('assets') }}자산 관리</button>
       {% endif %}
       {% if not g.read_only %}
-      <button id="btn-xml-upload" data-url="{{ url_for('reports.xml_upload_content') }}">{{ icon('upload') }}XML 업로드</button>
+      <button id="btn-xml-upload" data-url="{{ url_for('reports.xml_upload_content') }}">{{ icon('upload') }}보고서 업로드</button>
       {% endif %}
       <button id="btn-history" data-url="{{ url_for('reports.records_content') }}">{{ icon('history') }}이력 검색</button>
       <button id="btn-download-script" data-url="{{ url_for('download_content') }}">{{ icon('download') }}스크립트 다운로드</button>

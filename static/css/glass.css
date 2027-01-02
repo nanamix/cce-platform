@@ -248,3 +248,12 @@ header > :last-child { color: var(--muted); font-size: .88rem; }
   .archive-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .archive-counts span { text-align: center; padding-inline: 4px; }
 }
+
+.table-guide { margin-top: 18px; background: var(--panel); padding: 20px; border: var(--edge); border-radius: 18px; }
+.table-guide p { color: var(--muted); font-size: .94rem; line-height: 1.65; }
+.template-links { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.template-links a { display: inline-flex; align-items: center; gap: 8px; color: var(--cyan); text-decoration: none; font-weight: 600; background: #80e6c112; padding: 10px 14px; border-radius: 10px; }
+.template-links a:hover { background: #80e6c124; }
+.table-guide summary { color: var(--cyan); cursor: pointer; }
+.table-guide table { width: 100%; font-size: .89rem; }
+.table-guide :is(th,td) { background: transparent; border-color: #334749; color: var(--text); text-align: left; padding: 6px; }

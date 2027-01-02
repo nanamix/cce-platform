@@ -73,6 +73,6 @@
       {% elif asset_id %}이 자산에 연결된 점검 보고서가 없습니다.
       {% else %}조회할 수 있는 점검 보고서가 없습니다.{% endif %}
     </p>
-    {% if not pagination.total and not keyword and not g.read_only %}<button data-url="{{ url_for('reports.xml_upload_content') }}">XML 업로드</button>{% endif %}
+    {% if not pagination.total and not keyword and not g.read_only %}<button data-url="{{ url_for('reports.xml_upload_content') }}">보고서 업로드</button>{% endif %}
   {% endif %}
 </section>

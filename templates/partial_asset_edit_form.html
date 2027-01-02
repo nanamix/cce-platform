@@ -41,7 +41,7 @@
       <input type="text" id="custom-platform" name="custom_platform" value="{{ asset.platform if custom else '' }}"
              aria-label="직접 입력할 플랫폼" maxlength="20" placeholder="플랫폼 이름 (최대 20자)"
              {% if custom %}required{% else %}disabled hidden{% endif %}>
-      <small id="platform-help" role="status">{% if not asset %}XML 자동 연결은 ‘XML 점검 지원’ 그룹만 가능합니다.{% elif asset.platform in xml_platforms %}XML 점검 지원 · 시스템 코드 {{ asset.platform }}{% else %}자산 관리 전용 · XML 자동 연결은 지원하지 않습니다.{% endif %}</small>
+      <small id="platform-help" role="status">{% if not asset %}보고서 자동 연결은 ‘보고서 연동’ 그룹만 가능합니다.{% elif asset.platform in xml_platforms %}보고서 연동 · 시스템 코드 {{ asset.platform }}{% else %}자산 관리 전용 · 보고서 자동 연결은 지원하지 않습니다.{% endif %}</small>
     </div>
   </div>
   {% for name, label, limit in [('purpose', '용도', 100), ('manager_main', '관리자(정)', 50),

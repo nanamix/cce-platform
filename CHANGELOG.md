@@ -16,6 +16,13 @@
 
 ## 플랫폼 변경 이력
 
+### [Desktop v0.3.10](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.10)
+
+- 보고서 업로드에서 CSV와 Excel(.xlsx) 양식을 내려받아 자산별로 최대 500건의 점검 결과를 등록할 수 있습니다.
+- IP 주소, 항목 ID, 판정 및 Excel 수식 오류를 저장 전에 행 번호와 함께 안내합니다.
+- 기존 XML 업로드를 지원합니다. CSV와 Excel은 XML로 변환해 암호화하며 원본 표는 별도로 보관하세요.
+- macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
+
 ### [Desktop v0.3.9](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.9)
 
 - 시작 시와 실행 중 24시간마다 Desktop 정식 버전을 확인하고, 자동 다운로드를 별도로 선택할 수 있습니다.

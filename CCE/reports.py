@@ -30,13 +30,14 @@ from .models import (
     db,
 )
 from .remediation import check_time, detect, kst
+from .report_tables import template
 from .security import stage_audit
 from .upload_processors import (
     FORMATS,
     PLATFORM_NAMES,
     InvalidReportError,
+    prepare_upload,
     save_report,
-    validate_upload,
 )
 
 reports = Blueprint("reports", __name__)
@@ -56,6 +57,21 @@ def xml_upload_content():
         systems=FORMATS,
         names=PLATFORM_NAMES,
         checklists=checklist_options(),
+    )
+
+
+@reports.get("/reports/template/<kind>")
+def report_template(kind):
+    if g.read_only:
+        abort(403)
+    if kind not in {"csv", "xlsx"}:
+        abort(404)
+    return Response(
+        template(kind),
+        mimetype=XLSX if kind == "xlsx" else "text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="cce-report-template.{kind}"'
+        },
     )
 
 
@@ -81,18 +97,22 @@ def upload_response(*, as_json=False):
             400,
         )
     try:
+        files = request.files.getlist("report_file") + request.files.getlist("xml_file")
+        if len(files) != 1:
+            raise InvalidReportError("한 번에 보고서 파일 하나를 선택하세요.")
+        upload = files[0]
         if not as_json and request.form.get("operation") == "preview":
-            g.audit_target = "xml-preview"
-            addresses, rows, _, schema = validate_upload(
-                request.files.get("xml_file"), request.form.get("system")
+            g.audit_target = "report-preview"
+            _, (addresses, rows, _, schema) = prepare_upload(
+                upload, request.form.get("system")
             )
             duplicates = len(rows) - len({row.item_id for row in rows})
             return (
-                f"XML 형식 확인 완료 · {schema} · IP {len(addresses)}개 · "
+                f"형식 확인 완료 · {schema} · IP {len(addresses)}개 · "
                 f"점검 {len(rows)}건 · 중복 {duplicates}건 · 아직 등록되지 않았습니다."
             )
         report, addresses, records = save_report(
-            request.files.get("xml_file"),
+            upload,
             request.form.get("system"),
             g.user.id,
             current_app.config["UPLOAD_FOLDER"],

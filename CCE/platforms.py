@@ -12,7 +12,7 @@ XML_NAMES = {
     "k8s": "Kubernetes",
 }
 PLATFORM_GROUPS = {
-    "XML 점검 지원": {code: XML_NAMES.get(code, code) for code in FORMATS},
+    "보고서 연동": {code: XML_NAMES.get(code, code) for code in FORMATS},
     "운영체제": {
         "macos": "macOS",
         "freebsd": "FreeBSD",

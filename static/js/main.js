@@ -114,7 +114,7 @@ panel.addEventListener('submit', async event => {
   if (form.id === 'upload-form' && event.submitter?.value === 'preview') {
     data.set('operation', 'preview');
     const output = form.querySelector('#xml-preview');
-    output.textContent = 'XML 형식 검사 중…';
+    output.textContent = '보고서 형식 검사 중…';
     form.inert = true;
     try {
       const response = await fetch(target, {
@@ -212,10 +212,10 @@ panel.addEventListener('change', event => {
     custom.required = select.value === '__custom__';
     custom.disabled = custom.hidden = !custom.required;
     panel.querySelector('#platform-help').textContent = !select.value
-      ? 'XML 자동 연결은 ‘XML 점검 지원’ 그룹만 가능합니다.'
+      ? '보고서 자동 연결은 ‘보고서 연동’ 그룹만 가능합니다.'
       : select.selectedOptions[0].hasAttribute('data-xml')
-        ? 'XML 점검 지원 · 시스템 코드 ' + select.value
-        : '자산 관리 전용 · XML 자동 연결은 지원하지 않습니다.';
+        ? '보고서 연동 · 시스템 코드 ' + select.value
+        : '자산 관리 전용 · 보고서 자동 연결은 지원하지 않습니다.';
     return;
   }
   if (event.target.id !== 'system-select') return;

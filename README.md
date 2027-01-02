@@ -4,19 +4,19 @@
 
 [애플리케이션 화면](#애플리케이션-화면) · [아키텍처](#아키텍처) · [시작하기](#시작하기) · [용어 각주](#용어-각주) · [변경 이력](CHANGELOG.md) · [보안 운영](SECURITY.md) · [배포](DEPLOYMENT.md) · [CCE Ops](CCE-OPS.md) · [FinOps](FINOPS.md)
 
-CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector[^collector]에서 수행합니다.
+CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. CSV·Excel·XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector[^collector]에서 수행합니다.
 
 ## 설치 파일 다운로드
 
 **점검 결과를 등록하고 관리하려면 Desktop만 설치하세요.** 두 제품 모두 Go, Rust, Cargo, Python을 따로 설치할 필요가 없습니다. 회사에서 접속 주소를 받았다면 브라우저에서 해당 주소로 로그인하세요.
 
-| 내 PC | [Desktop v0.3.9](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.9) · 대시보드 | [CCE Ops v0.2.1](https://github.com/nanamix/cce-platform/releases/tag/v0.2.1) · 선택형 운영·비용 분석 |
+| 내 PC | [Desktop v0.3.10](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.10) · 대시보드 | [CCE Ops v0.2.1](https://github.com/nanamix/cce-platform/releases/tag/v0.2.1) · 선택형 운영·비용 분석 |
 |---|---|---|
-| macOS Apple Silicon | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-darwin-arm64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-arm64.zip) |
-| macOS Intel | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-darwin-x86_64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-x86_64.zip) |
-| Windows x64 | [exe](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-win32-x86_64.exe) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-windows-x86_64.zip) |
-| Ubuntu 24.04 x86_64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-linux-x86_64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-x86_64.tar.gz) |
-| Ubuntu 24.04 ARM64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.9/cce-platform-0.3.9-linux-arm64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-arm64.tar.gz) |
+| macOS Apple Silicon | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.10/cce-platform-0.3.10-darwin-arm64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-arm64.zip) |
+| macOS Intel | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.10/cce-platform-0.3.10-darwin-x86_64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-x86_64.zip) |
+| Windows x64 | [exe](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.10/cce-platform-0.3.10-win32-x86_64.exe) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-windows-x86_64.zip) |
+| Ubuntu 24.04 x86_64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.10/cce-platform-0.3.10-linux-x86_64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-x86_64.tar.gz) |
+| Ubuntu 24.04 ARM64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.10/cce-platform-0.3.10-linux-arm64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-arm64.tar.gz) |
 
 **v0.3.9부터** [자동 업데이트 설정](docs/DESKTOP.md#desktop-자동-업데이트-설정)에서 새 버전 확인과 자동 다운로드를 켤 수 있습니다. 이전 버전은 한 번 직접 업데이트하세요. 설치는 사용자 승인 후 진행됩니다.
 
@@ -30,7 +30,7 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 | PC에 대시보드 설치 및 실행 | [macOS · Ubuntu · Windows 설치 가이드](docs/DESKTOP.md) |
 | 자산 보호·서버 연동·서명 빌드 | [로드맵 운영 가이드](docs/ROADMAP.md) |
 | Desktop과 사내 서버의 코드·배포 설정 분리 | [저장소 운영 가이드](docs/REPOSITORIES.md) |
-| 첫 XML 등록, 담당자 배정, 재점검 승인, 운영·비용 보고서 확인 | [사용자 가이드](docs/USER_GUIDE.md) |
+| 첫 보고서 등록, 담당자 배정, 재점검 승인, 운영·비용 보고서 확인 | [사용자 가이드](docs/USER_GUIDE.md) |
 | 로컬 환경 구성, 코드 탐색, 기능 변경과 테스트 | [개발자 가이드](docs/DEVELOPER_GUIDE.md) |
 
 [운영 가이드](OPERATORS.md)는 조직·부서별 접근 제어, 통합 검색, 감사 로그와 Prometheus·Grafana 연동을 설명합니다.
@@ -43,14 +43,16 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 
 ### 보안 대시보드
 
-첫 실행 화면에서 **자산 관리 → 점검 기준 관리 → XML 업로드** 순서로 진행하세요. 보고서가 쌓이면 미완료·기한 초과·재점검 대기·조치 완료 카드를 눌러 해당 항목을 볼 수 있습니다. 담당자가 정한 예정일과 위험도별 SLA[^sla] 기한은 구분해 표시합니다.
+첫 실행 화면에서 **자산 관리 → 점검 기준 관리 → 보고서 업로드** 순서로 진행하세요. 보고서가 쌓이면 미완료·기한 초과·재점검 대기·조치 완료 카드를 눌러 해당 항목을 볼 수 있습니다. 담당자가 정한 예정일과 위험도별 SLA[^sla] 기한은 구분해 표시합니다.
 
 ![Desktop v0.3.8의 첫 보고서 등록 단계와 조치 현황 카드](docs/screenshots/dashboard.png)
 
-### 점검 파일과 XML 등록
+### 점검 파일과 보고서 등록
+
+**보고서 업로드**에서 CSV 또는 Excel(.xlsx) 양식을 받아 작성하세요. [작성 예시](docs/USER_GUIDE.md#첫-보고서-등록)를 참고하세요. 기존 XML도 지원합니다.
 
 - **스크립트 다운로드**에서 파일 다시 검사를 누르면 SHA-256과 ZIP 구조를 확인합니다. 공개 설치본에는 점검 ZIP이 포함되지 않습니다. [승인된 ZIP 관리 방법](docs/USER_GUIDE.md#점검-스크립트-관리)을 참고하세요.
-- **XML 업로드 → 저장 전 형식 검사**에서 보고서를 등록하기 전에 IP 개수, 점검 항목 수와 중복 건수를 확인할 수 있습니다. 서로 다른 플랫폼의 항목이 섞이면 등록을 중단합니다.
+- **보고서 업로드 → 저장 전 형식 검사**에서 보고서를 등록하기 전에 IP 개수, 점검 항목 수와 중복 건수를 확인할 수 있습니다. 서로 다른 플랫폼의 항목이 섞이면 등록을 중단합니다.
 
 ### CCE Ops 운영 보고서
 
@@ -148,7 +150,7 @@ Google, Microsoft Entra ID, GitHub, LinkedIn, AWS Cognito와 범용 OpenID Conne
 
 1. 관리자가 **자산 관리**에서 플랫폼, IP와 선택 사항인 호스트 이름을 입력합니다.
 2. **점검 기준 관리**에서 플랫폼·기준명·버전을 등록합니다. 기준이 변경되면 새 버전을 추가합니다.
-3. 사용자가 **XML 업로드**에서 플랫폼과 해당하는 버전을 선택합니다. 기준 버전은 사용자 지정 분류이며, 실제 준수 여부를 자동 인증하지 않습니다.
+3. 사용자가 **보고서 업로드**에서 플랫폼과 해당하는 버전을 선택합니다. 기준 버전은 사용자 지정 분류이며, 실제 준수 여부를 자동 인증하지 않습니다.
 4. **이력 검색**에서 상세 결과를 확인합니다. 같은 플랫폼에서 식별 정보가 일치하고 후보가 하나면 자동 연결합니다. 중복·불일치·미연결 건은 관리자가 직접 검토하고 연결하거나 해제합니다.
 5. 관리자는 자산 목록의 **점검 이력**에서 연결된 보고서를 봅니다. 연결된 자산은 보고서 연결을 해제한 후 식별자를 수정하거나 삭제할 수 있습니다.
 
@@ -192,7 +194,7 @@ ISMS-P 또는 ISO 27001 연결을 확정한 뒤 등록한 보고서는 관리자
 
 ## REST API
 
-[API v1 사용법](API.md)에 세션 로그인, XML 제출, 보고서·조치·기준·자산 조회와 권한을 정리했습니다. 웹과 같은 인증 및 접근 정책을 사용합니다. DB와 스키마 상태는 `GET /healthz`로 확인합니다.
+[API v1 사용법](API.md)에 세션 로그인, 보고서 제출, 보고서·조치·기준·자산 조회와 권한을 정리했습니다. 웹과 같은 인증 및 접근 정책을 사용합니다. DB와 스키마 상태는 `GET /healthz`로 확인합니다.
 
 ## 조치 관리와 재점검
 

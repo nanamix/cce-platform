@@ -204,4 +204,4 @@ python -m pytest -q -W error --mariadb
 
 `CCE/downloads.py`의 `RELEASES`는 현재 허용할 파일과 기준 해시를 관리합니다. 승인본이 바뀌면 기존 `CATALOG` 기록을 보존하고 새 SHA-256에 해당하는 `CatalogEntry`를 추가합니다. 파일명, 등록일, 근거 리비전을 기록합니다. 원본 버전과 검토일은 증빙이 있을 때만 `version`, `reviewed`에 입력합니다. 공개 저장소에 ZIP이나 점검 결과를 추가하지 않습니다.
 
-`tests/test_app.py`에서 허용 목록과 최종 이력 일치, 파일 상태 변경, XML 사전 검사와 저장 검증을 확인합니다. 사전 검사와 실제 등록은 `validate_upload`와 `parse_report`를 공유합니다.
+`tests/test_app.py`에서 허용 목록과 최종 이력 일치, 파일 상태 변경, XML 사전 검사와 저장 검증을 확인합니다. 사전 검사와 실제 등록은 `prepare_upload`와 `parse_report`를 공유합니다. CSV와 Excel은 `CCE/report_tables.py`에서 XML로 변환합니다. 양식, 검증 오류와 암호화 저장은 `tests/test_report_tables.py`에서 확인합니다.

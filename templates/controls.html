@@ -5,7 +5,7 @@
     </div>
     <button data-url="{{ url_for('reports.checklists') }}">점검 기준 목록</button>
   </div>
-  <p class="notice">직접 검토한 통제 항목과 XML 코드를 연결합니다. 확정 후 등록하는 보고서부터 적용하며, 기준 준수나 인증을 보증하지 않습니다.</p>
+  <p class="notice">직접 검토한 통제 항목과 항목 ID를 연결합니다. 확정 후 등록하는 보고서부터 적용하며, 기준 준수나 인증을 보증하지 않습니다.</p>
   {% if not checklist.published_at %}
     <form method="post" action="{{ request.path }}" class="filters">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -14,12 +14,12 @@
       <label>체계 버전<input name="edition" maxlength="32" required></label>
       <label>통제 번호<input name="code" maxlength="48" required></label>
       <label>통제명<input name="title" maxlength="120" required></label>
-      <label>XML 코드<input name="item_id" placeholder="{{ prefix }}-01{% if checklist.platform=='k8s' %} / KW-01{% endif %}" required maxlength="10"></label>
+      <label>항목 ID<input name="item_id" placeholder="{{ prefix }}-01{% if checklist.platform=='k8s' %} / KW-01{% endif %}" required maxlength="10"></label>
       <button>연결 추가</button>
     </form>
   {% endif %}
   <div class="queue"><table>
-    <thead><tr><th>체계</th><th>통제 번호</th><th>통제명</th><th>XML 코드</th>{% if not checklist.published_at %}<th>편집</th>{% endif %}</tr></thead>
+    <thead><tr><th>체계</th><th>통제 번호</th><th>통제명</th><th>항목 ID</th>{% if not checklist.published_at %}<th>편집</th>{% endif %}</tr></thead>
     <tbody>
     {% for row in rows %}<tr>
       <td>{{ row.framework }} {{ row.edition }}</td><td>{{ row.code }}</td><td>{{ row.title }}</td><td>{{ row.item_id }}</td>
