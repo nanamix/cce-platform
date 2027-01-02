@@ -1,3 +1,4 @@
+{% from 'icons.html' import icon %}
 <section class="work dashboard">
   <div class="work-head">
     <div>
@@ -16,6 +17,15 @@
   </div>
   {% if config.DESKTOP_MODE and g.is_admin and coverage and not coverage[0] %}
   <section class="first-report" aria-label="첫 보고서 등록">
+    <svg class="layer-art" viewBox="0 0 260 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="sheet" x2="1" y2="1"><stop stop-color="#d0ffec"/><stop offset=".52" stop-color="#68e7cb"/><stop offset="1" stop-color="#379ea9"/></linearGradient>
+        <path id="slab" d="M60 42Q54 39 61 36L122 8Q130 4 138 8L199 36Q206 39 200 42L138 72Q130 76 122 72Z"/>
+      </defs>
+      <g fill="none" stroke="#abffe3" opacity=".28"><path d="M0 55L130 116 260 55M0 20L130 81 260 20M0 90L130 29 260 90"/></g>
+      <g stroke="#b5fff0" fill="url(#sheet)"><use href="#slab" y="36" opacity=".26"/><use href="#slab" y="18" opacity=".56"/><use href="#slab"/></g>
+      <path d="m104 39 18 9 33-17" fill="none" stroke="#10534d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
     <h3>첫 보고서를 등록해 보세요</h3>
     {% set step = 3 if matched_checklist else (2 if xml_asset else 1) %}
     <p>현재 {{ step }} / 3단계 · {{ ['XML 점검 지원 플랫폼의 자산을 먼저 등록하세요.', '등록한 서버에 맞는 점검 기준을 추가하세요.', '자산과 기준에 맞는 점검 결과 XML을 올리세요.'][step - 1] }}</p>
@@ -42,7 +52,7 @@
   <div class="metrics">
     {% for key, label, value in [('active','미완료',active), ('overdue','기한 초과',overdue), ('review','재점검 대기',counts.review), ('closed','조치 완료',counts.closed)] %}
       <button class="metric {{ key }}" data-url="{{ url_for('findings.queue',state=key) }}">
-        {{ label }}<strong>{{ value }}<small> 건</small></strong>
+        {{ icon(key) }}{{ label }}<strong>{{ value }}<small> 건</small></strong>
       </button>
     {% endfor %}
   </div>

@@ -34,24 +34,24 @@ from scripts.desktop_release import VERSION, check_updates
 from scripts.desktop_vault import uses_key
 
 STYLE = """
-QWidget { background: transparent; color: #edf4ff; font-size: 15px; }
-QLabel#brand { color: #edf4ff; font-weight: 700; font-size: 16px; padding-left: 38px; }
-QLabel#step { color: #88e6ff; font-size: 13px; font-weight: 600; }
+QWidget { background: transparent; color: #f2f8f6; font-size: 15px; }
+QLabel#brand { color: #f2f8f6; font-weight: 700; font-size: 16px; padding-left: 38px; }
+QLabel#step { color: #80e6c1; font-size: 13px; font-weight: 600; }
 QLabel#title { font-size: 26px; font-weight: 700; }
-QLabel#hint { color: #c0cce5; padding-bottom: 8px; }
+QLabel#hint { color: #bbcfc9; padding-bottom: 8px; }
 QLabel#error { color: #ffadba; font-size: 14px; }
-QLineEdit { background: rgba(5,12,35,185); color: #f4f8ff; padding: 12px; border: 1px solid #596991; border-radius: 10px; selection-background-color: #364fc7; }
-QLineEdit:focus { border: 2px solid #62d5ff; padding: 11px; }
-QPushButton { border-radius: 10px; background: rgba(149,163,226,32); border: 1px solid #53628a; padding: 13px; font-weight: 600; }
-QPushButton:hover { background: #324775; }
-QPushButton#primary { color: #070f2b; border: 1px solid #8fe6ff; background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #71e2f8,stop:1 #90b5ff); }
-QPushButton#primary:hover { background: #a9ecff; }
-QPushButton#primary:disabled { background: #93a3c7; }
+QLineEdit { background: rgba(9,21,23,185); color: #f2f8f6; padding: 12px; border: 1px solid #4a6963; border-radius: 10px; selection-background-color: #246859; }
+QLineEdit:focus { border: 2px solid #80e6c1; padding: 11px; }
+QPushButton { border-radius: 10px; background: rgba(160,208,190,24); border: 1px solid #47605f; padding: 13px; font-weight: 600; }
+QPushButton:hover { background: #284644; }
+QPushButton#primary { color: #0e171a; border: 1px solid #a1f2cb; background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #a1f2cb,stop:1 #6adbc2); }
+QPushButton#primary:hover { background: #bafde5; }
+QPushButton#primary:disabled { background: #75958c; }
 QPushButton:focus, QPushButton#primary:focus { border: 2px solid white; padding: 12px; }
-QCheckBox { color: #c0cce5; spacing: 8px; }
-QCheckBox::indicator { width: 15px; height: 15px; border: 1px solid #9eadd4; border-radius: 4px; background: #101931; }
-QCheckBox::indicator:checked { background: #71e2f8; border: 3px solid #324775; width: 11px; height: 11px; }
-QMessageBox { background: #111b39; }
+QCheckBox { color: #bbcfc9; spacing: 8px; }
+QCheckBox::indicator { width: 15px; height: 15px; border: 1px solid #9cbab3; border-radius: 4px; background: #102123; }
+QCheckBox::indicator:checked { background: #a1f2cb; border: 3px solid #284644; width: 11px; height: 11px; }
+QMessageBox { background: #172729; }
 """
 
 
@@ -164,30 +164,25 @@ class Launcher(QWidget):
     def paintEvent(self, event):  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.fillRect(self.rect(), QColor("#070f2b"))
+        painter.fillRect(self.rect(), QColor("#0e171a"))
         for x, y, color in [
-            (0, 0, "#294c89"),
-            (self.width(), self.height(), "#48348c"),
+            (0, 0, "#285e50"),
+            (self.width(), self.height(), "#244453"),
         ]:
             glow = QRadialGradient(x, y, self.width() * 0.82)
             glow.setColorAt(0, QColor(color))
-            glow.setColorAt(1, QColor(7, 15, 43, 0))
+            glow.setColorAt(1, QColor(14, 23, 26, 0))
             painter.fillRect(self.rect(), glow)
-        painter.setPen(QColor(176, 207, 255, 20))
-        for x in range(0, self.width(), 28):
-            painter.drawLine(x, 0, x, self.height())
-        for y in range(0, self.height(), 28):
-            painter.drawLine(0, y, self.width(), y)
         panel = QLinearGradient(0, 0, self.width(), self.height())
-        panel.setColorAt(0, QColor(39, 61, 111, 208))
-        panel.setColorAt(1, QColor(13, 21, 54, 223))
+        panel.setColorAt(0, QColor(30, 51, 48, 208))
+        panel.setColorAt(1, QColor(17, 30, 31, 223))
         painter.setBrush(panel)
-        painter.setPen(QPen(QColor(195, 220, 255, 78), 1))
+        painter.setPen(QPen(QColor(192, 237, 222, 50), 1))
         painter.drawRoundedRect(QRectF(self.rect()).adjusted(16, 16, -16, -16), 22, 22)
-        painter.setPen(QColor(196, 218, 255, 45))
+        painter.setPen(QColor(192, 237, 222, 42))
         painter.drawLine(48, 82, self.width() - 48, 82)
         painter.setPen(Qt.NoPen)
-        for y, color in [(60, "#7677ff"), (54, "#4b70f5"), (48, "#67e4ff")]:
+        for y, color in [(60, "#2e9989"), (54, "#59d8b4"), (48, "#98f7ca")]:
             painter.setBrush(QColor(color))
             painter.drawPolygon(
                 QPolygonF(

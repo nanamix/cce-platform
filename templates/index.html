@@ -1,3 +1,4 @@
+{% from 'icons.html' import icon %}
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -24,30 +25,30 @@
   <div id="content">
     <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="left-menu">☰　점검 메뉴</button>
     <nav id="left-menu" aria-label="점검 관리">
-      <h2>점검 관리</h2>
-      <button data-url="{{ url_for('insights.unified_search') }}">통합 검색</button>
-      <button aria-current="page" data-url="{{ url_for('findings.dashboard') }}">대시보드</button>
-      <button data-url="{{ url_for('findings.queue') }}">{{ '조치 관리' if g.review_all else '내 조치 항목' }}</button>
-      <button data-url="{{ url_for('catalog.list_cves') }}">CVE 정보</button>
-      {% if g.asset_writer or g.review_all %}<button data-url="{{ url_for('patches.patch_queue') }}">보안 패치</button>{% endif %}
-      <button id="btn-history" data-url="{{ url_for('reports.records_content') }}">이력 검색</button>
-      <button id="btn-download-script" data-url="{{ url_for('download_content') }}">스크립트 다운로드</button>
-      {% if g.review_all %}
-        <button data-url="{{ url_for('findings.schedules') }}">정기 점검·알림</button>
-      {% endif %}
-      {% if g.is_admin %}
-        <button data-url="{{ url_for('audit.audit_log') }}">감사 로그</button>
-        <button data-url="{{ url_for('reports.checklists') }}">점검 기준 관리</button>
-        <button data-url="{{ url_for('roles.manage_roles') }}">역할 및 인증 관리</button>
-        <button id="btn-user-register" data-url="{{ url_for('user_regi') }}">사용자 등록</button>
-      {% endif %}
+      <button data-url="{{ url_for('insights.unified_search') }}">{{ icon('search') }}통합 검색</button>
+      <h2>보안 현황</h2>
+      <button aria-current="page" data-url="{{ url_for('findings.dashboard') }}">{{ icon('home') }}대시보드</button>
+      <button data-url="{{ url_for('findings.queue') }}">{{ icon('tasks') }}{{ '조치 관리' if g.review_all else '내 조치 항목' }}</button>
+      <button data-url="{{ url_for('catalog.list_cves') }}">{{ icon('cve') }}CVE 정보</button>
+      {% if g.asset_writer or g.review_all %}<button data-url="{{ url_for('patches.patch_queue') }}">{{ icon('patch') }}보안 패치</button>{% endif %}
+      <h3>점검 관리</h3>
       {% if g.asset_writer %}
-      <button id="btn-asset-register" data-url="{{ url_for('asset_info') }}">자산 관리</button>
+      <button id="btn-asset-register" data-url="{{ url_for('asset_info') }}">{{ icon('assets') }}자산 관리</button>
       {% endif %}
       {% if not g.read_only %}
-      <hr>
-      <h3>XML 업로드</h3>
-      <button id="btn-xml-upload" data-url="{{ url_for('reports.xml_upload_content') }}">XML 업로드</button>
+      <button id="btn-xml-upload" data-url="{{ url_for('reports.xml_upload_content') }}">{{ icon('upload') }}XML 업로드</button>
+      {% endif %}
+      <button id="btn-history" data-url="{{ url_for('reports.records_content') }}">{{ icon('history') }}이력 검색</button>
+      <button id="btn-download-script" data-url="{{ url_for('download_content') }}">{{ icon('download') }}스크립트 다운로드</button>
+      {% if g.review_all %}
+        <button data-url="{{ url_for('findings.schedules') }}">{{ icon('calendar') }}정기 점검·알림</button>
+      {% endif %}
+      {% if g.is_admin %}
+        <h3>관리자 설정</h3>
+        <button data-url="{{ url_for('audit.audit_log') }}">{{ icon('audit') }}감사 로그</button>
+        <button data-url="{{ url_for('reports.checklists') }}">{{ icon('check') }}점검 기준 관리</button>
+        <button data-url="{{ url_for('roles.manage_roles') }}">{{ icon('roles') }}역할 및 인증 관리</button>
+        <button id="btn-user-register" data-url="{{ url_for('user_regi') }}">{{ icon('user') }}사용자 등록</button>
       {% endif %}
     </nav>
 
