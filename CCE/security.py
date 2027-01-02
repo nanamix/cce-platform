@@ -120,6 +120,7 @@ def audit_response(response):
             "queue",
             "dashboard",
             "download_static",
+            "download_content",
             "records_content",
             "asset_info",
             "asset_edit",
@@ -132,6 +133,19 @@ def audit_response(response):
         # 실패 요청을 기록할 때 보류 중인 애플리케이션 변경을 커밋하지 않는다.
         db.session.rollback()
         db.session.add(event)
+        if action == "download_content" and status == 200:
+            for name, snapshot in g.get("collector_checks", {}).items():
+                previous = db.session.scalar(
+                    select(AuditEvent.target)
+                    .where(
+                        AuditEvent.action == "collector_state",
+                        AuditEvent.target.startswith(name + ":", autoescape=True),
+                    )
+                    .order_by(AuditEvent.id.desc())
+                    .limit(1)
+                )
+                if previous != snapshot:
+                    db.session.add(audit_event("collector_state", 200, snapshot))
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()

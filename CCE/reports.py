@@ -31,7 +31,13 @@ from .models import (
 )
 from .remediation import check_time, detect, kst
 from .security import stage_audit
-from .upload_processors import FORMATS, InvalidReportError, save_report
+from .upload_processors import (
+    FORMATS,
+    PLATFORM_NAMES,
+    InvalidReportError,
+    save_report,
+    validate_upload,
+)
 
 reports = Blueprint("reports", __name__)
 
@@ -46,7 +52,10 @@ def xml_upload_content():
     if g.read_only:
         abort(403)
     return render_template(
-        "xml_upload_content.html", systems=FORMATS, checklists=checklist_options()
+        "xml_upload_content.html",
+        systems=FORMATS,
+        names=PLATFORM_NAMES,
+        checklists=checklist_options(),
     )
 
 
@@ -72,6 +81,16 @@ def upload_response(*, as_json=False):
             400,
         )
     try:
+        if not as_json and request.form.get("operation") == "preview":
+            g.audit_target = "xml-preview"
+            addresses, rows, _, schema = validate_upload(
+                request.files.get("xml_file"), request.form.get("system")
+            )
+            duplicates = len(rows) - len({row.item_id for row in rows})
+            return (
+                f"XML 형식 확인 완료 · {schema} · IP {len(addresses)}개 · "
+                f"점검 {len(rows)}건 · 중복 {duplicates}건 · 아직 등록되지 않았습니다."
+            )
         report, addresses, records = save_report(
             request.files.get("xml_file"),
             request.form.get("system"),
@@ -294,7 +313,10 @@ def checklists():
             return "이미 등록된 점검 기준 버전입니다.", 409
         return redirect(url_for("reports.checklists"))
     return render_template(
-        "checklists.html", systems=FORMATS, checklists=checklist_options()
+        "checklists.html",
+        systems=FORMATS,
+        names=PLATFORM_NAMES,
+        checklists=checklist_options(),
     )
 
 

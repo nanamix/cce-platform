@@ -67,6 +67,12 @@ document.getElementById('content').addEventListener('click', event => {
   }
 });
 
+panel.addEventListener('input', event => {
+  if (event.target.form?.id === 'upload-form') {
+    document.getElementById('xml-preview').textContent = '';
+  }
+});
+
 panel.addEventListener('submit', async event => {
   const form = event.target;
   if (form.matches('.csv-export, .report-export')) return;
@@ -105,6 +111,25 @@ panel.addEventListener('submit', async event => {
   const data = new FormData(form, event.submitter);
   // A named control can shadow the form's action property. / 이름이 있는 폼 요소가 폼의 action 속성을 가릴 수 있다.
   const target = new URL(form.getAttribute('action'), document.baseURI);
+  if (form.id === 'upload-form' && event.submitter?.value === 'preview') {
+    data.set('operation', 'preview');
+    const output = form.querySelector('#xml-preview');
+    output.textContent = 'XML 형식 검사 중…';
+    form.inert = true;
+    try {
+      const response = await fetch(target, {
+        method: 'POST', body: data, mode: 'same-origin', redirect: 'error',
+        headers: {'X-Requested-With': 'XMLHttpRequest'},
+      });
+      output.textContent = [200, 400].includes(response.status)
+        ? await response.text() : '검사할 수 없습니다. 권한과 파일 크기를 확인하세요.';
+    } catch {
+      output.textContent = '서버 연결과 로그인 상태를 확인하세요.';
+    } finally {
+      form.inert = false;
+    }
+    return;
+  }
   if (form.method === 'get') {
     target.search = new URLSearchParams(data);
     await loadContent(target);

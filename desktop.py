@@ -84,7 +84,7 @@ def smoke_test():
             db.session.remove()
             db.engine.dispose()
         app = local_app(root, phrase)
-        with app.test_request_context():
+        with app.test_request_context(base_url="http://127.0.0.1"):
             from CCE.downloads import RELEASES, read_archive
 
             if Path(app.config["DOWNLOAD_DIR"]) != root.parent / "CCE Collectors":

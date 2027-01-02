@@ -1,4 +1,6 @@
-<h2>XML 업로드</h2>
+{% from 'icons.html' import icon %}
+<section class="upload-pane">
+  <h2>{{ icon('upload') }} XML 업로드</h2>
 {% if not checklists %}
   <p class="upload-guide">등록된 점검 기준이 없습니다. 기준 없이 업로드할 수 있지만 재점검 완료 심사에는 기준 버전이 필요합니다.</p>
   {% if g.is_admin %}<button data-url="{{ url_for('reports.checklists') }}">점검 기준 등록</button>{% endif %}
@@ -9,7 +11,7 @@
   <select id="system-select" name="system" required>
     <option value="" disabled selected>선택하세요</option>
     {% for system in systems %}
-      <option value="{{ system }}">{{ system }}</option>
+      <option value="{{ system }}">{{ names[system] }} · {{ systems[system][2] }}{% if system == "k8s" %} / KW{% endif %}</option>
     {% endfor %}
   </select>
   <label for="checklist">점검 기준</label>
@@ -25,5 +27,11 @@
   <small>재점검 완료 심사에는 기준 버전과 실제 점검 일시가 필요합니다.</small>
   <label for="xml-file">XML 파일 업로드</label>
   <input type="file" id="xml-file" name="xml_file" accept=".xml" required>
+  <small>사전 검사는 서버에서 XML 형식을 확인합니다. 보고서로 저장하지 않으며 자산 연결과 기준 충족 여부는 등록 시 확인합니다.</small>
+  <div class="upload-actions">
+  <button type="submit" name="operation" value="preview">저장 전 형식 검사</button>
   <button type="submit">업로드</button>
+  </div>
+  <output id="xml-preview" role="status"></output>
 </form>
+</section>

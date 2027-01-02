@@ -1,6 +1,7 @@
 import io
 import secrets
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import pytest
 from cryptography.fernet import Fernet
@@ -137,6 +138,16 @@ def test_upload_formats(client, app, tmp_path, system, tag, attr, item):
         else "<IPAddress>192.0.2.8</IPAddress>"
     )
     xml = f'<report>{ip}<index>{index}</index><{tag} {attr}="{item}"><Result>Good</Result><DATA>&lt;example&gt;</DATA></{tag}></report>'.encode()
+    preview = client.post(
+        "/upload_ajax",
+        data={
+            "csrf_token": csrf,
+            "system": system,
+            "operation": "preview",
+            "xml_file": (io.BytesIO(xml), "preview.xml"),
+        },
+    )
+    assert preview.status_code == 200 and item.split("-")[0] + "-v1" in preview.text
     result = upload(client, csrf, xml, system)
     assert result.status_code == 200 and "&lt;example&gt;" in result.text
     with app.app_context():
@@ -265,7 +276,10 @@ def archives(app, tmp_path, monkeypatch):
 
     app.config["DOWNLOAD_DIR"] = str(tmp_path)
     for name, (label, _, note) in RELEASES.items():
-        payload = secrets.token_bytes(32)
+        buffer = io.BytesIO()
+        with ZipFile(buffer, "w") as archive:
+            archive.writestr("sample.txt", name)
+        payload = buffer.getvalue()
         (tmp_path / name).write_bytes(payload)
         monkeypatch.setitem(RELEASES, name, (label, sha256(payload).hexdigest(), note))
 
@@ -665,3 +679,96 @@ def test_archive_states(client, archives, tmp_path):
         assert "/download/pc.zip" in page
         assert client.get("/download/nginx.zip").status_code == 503
         path.write_bytes(b"invalid")
+
+
+@pytest.mark.parametrize("entry", ["../escape", "C:/absolute", "empty", "corrupt"])
+def test_invalid_zip_structure(entry):
+    from CCE.downloads import valid_archive
+
+    buffer = io.BytesIO()
+    with ZipFile(buffer, "w") as archive:
+        if entry != "empty":
+            archive.writestr(entry, b"sample-data")
+    payload = buffer.getvalue()
+    if entry == "corrupt":
+        payload = payload.replace(b"sample-data", b"broken-data")
+    assert not valid_archive(payload)
+
+
+def test_archive_recheck(client, archives, tmp_path):
+    from CCE.downloads import MAX_ARCHIVE
+
+    login(client)
+    path = tmp_path / "nginx.zip"
+    original = path.read_bytes()
+    path.write_bytes(b"x" * (MAX_ARCHIVE + 1))
+    page = client.get("/download_content").text
+    assert "크기 초과" in page and "오류 1종" in page
+    assert "파일 다시 검사" in page and "/download/nginx.zip" not in page
+    path.write_bytes(original)
+    page = client.get("/download_content").text
+    assert "오류 0종" in page and "/download/nginx.zip" in page
+    path.write_bytes(b"changed")
+    assert client.get("/download/nginx.zip").status_code == 503
+
+
+def test_collector_history_matches_catalog():
+    from CCE.downloads import RELEASES, catalog_history
+
+    for name, (_, digest, _) in RELEASES.items():
+        assert catalog_history(name)[-1][0] == digest
+
+
+def test_collector_audit_changes_only(app, client, archives, tmp_path):
+    from CCE.models import AuditEvent
+
+    login(client)
+    for _ in range(2):
+        assert client.get("/download_content").status_code == 200
+    (tmp_path / "nginx.zip").unlink()
+    assert client.get("/download_content").status_code == 200
+    with app.app_context():
+        rows = (
+            AuditEvent.query.filter_by(action="collector_state")
+            .order_by(AuditEvent.id)
+            .all()
+        )
+        assert len(rows) == 6
+        assert rows[-1].target.startswith("nginx.zip:미설치:")
+        assert all(len(row.target) <= 96 for row in rows)
+
+
+def test_xml_preview_does_not_register(app, client):
+    csrf = login(client)
+    with app.app_context():
+        before = UploadFile.query.count(), UploadRecord.query.count()
+    xml = b'<report><ipAddress>inet 192.0.2.1</ipAddress><Code id="U-01"/><Code id="U-01"/></report>'
+    response = client.post(
+        "/upload_ajax",
+        data={
+            "csrf_token": csrf,
+            "system": "linux",
+            "operation": "preview",
+            "xml_file": (io.BytesIO(xml), "test.xml"),
+        },
+    )
+    assert response.status_code == 200 and "중복 1건" in response.text
+    with app.app_context():
+        assert (UploadFile.query.count(), UploadRecord.query.count()) == before
+
+
+@pytest.mark.parametrize(
+    "extra", [b'<CODE Id="KW-02"/>', b'<Code id="U-02x"/>', b'<Code Id="U-02"/>']
+)
+def test_partial_xml_rejected(app, client, extra):
+    csrf = login(client)
+    with app.app_context():
+        before = UploadFile.query.count(), UploadRecord.query.count()
+    xml = (
+        b'<report><ipAddress>inet 192.0.2.1</ipAddress><Code id="U-01"/>'
+        + extra
+        + b"</report>"
+    )
+    assert upload(client, csrf, xml).status_code == 400
+    with app.app_context():
+        assert (UploadFile.query.count(), UploadRecord.query.count()) == before

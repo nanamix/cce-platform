@@ -34,6 +34,18 @@ FORMATS = {
 }
 
 
+PLATFORM_NAMES = {
+    "linux": "Linux",
+    "nginx": "Nginx",
+    "apache": "Apache",
+    "windows": "Windows",
+    "db": "MariaDB",
+    "docker": "Docker",
+    "k8s": "Kubernetes",
+}
+PREFIX_SYSTEMS = {fmt[2]: key for key, fmt in FORMATS.items()} | {"KW": "k8s"}
+
+
 class InvalidReportError(Exception):
     pass
 
@@ -91,17 +103,26 @@ def parse_report(stream, system):
 
     addresses = extract_addresses(root, system)
     records = []
-    # MariaDB collectors emit both CODE/id and Code/Id depending on version.
-    # MariaDB Collector는 버전에 따라 CODE/id 또는 Code/Id를 출력한다.
     for node in root.iter():
-        if system == "db" and node.tag in ("CODE", "Code"):
-            item = node.get("id") or node.get("Id", "")
-        elif node.tag == tag:
-            item = node.get(attribute, "")
-        else:
+        if node.tag not in {"Code", "CODE"}:
             continue
-        if not re.fullmatch(rf"{prefix}-[0-9]{{2}}", item):
-            continue
+        item = node.get("id") or node.get("Id", "")
+        code, _, number = item.partition("-")
+        if code in PREFIX_SYSTEMS and code != prefix:
+            name = PLATFORM_NAMES[PREFIX_SYSTEMS[code]]
+            raise InvalidReportError(
+                f"{name} 항목({code})이 선택한 시스템 또는 노드 유형({prefix})과 다릅니다. 원본을 확인하세요."
+            )
+        # MariaDB emits both CODE/id and Code/Id depending on version.
+        if (
+            code != prefix
+            or not re.fullmatch("[0-9]{2}", number)
+            or (system != "db" and (node.tag != tag or attribute not in node.attrib))
+            or ("id" in node.attrib and "Id" in node.attrib)
+        ):
+            raise InvalidReportError(
+                f"점검 항목 형식을 확인하세요. 예시 {tag} {attribute}={prefix}-01"
+            )
         result = node.findtext("Result", "N/A").strip()
         if len(records) >= 500 or len(result) > 20:
             raise InvalidReportError("점검 항목 수 또는 결과 길이를 확인하세요.")
@@ -132,6 +153,12 @@ def parse_report(stream, system):
     return addresses, records, host, prefix + "-v1"
 
 
+def validate_upload(upload, system):
+    if not upload or not upload.filename.lower().endswith(".xml"):
+        raise InvalidReportError("XML 파일을 선택하세요.")
+    return parse_report(upload.stream, system)
+
+
 def save_report(
     upload,
     system,
@@ -142,9 +169,7 @@ def save_report(
     *,
     response_status=200,
 ):
-    if not upload or not upload.filename.lower().endswith(".xml"):
-        raise InvalidReportError("XML 파일을 선택하세요.")
-    parsed = parse_report(upload.stream, system)
+    parsed = validate_upload(upload, system)
     upload.stream.seek(0)
     body = upload.stream.read()
     write_lock()

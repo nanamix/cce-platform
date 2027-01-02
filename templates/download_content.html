@@ -1,9 +1,15 @@
+{% from 'icons.html' import icon %}
 <section class="collectors">
-  <h2>점검 스크립트</h2>
-  <p>다운로드 가능 {{ statuses.values() | select('equalto', '다운로드 가능') | list | length }}종 · 배포 보류 {{ held | length }}종</p>
+  <div class="collector-head"><h2>점검 스크립트</h2>
+    <button type="button" data-url="{{ url_for('download_content') }}">{{ icon('refresh') }}파일 다시 검사</button></div>
+  <div class="archive-counts" role="status">
+    <span>다운로드 가능 {{ ready }}종</span><span>미설치 {{ missing }}종</span>
+    <span>오류 {{ releases|length - ready - missing }}종</span><span>배포 보류 {{ held | length }}종</span>
+  </div>
+
   {% if directory %}
-  <details open><summary>내 컴퓨터에 ZIP 추가하기</summary>
-    <p>아래 폴더가 없으면 만들고, 관리자가 제공한 ZIP을 압축을 풀지 않고 원래 이름으로 넣으세요. 메뉴를 다시 열면 SHA-256을 확인합니다.</p>
+  <details {% if missing %}open{% endif %}><summary>내 컴퓨터에 ZIP 추가하기</summary>
+    <p>아래 폴더가 없으면 만들고, 관리자가 제공한 ZIP을 압축을 풀지 않고 원래 이름으로 넣으세요. 파일 다시 검사를 누르면 SHA-256과 ZIP 구조를 확인합니다.</p>
     <code>{{ directory }}</code>
   </details>
   {% else %}<p>미설치 또는 오류가 표시되면 관리자에게 파일 확인을 요청하세요.</p>{% endif %}
@@ -13,16 +19,23 @@
     <article>
       <h3>{{ label }}</h3>
       {% if statuses[name] == '다운로드 가능' %}
-      <a href="{{ url_for('download_static', filename=name) }}" download>다운로드 · {{ name }}</a>
-      {% else %}
-      <strong>{{ statuses[name] }}</strong> · {{ name }}
-      {% endif %}
+      <a href="{{ url_for('download_static', filename=name) }}" download>{{ icon("download") }}다운로드 · {{ name }}</a>
       <p>{{ note }}</p>
-      <details><summary>기준 SHA-256</summary><code>{{ digest }}</code></details>
+      {% else %}
+      <div class="archive-meta"><strong>{{ statuses[name] }}</strong><code>{{ name }}</code></div>
+      <p>{{ archive_help[statuses[name]] }}</p>
+      {% endif %}
+      <details><summary>기준 SHA-256 · 등록 이력</summary>
+        <code>{{ digest }}</code>
+        {% for sha, entry in history(name) %}
+        <p>{{ entry.registered }} 등록 · {{ entry.revision }} · {{ sha[:12] }}{% if sha == digest %} (현재 기준){% endif %}</p>
+        <p>원본 버전 {{ entry.version or '미확인' }} · 최종 검토일 {{ entry.reviewed or '미확인' }}</p>
+        {% endfor %}
+      </details>
     </article>
     {% endfor %}
     {% for name, note in held.items() %}
-    <article><h3>{{ labels[name] }}</h3><strong>배포 보류</strong> · {{ name }}<p>{{ note }}</p></article>
+    <article><h3>{{ labels[name] }}</h3><div class="archive-meta"><strong>배포 보류</strong><code>{{ name }}</code></div><p>{{ note }}</p></article>
     {% endfor %}
   </div>
 </section>

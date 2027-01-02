@@ -39,7 +39,15 @@ from CCE.cve import catalog, sync_cves
 from CCE.cve_alerts import notify_critical
 from CCE.database import check_ready, write_lock
 from CCE.db_config import guard_writer
-from CCE.downloads import HELD, HELD_LABELS, RELEASES, download, read_archive
+from CCE.downloads import (
+    ARCHIVE_HELP,
+    HELD,
+    HELD_LABELS,
+    RELEASES,
+    catalog_history,
+    download,
+    read_archive,
+)
 from CCE.evidence import evidence
 from CCE.findings import dashboard_data, findings
 from CCE.insights import insights, ops_snapshot
@@ -332,10 +340,18 @@ def create_app(config=None, *, tenant_id=None, bootstrap=False):
     @app.get("/download_content")
     def download_content():
         statuses = {name: read_archive(name)[0] for name in RELEASES}
+        g.collector_checks = {
+            name: f"{name}:{status}:{RELEASES[name][1]}"
+            for name, status in statuses.items()
+        }
         return render_template(
             "download_content.html",
             releases=RELEASES,
+            history=catalog_history,
             statuses=statuses,
+            archive_help=ARCHIVE_HELP,
+            ready=sum(status == "다운로드 가능" for status in statuses.values()),
+            missing=sum(status == "미설치" for status in statuses.values()),
             held=HELD,
             labels=HELD_LABELS,
             directory=app.config["DOWNLOAD_DIR"]
