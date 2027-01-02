@@ -6,17 +6,27 @@
 
 CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector[^collector]에서 수행합니다.
 
-[CCE Platform Desktop v0.3.8 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.8) · [처음 설치하기 · 파일 선택부터 첫 로그인까지](docs/DESKTOP.md)
+## 설치 파일 다운로드
 
-**Desktop 설치 파일에는 필요한 실행 환경이 포함됩니다.** Go, Rust, Cargo, Python 설치 없이 사용할 수 있습니다. 별도 분석 도구인 CCE Ops는 선택 사항입니다.
+**점검 결과를 등록하고 관리하려면 Desktop만 설치하세요.** 두 제품 모두 Go, Rust, Cargo, Python을 따로 설치할 필요가 없습니다. 회사에서 접속 주소를 받았다면 브라우저에서 해당 주소로 로그인하세요.
+
+| 내 PC | [Desktop v0.3.8](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.8) · 대시보드 | [CCE Ops v0.2.1](https://github.com/nanamix/cce-platform/releases/tag/v0.2.1) · 선택형 운영·비용 분석 |
+|---|---|---|
+| macOS Apple Silicon | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-darwin-arm64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-arm64.zip) |
+| macOS Intel | [pkg](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-darwin-x86_64.pkg) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-macos-x86_64.zip) |
+| Windows x64 | [exe](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-win32-x86_64.exe) | [zip](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-windows-x86_64.zip) |
+| Ubuntu 24.04 x86_64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-linux-x86_64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-x86_64.tar.gz) |
+| Ubuntu 24.04 ARM64 | [deb](https://github.com/nanamix/cce-platform/releases/download/desktop-v0.3.8/cce-platform-0.3.8-linux-arm64.deb) | [tar.gz](https://github.com/nanamix/cce-platform/releases/download/v0.2.1/cce-ops-v0.2.1-linux-arm64.tar.gz) |
+
+설치 전 표의 버전 링크에서 같은 이름의 `.sha256` 파일을 받아 검증하세요. [Desktop 설치와 첫 로그인](docs/DESKTOP.md) · [CCE Ops 압축 해제와 실행](docs/INSTALL.md)
 
 > [!WARNING]
-> macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
+> macOS 설치 파일은 아직 Developer ID 서명과 Apple 공증을 받지 않아 실행이 제한될 수 있습니다.
 
 | 하려는 작업 | 시작할 문서 |
 |---|---|
 | PC에 대시보드 설치 및 실행 | [macOS · Ubuntu · Windows 설치 가이드](docs/DESKTOP.md) |
-| 0.3.0의 자산 보호·서버 연동·서명 빌드 | [로드맵 운영 가이드](docs/ROADMAP.md) |
+| 자산 보호·서버 연동·서명 빌드 | [로드맵 운영 가이드](docs/ROADMAP.md) |
 | Desktop과 사내 서버의 코드·배포 설정 분리 | [저장소 운영 가이드](docs/REPOSITORIES.md) |
 | 첫 XML 등록, 담당자 배정, 재점검 승인, 운영·비용 보고서 확인 | [사용자 가이드](docs/USER_GUIDE.md) |
 | 로컬 환경 구성, 코드 탐색, 기능 변경과 테스트 | [개발자 가이드](docs/DEVELOPER_GUIDE.md) |
@@ -31,11 +41,16 @@ CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 
 
 ### 보안 대시보드
 
-담당자가 정한 조치 예정일과 위험도별 SLA[^sla] 기한을 구분합니다. 예시에서 예정일을 넘긴 조치는 4건이고 SLA를 위반한 조치는 1건입니다. 각 항목을 선택하면 해당 조치 목록이 열립니다.
+첫 실행 화면에서 **자산 관리 → 점검 기준 관리 → XML 업로드** 순서로 진행하세요. 보고서가 쌓이면 미완료·기한 초과·재점검 대기·조치 완료 카드를 눌러 해당 항목을 볼 수 있습니다. 담당자가 정한 예정일과 위험도별 SLA[^sla] 기한은 구분해 표시합니다.
 
-![웹 대시보드의 미완료 조치, 기한 초과, 재점검 대기, 위험도별 현황과 패치 승인 대기 건수](docs/screenshots/dashboard.png)
+![Desktop v0.3.8의 첫 보고서 등록 단계와 조치 현황 카드](docs/screenshots/dashboard.png)
 
-### Rust 운영 보고서
+### 점검 파일과 XML 등록
+
+- **스크립트 다운로드**에서 파일 다시 검사를 누르면 SHA-256과 ZIP 구조를 확인합니다. 공개 설치본에는 점검 ZIP이 포함되지 않습니다. [승인된 ZIP 관리 방법](docs/USER_GUIDE.md#점검-스크립트-관리)을 참고하세요.
+- **XML 업로드 → 저장 전 형식 검사**에서 보고서를 등록하기 전에 IP 개수, 점검 항목 수와 중복 건수를 확인할 수 있습니다. 서로 다른 플랫폼의 항목이 섞이면 등록을 중단합니다.
+
+### CCE Ops 운영 보고서
 
 | [운영 점검 보고서 확대](docs/screenshots/operations.png) | [ECS FinOps 보고서 확대](docs/screenshots/finops.png) |
 |---|---|
@@ -74,7 +89,7 @@ macOS와 Linux에서 ARM64·x86_64, Windows에서 x64를 지원합니다. XML �
 
 ECS 분석에서 `--savings-plans`를 지정하면 연결 계정 전체의 [Savings Plans 지표](FINOPS.md#savings-plans)[^sp]를 함께 확인할 수 있습니다. 약정 이용률, 비용 충당률, AWS 권고에 따른 추가 구매 검토 비율을 표시합니다. `--target-coverage 90`을 추가하면 충당률 90%를 달성하려면 현재 미충당 비용 중 얼마를 전환해야 하는지 계산합니다.
 
-압축을 푼 폴더에서 아래 예제를 실행하세요. 계정이나 컴파일러가 필요 없습니다. macOS에서는 Finder에서 **CCE Ops.app**을 열어도 됩니다.
+압축을 푼 폴더에서 아래 예제를 실행하세요. Windows PowerShell에서는 `./cce-ops` 대신 `.\cce-ops.exe`를 사용하세요. 계정이나 컴파일러가 필요 없습니다. macOS에서는 Finder에서 **CCE Ops.app**을 열어도 됩니다.
 
 ```sh
 ./cce-ops --demo
