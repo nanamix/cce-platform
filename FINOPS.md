@@ -8,11 +8,14 @@ ECS 서비스, Cloud Run 서비스 또는 GKE 네임스페이스의 비용 변�
 
 ## 로컬 분석
 
-CCE Ops 실행 파일에 Rust Collector와 분석 엔진이 함께 들어 있습니다. [GitHub Releases](https://github.com/nanamix/cce-platform/releases)에서 운영체제와 CPU에 맞는 실행 파일을 받아 `PATH`에 설치하거나, 저장소 루트에서 다음 명령으로 빌드하세요. 실행할 때 Python이나 클라우드 CLI를 따로 설치할 필요는 없습니다. 인증 프로필이 외부 인증 프로그램을 참조하는 경우에는 해당 도구가 필요합니다.
+[설치 가이드](docs/INSTALL.md)에서 운영체제와 CPU에 맞는 패키지를 받아 검증하세요. Go, Rust, Python은 설치할 필요가 없습니다. 인증 프로필이 외부 인증 프로그램을 참조하면 해당 도구는 필요합니다.
+
+아래 예시처럼 압축을 푼 폴더에서 검증한 실행 파일을 사용자 전용 경로에 복사합니다. 관리자 권한은 필요하지 않습니다.
 
 ```sh
-cargo build --release --locked
-export PATH="$PWD/target/release:$PATH"
+mkdir -p "$HOME/.local/bin"
+install -m 755 ./cce-ops "$HOME/.local/bin/cce-ops"
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
 먼저 합성 데이터로 결과를 확인합니다. 아래 명령은 클라우드에 연결하지 않습니다.

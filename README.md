@@ -6,7 +6,9 @@
 
 CCE Platform[^cce]은 서버·컨테이너·데이터베이스의 보안 점검 결과를 자산별로 관리합니다. XML 보고서를 기준 버전별로 비교하고 취약점 배정부터 조치, 재점검, 승인까지 추적합니다. 대상 시스템의 보안 점검은 외부 Collector[^collector]에서 수행합니다.
 
-[CCE Platform Desktop v0.3.7 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.7) · [처음 설치하기 · 파일 선택부터 첫 로그인까지](docs/DESKTOP.md)
+[CCE Platform Desktop v0.3.8 다운로드](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.8) · [처음 설치하기 · 파일 선택부터 첫 로그인까지](docs/DESKTOP.md)
+
+**Desktop 설치 파일에는 필요한 실행 환경이 포함됩니다.** Go, Rust, Cargo, Python 설치 없이 사용할 수 있습니다. 별도 분석 도구인 CCE Ops는 선택 사항입니다.
 
 > [!WARNING]
 > macOS 설치 파일도 아직 서명·공증 전이라 실행이 제한될 수 있습니다.
@@ -60,9 +62,9 @@ CCE Ops의 Rust Collector가 각 환경의 권한으로 사용률과 선택한 �
 
 ## Rust 운영 앱 · CCE Ops
 
-[**v0.2.0 다운로드**](https://github.com/nanamix/cce-platform/releases/tag/v0.2.0) · [설치 및 SHA-256 검증](docs/INSTALL.md)
+[**v0.2.1 다운로드**](https://github.com/nanamix/cce-platform/releases/tag/v0.2.1) · [설치 및 SHA-256 검증](docs/INSTALL.md)
 
-macOS와 Linux에서 ARM64·x86_64를 지원합니다. `cce-ops` 하나로 지표 조회, 보고서 생성, [XML 전송](OPERATIONS.md)을 실행합니다. macOS 패키지에는 Finder 앱도 포함합니다. Flask 웹 서비스는 별도로 운영합니다.
+macOS와 Linux에서 ARM64·x86_64, Windows에서 x64를 지원합니다. XML 자동 전송은 Unix 전용입니다. `cce-ops` 하나로 지표 조회, 보고서 생성, [XML 전송](OPERATIONS.md)을 실행합니다. macOS 패키지에는 Finder 앱도 포함합니다. Flask 웹 서비스는 별도로 운영합니다.
 
 [CCE Ops](CCE-OPS.md)는 운영 지표 15개를 로컬에서 분석합니다. SLA 기한과 담당자 조치 예정일을 구분하고, 긴급 미조치 항목과 알림 전송 실패를 우선 표시합니다. 승인과 증적 관리는 웹 애플리케이션에서 수행합니다.
 
@@ -72,17 +74,18 @@ macOS와 Linux에서 ARM64·x86_64를 지원합니다. `cce-ops` 하나로 지�
 
 ECS 분석에서 `--savings-plans`를 지정하면 연결 계정 전체의 [Savings Plans 지표](FINOPS.md#savings-plans)[^sp]를 함께 확인할 수 있습니다. 약정 이용률, 비용 충당률, AWS 권고에 따른 추가 구매 검토 비율을 표시합니다. `--target-coverage 90`을 추가하면 충당률 90%를 달성하려면 현재 미충당 비용 중 얼마를 전환해야 하는지 계산합니다.
 
+압축을 푼 폴더에서 아래 예제를 실행하세요. 계정이나 컴파일러가 필요 없습니다. macOS에서는 Finder에서 **CCE Ops.app**을 열어도 됩니다.
+
 ```sh
-# Start with synthetic data without a server or credentials
-# 서버와 자격증명 없이 합성 데이터로 시작
-cargo run --locked -- --demo
-cargo run --locked -- --finops --demo
-# Build the Finder app and sample HTML on macOS
-# macOS에서는 Finder용 앱과 HTML 예시를 함께 생성
-sh scripts/build_macos_app.sh
+./cce-ops --demo
+./cce-ops --finops --demo
 ```
 
+직접 빌드하려는 개발자는 [개발자 가이드](docs/DEVELOPER_GUIDE.md)를 참고하세요.
+
 ## 시작하기
+
+다음은 웹 서버를 소스에서 직접 실행할 때의 절차입니다. Desktop 사용자는 건너뛰세요.
 
 Python 3.11 이상에서 기본 DB는 SQLite입니다. 기존 CCE와 분리된 새 데이터 경로를 사용합니다. [PostgreSQL 및 Docker](DEPLOYMENT.md), [MySQL·MariaDB 및 DB 간 이전](DATABASE.md), [Amazon Aurora PostgreSQL·MySQL 연결](AURORA.md)을 지원합니다. 기존 설치의 스키마를 0015로 업그레이드하기 전 DB와 업로드 파일을 함께 백업하세요.
 

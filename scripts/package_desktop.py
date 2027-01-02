@@ -147,9 +147,13 @@ def build(work):
         bundle = work / "dist/cce-platform.app"
         if signing:
             run("codesign", "--verify", "--deep", "--strict", bundle)
-        run(bundle / "Contents/MacOS" / exe, "--smoke-test")
-    else:
-        run(bundle / exe, "--smoke-test")
+    # Smoke-test the installed runtime without developer tools on PATH.
+    launcher = (
+        bundle / "Contents/MacOS" / exe if sys.platform == "darwin" else bundle / exe
+    )
+    subprocess.run(
+        [launcher, "--smoke-test"], env=dict(os.environ, PATH=""), cwd=work, check=True
+    )
     stem = f"cce-platform-{VERSION}-{sys.platform}-{ARCH}"
     if sys.platform == "darwin":
         dest = work / "root/Applications"

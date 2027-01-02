@@ -44,9 +44,9 @@ else
   tar -C "$work/test" -xzf "$work/$file"
 fi
 exe="$work/test/$name/cce-ops"
-test "$("$exe" --version)" = "cce-ops $version"
-"$exe" --demo --format json >/dev/null
-"$exe" --finops --demo --format json >/dev/null
+test "$(PATH='' "$exe" --version)" = "cce-ops $version"
+PATH='' "$exe" --demo --format json >/dev/null
+PATH='' "$exe" --finops --demo --format json >/dev/null
 "$exe" collect ops --input rust/demo/current.txt --format text >/dev/null
 for source in ecs cloud-run gke security-hub; do
   "$exe" collect "$source" --help >/dev/null

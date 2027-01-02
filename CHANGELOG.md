@@ -2,6 +2,11 @@
 
 사용자 기능, 운영 절차와 호환성에 영향을 주는 변경을 기록합니다. 릴리스 태그가 없는 변경은 커밋 날짜와 참조로 구분합니다.
 
+## [CCE Ops v0.2.1](https://github.com/nanamix/cce-platform/releases/tag/v0.2.1)
+
+- Windows x64용 휴대용 ZIP과 체크섬을 추가했습니다. XML 자동 전송은 macOS와 Linux에서만 지원합니다.
+- 압축 해제 후 개발 도구 없이 예제 보고서를 실행하는 검사를 추가했습니다.
+
 ## [CCE Ops v0.2.0](https://github.com/nanamix/cce-platform/releases/tag/v0.2.0) · 2026-12-26
 
 - ECS, CloudWatch, Compute Optimizer, Cost Explorer, Savings Plans, Security Hub, Cloud Run과 GKE 조회를 Rust 실행 파일에 통합했습니다.
@@ -10,6 +15,12 @@
 - 기존 Python FinOps 명령, XML 에이전트와 Flask의 Security Hub 옵션은 `PATH` 또는 `CCE_OPS_BIN`에서 Rust 실행 파일을 찾습니다. 기존 예약 작업을 이전할 때 실행 경로를 먼저 설정하세요.
 
 ## 플랫폼 변경 이력
+
+### [Desktop v0.3.8](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.8)
+
+- 민트 색상과 아이콘을 적용하고 잠금창, 대시보드, 점검 메뉴와 모바일 배치를 개선했습니다.
+- ZIP 구조와 변경 이력을 확인하고 XML을 등록하기 전에 형식과 중복 항목을 확인할 수 있습니다.
+- 개발 도구가 없는 환경에서 기동을 확인하는 패키지 검사를 추가했습니다.
 
 ### [Desktop v0.3.7](https://github.com/nanamix/cce-platform/releases/tag/desktop-v0.3.7)
 

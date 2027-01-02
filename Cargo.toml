@@ -1,6 +1,6 @@
 [package]
 name = "cce-ops"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 publish = false
 description = "CCE 보안 운영 지표, SLA 및 멀티클라우드 FinOps 분석"

@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - Cargo.toml
+      - Cargo.lock
+      - rust/**
+      - docs/INSTALL.md
       - .github/workflows/package.yml
       - scripts/package_ops.sh
 
@@ -19,6 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { runner: windows-2025, platform: windows-x86_64 }
           - { runner: ubuntu-24.04, platform: linux-x86_64 }
           - { runner: ubuntu-24.04-arm, platform: linux-arm64 }
           - { runner: macos-15, platform: macos-arm64 }
@@ -30,7 +34,36 @@ jobs:
           persist-credentials: false
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo test --locked --release
-      - run: sh scripts/package_ops.sh "${{ matrix.platform }}"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo build --locked --release
+          $exe = (Resolve-Path target/release/cce-ops.exe).Path
+          $version = (& $exe --version) -replace '^cce-ops ', ''
+          if ($version -notmatch '^[0-9]+[.][0-9]+[.][0-9]+$') { throw 'Invalid version' }
+          $name = "cce-ops-v$version-windows-x86_64"
+          $root = Join-Path $env:RUNNER_TEMP $name
+          New-Item -ItemType Directory -Path $root, target/packages -Force
+          Copy-Item $exe $root
+          Copy-Item docs/INSTALL.md "$root/README.md"
+          & $exe --demo --format html -o "$root/demo.ops.html"
+          & $exe --finops --demo --format html -o "$root/finops.ops.html"
+          $zip = "target/packages/$name.zip"
+          Compress-Archive -Path $root -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "$zip.sha256" -Value "$hash  $name.zip" -Encoding ascii
+          $test = Join-Path $env:RUNNER_TEMP 'ops-check'
+          Expand-Archive $zip -DestinationPath $test
+          Set-Location "$test/$name"
+          $env:PATH = ''
+          & ./cce-ops.exe --version
+          & ./cce-ops.exe --demo --format json | Out-Null
+          & ./cce-ops.exe --finops --demo --format json | Out-Null
+          & ./cce-ops.exe collect --help | Out-Null
+      - if: runner.os != 'Windows'
+        run: sh scripts/package_ops.sh "${{ matrix.platform }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cce-ops-${{ matrix.platform }}

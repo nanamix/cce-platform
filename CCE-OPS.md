@@ -6,13 +6,7 @@ CCE Ops는 보안 운영 지표와 [AWS·GCP FinOps](FINOPS.md) 데이터를 직
 
 ## Mac에서 시작하기
 
-직접 빌드하려면 최신 안정 Rust와 macOS 기본 도구를 사용합니다. 처음 빌드할 때는 의존성 다운로드가 필요합니다.
-
-```sh
-sh scripts/build_macos_app.sh
-```
-
-1. 마지막 줄에 표시된 `target/.build.noindex/macos.XXXXXX/CCE Ops.app`을 Finder의 **이동 → 폴더로 이동**에서 엽니다. 옆의 `demo.ops.html`은 합성 데이터로 만든 예시입니다. 앱은 로컬 임시 서명만 하며 공증·설치는 수행하지 않습니다. `cargo clean` 전에 계속 사용할 앱은 빌드 폴더 밖으로 복사하세요.
+1. [설치 안내](docs/INSTALL.md)에 따라 ZIP을 검증하고 압축을 푼 뒤 **CCE Ops.app**을 응용 프로그램 폴더로 복사해 엽니다. 별도 개발 도구는 필요 없습니다. macOS 설치 파일은 아직 Developer ID 서명·공증 전이라 실행이 제한될 수 있습니다.
 2. **운영 지표 예시**로 보고서 구성을 확인하거나 **운영 지표 분석**에서 관리자 대시보드의 **운영 지표 다운로드 (.prom)** 파일을 선택합니다. **두 시점 비교**에서는 현재 파일을 먼저, 이전 파일을 두 번째로 선택합니다.
 3. **FinOps 분석**에서는 Collector의 `.finops.json` 파일을 선택합니다. **FinOps 예시**는 AWS 접속 없이 Fargate 비용 분석을 시연합니다.
 4. **운영 서버 직접 분석** 또는 **ECS 직접 분석**, **Cloud Run 직접 분석**, **GKE 직접 분석**을 선택하면 승인된 환경 설정으로 조회합니다. Finder에서는 1Password CLI 환경 파일을 선택할 수 있습니다.
@@ -20,11 +14,12 @@ sh scripts/build_macos_app.sh
 
 ## 터미널과 자동화
 
+압축을 푼 폴더에서 실행하세요. 서버 연동 예시는 검증된 실행 파일의 절대 경로를 사용하세요.
+
 ```sh
-cargo build --release --locked
-target/release/cce-ops --demo
-target/release/cce-ops --demo --format html -o demo.ops.html
-target/release/cce-ops today.prom --baseline yesterday.prom --format json -o change.ops.json
+./cce-ops --demo
+./cce-ops --demo --format html -o example.ops.html
+./cce-ops today.prom --baseline yesterday.prom --format json -o change.ops.json
 ```
 
 ### HTTPS로 운영 지표 조회
@@ -32,8 +27,8 @@ target/release/cce-ops today.prom --baseline yesterday.prom --format json -o cha
 `CCE_METRICS_URL`에 `https://호스트/metrics`를 지정하고 [지표 전용 토큰](OPERATORS.md) `CCE_METRICS_TOKEN`을 1Password 참조로 주입합니다. 사설 CA를 사용하면 `SSL_CERT_FILE`에 PEM 파일 경로를 지정합니다. CCE 연결은 리디렉션과 프록시를 사용하지 않습니다.
 
 ```sh
-op run --env-file "$HOME/.config/cce-platform/metrics.env" -- target/release/cce-ops collect ops -o today.prom
-target/release/cce-ops collect ops --input today.prom --format html -o today.ops.html
+op run --env-file "$HOME/.config/cce-platform/metrics.env" -- ./cce-ops collect ops -o today.prom
+./cce-ops collect ops --input today.prom --format html -o today.ops.html
 ```
 
 ### 서버 CLI 연동
@@ -44,7 +39,7 @@ target/release/cce-ops collect ops --input today.prom --format html -o today.ops
 set -o pipefail
 op run --env-file "$HOME/.config/cce-platform/production.env" -- \
   python -m flask --app app:create_app ops-snapshot | \
-  target/release/cce-ops --check --format json -o daily.ops.json -
+  ./cce-ops --check --format json -o daily.ops.json -
 ```
 
 | 종료 코드 | 의미와 후속 조치 |
@@ -71,13 +66,13 @@ CCE의 운영 지표 15개에 미해결 탐지 집계 4개를 추가하려면 `c
 처음에는 합성 예시로 출력을 확인하세요. 실제 조회는 승인된 환경에서만 실행합니다. 아래 자동화는 표준 입력으로 전달해 중간 파일을 남기지 않습니다.
 
 ```sh
-export CCE_OPS_BIN="$PWD/target/release/cce-ops"
-target/release/cce-ops --demo --require-security-hub
+export CCE_OPS_BIN="$PWD/cce-ops"
+./cce-ops --demo --require-security-hub
 
 set -o pipefail
 op run --env-file "$HOME/.config/cce-platform/production.env" -- \
   python -m flask --app app:create_app ops-snapshot --security-hub | \
-  target/release/cce-ops --check --require-security-hub --format json -o aws.ops.json -
+  ./cce-ops --check --require-security-hub --format json -o aws.ops.json -
 ```
 
 최초 검증 시 Security Hub 콘솔에서 같은 계정·리전과 [OCSF 탐지 상태](https://github.com/ocsf/ocsf-schema/blob/main/events/findings/finding.json) New(1), In Progress(2)를 선택해 심각도별 건수를 대조합니다. 조회 결과에는 탐지 원문이나 리소스 목록을 요청하지 않습니다. SDK가 거부 응답을 받거나 집계가 누락되면 CLI가 실패합니다. 명시적으로 빈 심각도 목록을 받은 경우만 모든 건수를 0으로 처리합니다. 0건으로 수집 범위의 완전성을 판단할 수는 없습니다.
